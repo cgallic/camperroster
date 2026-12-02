@@ -16,7 +16,7 @@ import { campStartsOn, priceFamilyInvoice } from "@/lib/invoicing";
 import { issueIntakeToken } from "@/lib/signed-payload";
 import { queueConfirmationMessages } from "@/lib/form-confirmation";
 import { loadPeriodAccess } from "@/lib/registration-invites";
-import { buildVolunteerApplication, isVolunteerAudience } from "@/lib/form-volunteer-intake";
+import { buildVolunteerApplication, buildVolunteerReference, isVolunteerAudience } from "@/lib/form-volunteer-intake";
 import { placeNewRegistrations } from "@/lib/intake-placement";
 
 /**
@@ -133,6 +133,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "We could not save that application. Nothing was saved." }, { status: 500 });
     }
     staffApplicationId = app.id;
+
+    // The reference goes on the reference queue the way /api/volunteer files
+    // it. A reference that cannot be saved must not lose the application: the
+    // raw answer is already in its notes for the office to follow up.
+    const reference = buildVolunteerReference(answers);
+    if (reference) {
+      const { error: refError } = await supabase.from("staff_references").insert({
+        ...reference,
+        camp_id: definition.camp_id,
+        application_id: app.id,
+        status: "call_scheduled",
+      });
+      if (refError) console.error("Volunteer form saved but its reference could not be filed:", refError);
+    }
   }
 
   const { data: inserted, error } = await supabase

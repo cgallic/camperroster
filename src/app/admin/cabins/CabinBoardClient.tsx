@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRightLeft, DoorClosed, DoorOpen, Plus, Users } from "lucide-react";
+import { ArrowRightLeft, DoorClosed, DoorOpen, Plus, Star, UserPlus, Users, X } from "lucide-react";
 import {
   Button,
   Notice,
@@ -19,6 +19,7 @@ import {
 import {
   ROLE_LABELS,
   bucketLabel,
+  defaultStaffRole,
   genderLabel,
   gradeBandLabel,
   groupCabins,
@@ -26,12 +27,14 @@ import {
   waitingFor,
   type CabinRow,
   type Occupant,
+  type StaffRole,
+  type VolunteerOption,
   type WaitlistRow,
 } from "./types";
 
 type Banner = { tone: "ok" | "error"; message: string } | null;
 
-async function postJson(url: string, body: unknown, method: "POST" | "PATCH" = "POST") {
+async function postJson(url: string, body: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -45,9 +48,11 @@ async function postJson(url: string, body: unknown, method: "POST" | "PATCH" = "
 export default function CabinBoardClient({
   initialCabins,
   initialWaitlist,
+  volunteers,
 }: {
   initialCabins: CabinRow[];
   initialWaitlist: WaitlistRow[];
+  volunteers: VolunteerOption[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -100,6 +105,27 @@ export default function CabinBoardClient({
       await postJson("/api/cabins", { cabinId: cabin.cabinId, isOpen: !cabin.isOpen }, "PATCH");
       return `${cabin.name} is now ${cabin.isOpen ? "closed to" : "open for"} placements.`;
     });
+
+  const assignStaff = (cabin: CabinRow, volunteer: VolunteerOption, role: StaffRole, lead: boolean) =>
+    run(async () => {
+      await postJson("/api/cabins/staff", { cabinId: cabin.cabinId, staffApplicationId: volunteer.id, role, lead });
+      return `${volunteer.name} is now ${lead ? "lead counselor" : ROLE_LABELS[role].toLowerCase()} in ${cabin.name}.`;
+    });
+
+  const removeStaff = (cabin: CabinRow, staffApplicationId: string, name: string) =>
+    run(async () => {
+      await postJson("/api/cabins/staff", { cabinId: cabin.cabinId, staffApplicationId }, "DELETE");
+      return `${name} removed from ${cabin.name}.`;
+    });
+
+  // Where each volunteer is seated now, so the picker can say so.
+  const seatedIn = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of cabins) {
+      for (const o of c.occupants) if (o.staffApplicationId) map.set(o.staffApplicationId, c.name);
+    }
+    return map;
+  }, [cabins]);
 
   const promote = (entry: WaitlistRow, cabinId?: string) =>
     run(async () => {
@@ -241,6 +267,10 @@ export default function CabinBoardClient({
                 onMove={moveCamper}
                 onCapacity={setCapacity}
                 onToggleOpen={toggleOpen}
+                volunteers={volunteers}
+                seatedIn={seatedIn}
+                onAssignStaff={assignStaff}
+                onRemoveStaff={removeStaff}
               />
             ))}
           </div>
@@ -290,6 +320,10 @@ function CabinCard({
   onMove,
   onCapacity,
   onToggleOpen,
+  volunteers,
+  seatedIn,
+  onAssignStaff,
+  onRemoveStaff,
 }: {
   cabin: CabinRow;
   allCabins: CabinRow[];
@@ -297,8 +331,14 @@ function CabinCard({
   onMove: (occupant: Occupant, cabinId: string, cabinName: string, override: boolean) => void;
   onCapacity: (cabin: CabinRow, capacity: number) => void;
   onToggleOpen: (cabin: CabinRow) => void;
+  volunteers: VolunteerOption[];
+  seatedIn: Map<string, string>;
+  onAssignStaff: (cabin: CabinRow, volunteer: VolunteerOption, role: StaffRole, lead: boolean) => void;
+  onRemoveStaff: (cabin: CabinRow, staffApplicationId: string, name: string) => void;
 }) {
   const low = isRunningLow(cabin);
+  // Staff are listed in the staff panel; this list is the campers.
+  const campers = cabin.occupants.filter((o) => !o.staffApplicationId);
   const fillPct = cabin.capacity > 0 ? Math.min(100, Math.round((cabin.campersAssigned / cabin.capacity) * 100)) : 0;
 
   return (
@@ -368,9 +408,18 @@ function CabinCard({
         </button>
       </div>
 
+      <StaffPanel
+        cabin={cabin}
+        disabled={disabled}
+        volunteers={volunteers}
+        seatedIn={seatedIn}
+        onAssign={onAssignStaff}
+        onRemove={onRemoveStaff}
+      />
+
       <ul className="divide-y divide-stone-100 text-xs">
-        {cabin.occupants.length === 0 && <li className="py-2 text-stone-500">Nobody placed here yet.</li>}
-        {cabin.occupants.map((occupant) => (
+        {campers.length === 0 && <li className="py-2 text-stone-500">No campers placed here yet.</li>}
+        {campers.map((occupant) => (
           <OccupantRow
             key={occupant.assignmentId}
             occupant={occupant}
@@ -458,5 +507,156 @@ function OccupantRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** Cabin staff: the lead counselor and the volunteers seated here, with assign and remove. */
+function StaffPanel({
+  cabin,
+  disabled,
+  volunteers,
+  seatedIn,
+  onAssign,
+  onRemove,
+}: {
+  cabin: CabinRow;
+  disabled: boolean;
+  volunteers: VolunteerOption[];
+  seatedIn: Map<string, string>;
+  onAssign: (cabin: CabinRow, volunteer: VolunteerOption, role: StaffRole, lead: boolean) => void;
+  onRemove: (cabin: CabinRow, staffApplicationId: string, name: string) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [volunteerId, setVolunteerId] = useState("");
+  const [role, setRole] = useState<StaffRole>("adult_sleep_in");
+  const [lead, setLead] = useState(false);
+
+  const staff = cabin.occupants.filter((o) => o.staffApplicationId && o.role !== "camper");
+  const leadSeated = staff.some((o) => o.staffApplicationId === cabin.leadCounselorId);
+  const chosen = volunteers.find((v) => v.id === volunteerId);
+
+  return (
+    <div className="space-y-2 rounded-xl border border-stone-100 bg-stone-50 p-3 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-bold text-stone-600">Cabin staff</span>
+        <button
+          disabled={disabled || volunteers.length === 0}
+          onClick={() => setAdding((v) => !v)}
+          className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer"
+          title={volunteers.length === 0 ? "No current volunteers to assign" : "Assign a volunteer to this cabin"}
+        >
+          <UserPlus className="h-3.5 w-3.5" />
+          Assign staff
+        </button>
+      </div>
+
+      <ul className="space-y-1">
+        {cabin.leadCounselorId && !leadSeated && (
+          <li className="flex items-center justify-between gap-2">
+            <span>
+              <Star className="mr-1 inline h-3 w-3 text-sun-600" />
+              <span className="font-semibold text-stone-900">{cabin.leadCounselorName}</span>
+              <span className="text-stone-500"> · Lead counselor</span>
+            </span>
+            <button
+              disabled={disabled}
+              onClick={() => onRemove(cabin, cabin.leadCounselorId!, cabin.leadCounselorName ?? "Lead counselor")}
+              className="p-1 rounded-lg text-stone-500 hover:text-alert-red hover:bg-white disabled:opacity-40 cursor-pointer"
+              title="Remove as lead counselor"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </li>
+        )}
+        {staff.length === 0 && !cabin.leadCounselorId && <li className="text-stone-500">No staff assigned yet.</li>}
+        {staff.map((o) => {
+          const isLead = o.staffApplicationId === cabin.leadCounselorId;
+          return (
+            <li key={o.assignmentId} className="flex items-center justify-between gap-2">
+              <span>
+                {isLead && <Star className="mr-1 inline h-3 w-3 text-sun-600" />}
+                <span className="font-semibold text-stone-900">{o.name}</span>
+                <span className="text-stone-500">
+                  {" "}
+                  · {isLead ? `Lead counselor (${ROLE_LABELS[o.role].toLowerCase()})` : ROLE_LABELS[o.role]}
+                </span>
+              </span>
+              <span className="flex items-center gap-1">
+                {!isLead && (
+                  <button
+                    disabled={disabled}
+                    onClick={() =>
+                      onAssign(cabin, { id: o.staffApplicationId!, name: o.name, roleApplied: null }, o.role as StaffRole, true)
+                    }
+                    className="rounded-lg px-1.5 py-1 text-[11px] font-bold text-stone-600 hover:bg-white disabled:opacity-40 cursor-pointer"
+                    title="Make lead counselor"
+                  >
+                    Make lead
+                  </button>
+                )}
+                <button
+                  disabled={disabled}
+                  onClick={() => onRemove(cabin, o.staffApplicationId!, o.name)}
+                  className="p-1 rounded-lg text-stone-500 hover:text-alert-red hover:bg-white disabled:opacity-40 cursor-pointer"
+                  title="Remove from this cabin"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      {adding && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-stone-200 pt-2">
+          <select
+            value={volunteerId}
+            onChange={(e) => {
+              setVolunteerId(e.target.value);
+              setRole(defaultStaffRole(volunteers.find((v) => v.id === e.target.value)));
+            }}
+            className="min-w-40 flex-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px]"
+          >
+            <option value="">Choose a volunteer…</option>
+            {volunteers.map((v) => {
+              const where = seatedIn.get(v.id);
+              return (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                  {v.roleApplied ? ` · ${v.roleApplied}` : ""}
+                  {where ? ` (in ${where})` : ""}
+                </option>
+              );
+            })}
+          </select>
+          <select
+            value={role}
+            onChange={(e) => setRole(e.target.value as StaffRole)}
+            className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px]"
+          >
+            <option value="adult_sleep_in">{ROLE_LABELS.adult_sleep_in}</option>
+            <option value="teen_counselor">{ROLE_LABELS.teen_counselor}</option>
+          </select>
+          <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-600">
+            <input type="checkbox" checked={lead} onChange={(e) => setLead(e.target.checked)} />
+            Lead counselor
+          </label>
+          <button
+            disabled={disabled || !chosen}
+            onClick={() => {
+              if (!chosen) return;
+              onAssign(cabin, chosen, role, lead);
+              setAdding(false);
+              setVolunteerId("");
+              setLead(false);
+            }}
+            className="px-3 py-1 rounded-lg bg-forest-800 hover:bg-forest-900 disabled:opacity-40 text-white font-bold text-[11px] cursor-pointer"
+          >
+            Assign
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
