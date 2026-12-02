@@ -97,7 +97,7 @@ export default function LoginForm() {
             type="email"
             required
             autoComplete="email"
-            placeholder="director@mycamp.org"
+            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full p-3.5 rounded-xl border-2 border-stone-200 text-stone-900 text-base focus:border-forest-800 focus:outline-none"
@@ -130,7 +130,7 @@ export default function LoginForm() {
           </div>
         )}
 
-        {resetSent && <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-xs font-semibold text-emerald-900">If an account exists for {email}, Supabase has sent its password-reset link. Check spam too.</div>}
+        {resetSent && <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-xs font-semibold text-emerald-900">If an account exists for {email}, we just emailed you a link to reset your password. Check your spam folder if it isn't in your inbox.</div>}
 
         <button
           type="submit"

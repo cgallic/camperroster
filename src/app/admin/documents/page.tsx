@@ -1,5 +1,6 @@
 import { requireArea } from "@/lib/auth";
 import StaffHeader from "@/components/StaffHeader";
+import UploadSlotsClient from "./UploadSlotsClient";
 import ReviewQueueClient from "./ReviewQueueClient";
 import ReminderButton from "@/components/ReminderButton";
 import { loadDocumentsDashboard, type ExpiringRow, type OutstandingRow } from "./data";
@@ -113,6 +114,7 @@ export default async function DocumentsPage() {
               {name}
             </span>
           ))}
+          <UploadSlotsClient personId={row.personId} kind={row.kind} slots={row.uploads} />
         </div>
       ),
     },
@@ -137,7 +139,11 @@ export default async function DocumentsPage() {
             of={required}
             tone="overdue"
             progress={required > 0 ? (outstanding / required) * 100 : 0}
-            progressLabel={`of required paperwork still missing across ${people} people`}
+            progressLabel={
+              people === 0
+                ? "No one tracked yet"
+                : `of required paperwork still missing across ${people} ${people === 1 ? "person" : "people"}`
+            }
           />
           <StatCard
             label="Awaiting review"
@@ -198,10 +204,17 @@ export default async function DocumentsPage() {
               />
             }
           />
-          {dashboard.outstanding.length === 0 ? (
+          {people === 0 ? (
+            <Panel>
+              <p className="text-sm text-stone-700">
+                No one is tracked yet{dashboard.seasonName ? ` for ${dashboard.seasonName}` : ""}. Each volunteer and
+                camper shows up here with their required paperwork as soon as they register.
+              </p>
+            </Panel>
+          ) : dashboard.outstanding.length === 0 ? (
             <Panel className="border-forest-100 bg-forest-50">
               <p className="text-sm text-forest-800">
-                Everyone tracked is fully papered. That has never happened before — check the seed data.
+                All {people} {people === 1 ? "person is" : "people are"} fully papered. Nothing is missing.
               </p>
             </Panel>
           ) : (

@@ -22,7 +22,6 @@ function VolunteerPageInner() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [appId, setAppId] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +56,6 @@ function VolunteerPageInner() {
       // Only a real row id counts as success. No id, no success screen.
       if (res.ok && data.success && data.applicationId) {
         sessionStorage.removeItem(idempotencyStorageKey);
-        setAppId(data.applicationId);
         setSubmitted(true);
       } else {
         setError(data.error || "We could not save your application. Please try again.");
@@ -105,9 +103,6 @@ function VolunteerPageInner() {
                 <p className="text-xs text-stone-700 max-w-md mx-auto leading-relaxed">
                   Thank you, <b>{name}</b>! Your application is saved, and we have recorded <b>{refName}</b> ({refPhone}) as your reference. A camp director reviews references by hand before anyone is contacted. We will follow up at <b>{email}</b>.
                 </p>
-                <div className="font-mono text-xs text-forest-800 bg-white p-3 rounded-xl border border-forest-200 max-w-sm mx-auto">
-                  Application ID: {appId}
-                </div>
                 <Link href={`/c/${campScope.slug}`} className="btn-primary-agency text-xs justify-center py-3 mt-4">
                   Return to {campScope.name}
                 </Link>

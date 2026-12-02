@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import { FamilyFooter, FamilyHeader } from "@/components/FamilyChrome";
 import Footer from "@/components/Footer";
 import MarketingOnly from "@/components/MarketingOnly";
 import JsonLd from "@/components/JsonLd";
@@ -137,12 +138,14 @@ export default function RootLayout({
         <MarketingOnly>
           <Navbar />
         </MarketingOnly>
+        <FamilyHeader />
         <div className="flex-1">
           {children}
         </div>
         <MarketingOnly>
           <Footer />
         </MarketingOnly>
+        <FamilyFooter />
         <PwaInstallPrompt />
         <Analytics />
         <GoogleAnalytics />

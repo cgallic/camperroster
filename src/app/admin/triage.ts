@@ -16,10 +16,12 @@ export type TriageItem = {
 };
 
 export const HEALTH_SELECT =
-  "id, camper_id, has_allergies, allergy_details, has_epipen, epipen_location, campers(legal_first_name, legal_last_name, grade_entering)";
+  "id, camper_id, has_allergies, allergy_details, has_epipen, epipen_location, dietary_restrictions, medical_conditions, " +
+  "has_medications, medication_details, physician_name, physician_phone, special_care_notes, " +
+  "campers(legal_first_name, legal_last_name, grade_entering, birth_date)";
 
 export const REFERENCE_SELECT =
-  "id, reference_name, relationship, phone, sentiment_score, call_transcript, staff_applications(first_name, last_name, role_applied)";
+  "id, reference_name, relationship, phone, sentiment_score, call_transcript, staff_applications(first_name, last_name, role_applied, email)";
 
 export function buildTriageItems(healthData: any[] | null, refData: any[] | null): TriageItem[] {
   const items: TriageItem[] = [];

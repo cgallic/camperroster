@@ -155,7 +155,7 @@ function ClosedNotice({
           ? "The camp office is still putting this year's questions together. Please check back soon."
           : opensAt
           ? `This form opens ${formatOpensAt(opensAt)}. Please come back then.`
-          : "This form is not accepting responses right now. If the office sent you a private link, open that link directly — it carries the access token."}
+          : "This form is not accepting responses right now. If the camp office sent you a private link, open that link instead."}
       </p>
       <Link
         href={campSlug ? `/c/${encodeURIComponent(campSlug)}` : "/"}

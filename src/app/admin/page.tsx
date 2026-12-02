@@ -24,12 +24,15 @@ export default async function AdminDashboardPage() {
 
   const supabase = await createClient();
 
-  const [{ count: regCount }, { count: volCount }, { data: healthData }, { data: refData }] = await Promise.all([
+  const [{ count: regCount }, { count: volCount }, { data: healthData }, { data: refData }, { data: cabinRows }] = await Promise.all([
     supabase.from("registrations").select("*", { count: "exact", head: true }).eq("camp_id", campId),
     supabase.from("staff_applications").select("*", { count: "exact", head: true }).eq("camp_id", campId).or(CURRENT_VOLUNTEER_FILTER),
-    supabase.from("health_profiles").select(HEALTH_SELECT).eq("camp_id", campId).eq("has_allergies", true),
-    supabase.from("staff_references").select(REFERENCE_SELECT).eq("camp_id", campId).limit(5),
+    supabase.from("health_profiles").select(HEALTH_SELECT).eq("camp_id", campId).eq("has_allergies", true).is("immunization_reviewed_at", null),
+    supabase.from("staff_references").select(REFERENCE_SELECT).eq("camp_id", campId).not("director_reviewed", "is", true).limit(25),
+    // Capacity is what the camp actually has: the sum of its cabin beds.
+    supabase.from("cabins").select("capacity").eq("camp_id", campId),
   ]);
+  const camperCapacity = ((cabinRows ?? []) as { capacity: number | null }[]).reduce((n, c) => n + (c.capacity ?? 0), 0);
 
   return (
     <>
@@ -37,6 +40,7 @@ export default async function AdminDashboardPage() {
       <AdminDashboardClient
         campId={campId}
         initialCampersCount={campersDisplayCount(regCount)}
+        camperCapacity={camperCapacity > 0 ? camperCapacity : null}
         initialVolsCount={volsDisplayCount(volCount)}
         initialTriageItems={buildTriageItems(healthData as any[] | null, refData as any[] | null)}
       />
