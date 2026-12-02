@@ -6,7 +6,10 @@ import { CURRENT_VOLUNTEER_FILTER } from "@/lib/intake";
 import { homeForRole } from "@/lib/staff-navigation";
 import { createClient } from "@/lib/supabase/server";
 import StaffHeader from "@/components/StaffHeader";
+import RegistrationStatusPanel from "@/components/RegistrationStatusPanel";
 import AdminDashboardClient from "./AdminDashboardClient";
+import { NeedsActionPanel, SetupChecklistPanel } from "./HomeStatusPanels";
+import { loadActionItems, loadFormStatus, loadSetupChecklist } from "./home-status";
 import {
   buildTriageItems,
   campersDisplayCount,
@@ -20,7 +23,8 @@ export default async function AdminDashboardPage() {
   // workspace instead of a "no access" page.
   const membership = await getMembership();
   if (membership && !rolesForArea("admin").includes(membership.role)) redirect(homeForRole(membership.role));
-  const { campId } = await requireArea("admin", "/admin");
+  const { campId, role } = await requireArea("admin", "/admin");
+  const isDirector = role === "director";
 
   const supabase = await createClient();
 
@@ -31,6 +35,13 @@ export default async function AdminDashboardPage() {
     supabase.from("staff_references").select(REFERENCE_SELECT).eq("camp_id", campId).not("director_reviewed", "is", true).limit(25),
     // Capacity is what the camp actually has: the sum of its cabin beds.
     supabase.from("cabins").select("capacity").eq("camp_id", campId),
+  ]);
+  // What is open, what is waiting on the director, and what setup is left:
+  // the page has to say something useful before anything has come in.
+  const forms = await loadFormStatus(supabase, campId);
+  const [actionItems, setupItems] = await Promise.all([
+    loadActionItems(supabase, campId, forms, isDirector),
+    isDirector ? loadSetupChecklist(supabase, campId, forms) : Promise.resolve(null),
   ]);
   const camperCapacity = ((cabinRows ?? []) as { capacity: number | null }[]).reduce((n, c) => n + (c.capacity ?? 0), 0);
 
@@ -43,6 +54,15 @@ export default async function AdminDashboardPage() {
         camperCapacity={camperCapacity > 0 ? camperCapacity : null}
         initialVolsCount={volsDisplayCount(volCount)}
         initialTriageItems={buildTriageItems(healthData as any[] | null, refData as any[] | null)}
+        statusPanels={
+          <>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <NeedsActionPanel items={actionItems} />
+              {setupItems && <SetupChecklistPanel items={setupItems} />}
+            </div>
+            <RegistrationStatusPanel forms={forms} />
+          </>
+        }
       />
     </>
   );
