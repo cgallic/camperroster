@@ -37,6 +37,7 @@ export default function AdminDashboardClient({
   initialCampersCount,
   initialVolsCount,
   initialTriageItems,
+  statusPanels,
 }: {
   /** The active camp. RLS alone would also return the user's other camps' rows. */
   campId: string;
@@ -45,6 +46,8 @@ export default function AdminDashboardClient({
   initialCampersCount: number;
   initialVolsCount: number;
   initialTriageItems: TriageItem[];
+  /** Server-rendered registration status, needs-action list and setup checklist. */
+  statusPanels?: React.ReactNode;
 }) {
   const [loading, setLoading] = useState(false);
   const [campersCount, setCampersCount] = useState(initialCampersCount);
@@ -230,6 +233,8 @@ export default function AdminDashboardClient({
           hint="Completed reference calls waiting on a director."
         />
       </StatStrip>
+
+      {statusPanels}
 
       <div className="space-y-3">
         {notice && (

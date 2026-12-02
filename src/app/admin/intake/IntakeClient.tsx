@@ -1,9 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Badge,
+  Button,
   DataTable,
+  Drawer,
   SectionHeader,
   humanizeStatus,
   inputClass,
@@ -59,14 +62,155 @@ const registrationColumns: Column<RegistrationIntakeRow>[] = [
   { key: "date", header: "Submitted", cell: (row) => submittedDate(row.submittedAt) },
 ];
 
-const volunteerColumns: Column<VolunteerIntakeRow>[] = [
-  { key: "applicant", header: "Applicant", primary: true, cell: (row) => <b className="text-stone-900">{row.applicantName}</b> },
-  { key: "contact", header: "Contact", cell: (row) => contact(row.email, row.phone) },
-  { key: "role", header: "Role", cell: (row) => row.role },
-  { key: "status", header: "Application", cell: (row) => <Badge tone={toneFor(row.status)}>{humanizeStatus(row.status || "unknown")}</Badge> },
-  { key: "background", header: "Background", cell: (row) => <Badge tone={toneFor(row.backgroundStatus)}>{humanizeStatus(row.backgroundStatus || "not started")}</Badge> },
-  { key: "date", header: "Submitted", cell: (row) => submittedDate(row.submittedAt) },
-];
+type Decision = "accepted" | "not_accepted";
+
+type AcceptancePreview = {
+  subject: string;
+  body: string;
+  recipients: Array<{ email: string; name?: string | null; cc?: boolean }>;
+  problems: string[];
+};
+
+function volunteerColumns(onDecide: (row: VolunteerIntakeRow, decision: Decision) => void): Column<VolunteerIntakeRow>[] {
+  return [
+    { key: "applicant", header: "Applicant", primary: true, cell: (row) => <b className="text-stone-900">{row.applicantName}</b> },
+    { key: "contact", header: "Contact", cell: (row) => contact(row.email, row.phone) },
+    { key: "role", header: "Role", cell: (row) => row.role },
+    { key: "status", header: "Application", cell: (row) => <Badge tone={toneFor(row.status)}>{humanizeStatus(row.status || "unknown")}</Badge> },
+    { key: "background", header: "Background", cell: (row) => <Badge tone={toneFor(row.backgroundStatus)}>{humanizeStatus(row.backgroundStatus || "not started")}</Badge> },
+    { key: "date", header: "Submitted", cell: (row) => submittedDate(row.submittedAt) },
+    {
+      key: "decision",
+      header: "Decision",
+      cell: (row) => (
+        <span className="flex flex-wrap gap-1.5">
+          {row.status !== "accepted" && (
+            <Button size="sm" variant="primary" onClick={() => onDecide(row, "accepted")}>Accept</Button>
+          )}
+          {row.status !== "not_accepted" && (
+            <Button size="sm" variant="secondary" onClick={() => onDecide(row, "not_accepted")}>Not accepted</Button>
+          )}
+        </span>
+      ),
+    },
+  ];
+}
+
+/** The confirm step: shows exactly who gets the acceptance email and what it says. */
+function DecisionDrawer({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: { row: VolunteerIntakeRow; decision: Decision } | null;
+  onClose: () => void;
+  onDone: (id: string, status: Decision, notice: string) => void;
+}) {
+  const [preview, setPreview] = useState<AcceptancePreview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const previewId = target?.decision === "accepted" ? target.row.id : null;
+  useEffect(() => {
+    setPreview(null);
+    setError(null);
+    if (!previewId) return;
+    let live = true;
+    fetch(`/api/admin/volunteers/${previewId}/decision`)
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json?.error || "Could not load the email.");
+        if (live) setPreview(json as AcceptancePreview);
+      })
+      .catch((e) => live && setError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      live = false;
+    };
+  }, [previewId, target]);
+
+  if (!target) return null;
+  const { row, decision } = target;
+  const accepting = decision === "accepted";
+  const to = preview?.recipients.filter((r) => !r.cc) ?? [];
+  const cc = preview?.recipients.filter((r) => r.cc) ?? [];
+  const blocked = accepting && (!preview || preview.problems.length > 0);
+
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/volunteers/${row.id}/decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || "Could not save the decision.");
+      const notice = !accepting
+        ? `${row.applicantName} is marked not accepted. No email was sent.`
+        : json.emailSent
+          ? `${row.applicantName} is accepted. The email went to ${row.email}.`
+          : String(json.reason || `${row.applicantName} is accepted, but the email did not go out.`);
+      onDone(row.id, decision, notice);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={accepting ? `Accept ${row.applicantName}?` : `Mark ${row.applicantName} not accepted?`}
+      subtitle={row.role}
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="quiet" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="primary" onClick={confirm} disabled={busy || blocked}>
+            {busy ? "Saving..." : accepting ? "Accept and send email" : "Mark not accepted"}
+          </Button>
+        </div>
+      }
+    >
+      {!accepting && <p className="text-sm text-stone-700">This only records the decision. No email is sent.</p>}
+      {accepting && !preview && !error && <p className="text-sm text-stone-500">Loading the email...</p>}
+      {accepting && preview && (
+        <div className="space-y-4 text-sm">
+          <p className="text-stone-700">This email goes out as soon as you accept.</p>
+          <dl className="space-y-2">
+            <div>
+              <dt className="text-[10px] font-bold uppercase tracking-wide text-stone-500">To</dt>
+              <dd className="text-stone-900">{to.map((r) => r.email).join(", ") || "No one"}</dd>
+            </div>
+            {cc.length > 0 && (
+              <div>
+                <dt className="text-[10px] font-bold uppercase tracking-wide text-stone-500">Copy to</dt>
+                <dd className="text-stone-900">{cc.map((r) => r.email).join(", ")}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-[10px] font-bold uppercase tracking-wide text-stone-500">Subject</dt>
+              <dd className="font-semibold text-stone-900">{preview.subject}</dd>
+            </div>
+          </dl>
+          <pre className="whitespace-pre-wrap rounded-xl bg-stone-50 p-3 font-sans text-xs text-stone-800">{preview.body}</pre>
+          {preview.problems.length > 0 && (
+            <div className="rounded-xl border border-alert-red-border bg-alert-red-bg p-3 text-xs text-alert-red">
+              <p className="font-bold">This email cannot be sent yet.</p>
+              <ul className="mt-1 list-disc pl-4">
+                {preview.problems.map((p) => <li key={p}>{p}</li>)}
+              </ul>
+              <a href="/admin/mail/templates" className="mt-2 inline-block font-bold underline">Open Mail templates</a>
+            </div>
+          )}
+        </div>
+      )}
+      {error && <p className="mt-3 text-sm font-semibold text-alert-red">{error}</p>}
+    </Drawer>
+  );
+}
 
 const customColumns: Column<CustomIntakeRow>[] = [
   {
@@ -113,8 +257,19 @@ export default function IntakeClient({
   custom: CustomIntakeRow[];
   totals: Record<IntakeKind, number>;
 }) {
+  const router = useRouter();
   const [kind, setKind] = useState<IntakeKind>("registrations");
   const [query, setQuery] = useState("");
+  const [deciding, setDeciding] = useState<{ row: VolunteerIntakeRow; decision: Decision } | null>(null);
+  const [decided, setDecided] = useState<Record<string, Decision>>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const columnsForVolunteers = useMemo(
+    () => volunteerColumns((row, decision) => {
+      setNotice(null);
+      setDeciding({ row, decision });
+    }),
+    [],
+  );
 
   const filteredRegistrations = useMemo(
     () => registrations.filter((row) => matchesIntakeSearch([
@@ -124,10 +279,10 @@ export default function IntakeClient({
     [registrations, query],
   );
   const filteredVolunteers = useMemo(
-    () => volunteers.filter((row) => matchesIntakeSearch([
+    () => volunteers.map((row) => (decided[row.id] ? { ...row, status: decided[row.id] } : row)).filter((row) => matchesIntakeSearch([
       row.applicantName, row.email, row.phone, row.role, row.status, row.backgroundStatus,
     ], query)),
-    [volunteers, query],
+    [volunteers, decided, query],
   );
   const filteredCustom = useMemo(
     () => custom.filter((row) => matchesIntakeSearch([
@@ -194,9 +349,12 @@ export default function IntakeClient({
           empty={query ? "No camper registrations match that search." : "No current camper registrations have been submitted."}
         />
       )}
+      {kind === "volunteers" && notice && (
+        <p role="status" className="rounded-xl border border-forest-100 bg-forest-50 px-3 py-2 text-xs font-semibold text-forest-800">{notice}</p>
+      )}
       {kind === "volunteers" && (
         <DataTable
-          columns={volunteerColumns}
+          columns={columnsForVolunteers}
           rows={filteredVolunteers}
           rowKey={(row) => row.id}
           empty={query ? "No volunteer applications match that search." : "No volunteer applications have been submitted."}
@@ -210,6 +368,17 @@ export default function IntakeClient({
           empty={query ? "No custom form responses match that search." : "No unlinked custom form responses are waiting."}
         />
       )}
+
+      <DecisionDrawer
+        target={deciding}
+        onClose={() => setDeciding(null)}
+        onDone={(id, status, message) => {
+          setDecided((current) => ({ ...current, [id]: status }));
+          setDeciding(null);
+          setNotice(message);
+          router.refresh();
+        }}
+      />
 
       {totals[kind] > 500 && (
         <p className="text-xs text-stone-500">Showing the 500 newest of {totals[kind]} records.</p>

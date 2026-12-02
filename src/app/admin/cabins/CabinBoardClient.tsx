@@ -69,6 +69,7 @@ export default function CabinBoardClient({
       capacity: cabins.reduce((n, c) => n + c.capacity, 0),
       assigned: cabins.reduce((n, c) => n + c.campersAssigned, 0),
       tight: cabins.filter((c) => c.isOpen && isRunningLow(c)).length,
+      teens: cabins.reduce((n, c) => n + staffCounts(c).teens, 0),
       closed: cabins.filter((c) => !c.isOpen).length,
     }),
     [cabins],
@@ -216,7 +217,7 @@ export default function CabinBoardClient({
         </form>
       )}
 
-      <StatStrip>
+      <StatStrip className="lg:grid-cols-5">
         <StatCard
           label="Campers placed"
           value={totals.assigned}
@@ -224,6 +225,12 @@ export default function CabinBoardClient({
           tone="complete"
           progress={totals.capacity > 0 ? (totals.assigned / totals.capacity) * 100 : 0}
           progressLabel={`of the beds across ${cabins.length} ${cabins.length === 1 ? "cabin" : "cabins"}`}
+        />
+        <StatCard
+          label="Teen counselors seated"
+          value={totals.teens}
+          tone="neutral"
+          hint="Not counted against the camper cap. Usually assigned in June or July."
         />
         <StatCard
           label="Two spots from cap"
@@ -381,6 +388,12 @@ function CabinCard({
           </span>
           <span className={low ? "text-alert-red" : "text-forest-700"}>{cabin.spotsRemaining} spots remaining</span>
         </div>
+        <div className="text-[11px] text-stone-500">
+          {(() => {
+            const { teens, adults } = staffCounts(cabin);
+            return `${teens} teen ${teens === 1 ? "counselor" : "counselors"} · ${adults} ${adults === 1 ? "adult" : "adults"} (staff are not counted in the cap)`;
+          })()}
+        </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
           <div
             className={"h-full rounded-full transition-all " + (low ? "bg-alert-red" : "bg-forest-600")}
@@ -510,6 +523,18 @@ function OccupantRow({
   );
 }
 
+/** Teen counselors and adult sleep-ins seated in a cabin. Neither counts against the camper cap. */
+function staffCounts(cabin: CabinRow) {
+  let teens = 0;
+  let adults = 0;
+  for (const o of cabin.occupants) {
+    if (!o.staffApplicationId) continue;
+    if (o.role === "teen_counselor") teens++;
+    else if (o.role === "adult_sleep_in") adults++;
+  }
+  return { teens, adults };
+}
+
 /** Cabin staff: the lead counselor and the volunteers seated here, with assign and remove. */
 function StaffPanel({
   cabin,
@@ -607,6 +632,12 @@ function StaffPanel({
           );
         })}
       </ul>
+
+      {volunteers.length === 0 && (
+        <p className="text-[11px] text-stone-500">
+          Teen counselors and adults appear here once they apply for this season. Assign them by hand when you are ready, usually in June or July.
+        </p>
+      )}
 
       {adding && (
         <div className="flex flex-wrap items-center gap-2 border-t border-stone-200 pt-2">

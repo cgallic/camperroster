@@ -2601,6 +2601,9 @@ export type Database = {
           camp_id: string | null
           certifications: Json | null
           created_at: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_message_id: string | null
           discussion_note: string | null
           email: string
           experience_notes: string | null
@@ -2623,6 +2626,9 @@ export type Database = {
           camp_id?: string | null
           certifications?: Json | null
           created_at?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_message_id?: string | null
           discussion_note?: string | null
           email: string
           experience_notes?: string | null
@@ -2645,6 +2651,9 @@ export type Database = {
           camp_id?: string | null
           certifications?: Json | null
           created_at?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_message_id?: string | null
           discussion_note?: string | null
           email?: string
           experience_notes?: string | null

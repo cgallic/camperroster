@@ -330,6 +330,68 @@ export async function createRegistrationInvite(input: { periodId: string; label:
   };
 }
 
+export type InviteSetResult =
+  | { ok: true; message: string; links: { periodName: string; path: string }[] }
+  | { ok: false; message: string };
+
+/**
+ * One private link to every form that has a published version, all under the
+ * same label. Made for a test run (for example the leadership team registering
+ * themselves and their children before families do), so the director sends one
+ * email instead of making five links by hand.
+ */
+export async function createRegistrationInviteSet(input: { label: string }): Promise<InviteSetResult> {
+  const guard = await requireDirector();
+  if ("error" in guard) return guard.error;
+  const label = input.label.trim().slice(0, 200);
+  if (!label) return { ok: false, message: "Say who the links are for, for example Leadership test run." };
+  const supabase = await createClient();
+
+  const [{ data: season }, { data: camp }, { data: auth }] = await Promise.all([
+    supabase
+      .from("seasons")
+      .select("id")
+      .eq("camp_id", guard.campId)
+      .eq("is_active", true)
+      .order("year", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from("camps").select("slug").eq("id", guard.campId).maybeSingle(),
+    supabase.auth.getUser(),
+  ]);
+  if (!season || !camp) return { ok: false, message: "Set an active season first." };
+
+  const { data: periods } = await supabase
+    .from("registration_periods")
+    .select("id, audience, name")
+    .eq("camp_id", guard.campId)
+    .eq("season_id", season.id)
+    .order("audience");
+  const { data: published } = await supabase
+    .from("form_definitions")
+    .select("period_id")
+    .eq("camp_id", guard.campId)
+    .in("period_id", (periods ?? []).map((p) => p.id))
+    .not("published_at", "is", null);
+  const live = new Set((published ?? []).map((d) => d.period_id));
+  const targets = (periods ?? []).filter((p) => live.has(p.id));
+  if (targets.length === 0) return { ok: false, message: "No form is published yet, so there is nothing to link to." };
+
+  const rows = targets.map((p) => {
+    const token = newInviteToken();
+    return { period: p, token, row: { camp_id: guard.campId, period_id: p.id, label, token_sha256: hashInviteToken(token), created_by: auth.user?.id ?? null } };
+  });
+  const { error } = await supabase.from("registration_invites").insert(rows.map((r) => r.row));
+  if (error) return { ok: false, message: error.message };
+
+  revalidatePath("/admin/forms");
+  return {
+    ok: true,
+    message: `${rows.length} private links for ${label} created. Copy them now; they are shown only once.`,
+    links: rows.map((r) => ({ periodName: r.period.name || r.period.audience, path: invitePath(r.period.audience, camp.slug, r.token) })),
+  };
+}
+
 /** Stops a private link working. The row stays, so the history is kept. */
 export async function revokeRegistrationInvite(inviteId: string): Promise<ActionResult> {
   const guard = await requireDirector();

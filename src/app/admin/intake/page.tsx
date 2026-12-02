@@ -5,6 +5,8 @@ import { requireArea } from "@/lib/auth";
 import { answerLabel } from "@/lib/form-family-intake";
 import { CURRENT_VOLUNTEER_FILTER, humanizeIntakeValue, type CustomIntakeRow, type RegistrationIntakeRow, type VolunteerIntakeRow } from "@/lib/intake";
 import { createClient } from "@/lib/supabase/server";
+import RegistrationStatusPanel from "@/components/RegistrationStatusPanel";
+import { loadFormStatus, type FormStatus } from "../home-status";
 import IntakeClient from "./IntakeClient";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +42,8 @@ export default async function AdminIntakePage() {
   const membership = await requireArea("admin", "/admin/intake");
   const supabase = await createClient();
 
-  const [registrationResult, volunteerResult, customResult] = await Promise.all([
+  const [forms, registrationResult, volunteerResult, customResult] = await Promise.all([
+    loadFormStatus(supabase, membership.campId),
     supabase
       .from("registrations")
       .select("id, camper_id, guardian_id, session_id, status, payment_plan, created_at", { count: "exact" })
@@ -186,9 +189,44 @@ export default async function AdminIntakePage() {
           <StatCard label="Volunteer applications" value={totals.volunteers} tone={totals.volunteers ? "pending" : "neutral"} hint="Submitted through this camp's link." />
           <StatCard label="Standalone form responses" value={totals.custom} tone={totals.custom ? "pending" : "neutral"} hint="Responses not yet linked to a roster row." />
         </StatStrip>
+        {totals.registrations + totals.volunteers + totals.custom === 0 && <NothingYet forms={forms} />}
+        <RegistrationStatusPanel forms={forms} title="Your registration forms" />
         <IntakeClient registrations={registrationRows} volunteers={volunteerRows} custom={customRows} totals={totals} />
       </PageShell>
     </>
   );
 }
 
+
+/** Zero rows is not a broken page: say whether the forms are open and where they are. */
+function NothingYet({ forms }: { forms: FormStatus }) {
+  const live = forms.rows.filter((row) => row.status.accepting && row.publicPath);
+  const headline = !forms.campOpen
+    ? "Registration is switched off, so nothing can come in yet."
+    : live.length > 0
+      ? "Registration is open. Nothing has come in yet."
+      : "No form is taking registrations yet, so nothing has come in.";
+  return (
+    <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-5 text-sm">
+      <p className="font-semibold text-stone-900">{headline}</p>
+      {live.length > 0 ? (
+        <>
+          <p className="mt-1 text-stone-600">New submissions show up here as soon as someone sends a form. Share these links:</p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {live.map((row) => (
+              <li key={row.periodId}>
+                <a href={row.publicPath!} target="_blank" rel="noreferrer" className="font-semibold text-forest-700 underline">
+                  {row.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-1 text-stone-600">
+          Turn registration on and publish a form in <Link href="/admin/forms" className="font-semibold text-forest-700 underline">Registration forms</Link>.
+        </p>
+      )}
+    </div>
+  );
+}
