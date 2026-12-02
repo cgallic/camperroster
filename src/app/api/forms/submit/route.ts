@@ -16,6 +16,8 @@ import { campStartsOn, priceFamilyInvoice } from "@/lib/invoicing";
 import { issueIntakeToken } from "@/lib/signed-payload";
 import { queueConfirmationMessages } from "@/lib/form-confirmation";
 import { loadPeriodAccess } from "@/lib/registration-invites";
+import { buildVolunteerApplication, isVolunteerAudience } from "@/lib/form-volunteer-intake";
+import { placeNewRegistrations } from "@/lib/intake-placement";
 
 /**
  * Public intake for admin-built forms. There is no session here by definition,
@@ -115,11 +117,30 @@ export async function POST(req: Request) {
     return createHousehold(req, supabase, definition, answers, fields, access.inviteId);
   }
 
+  // A volunteer form that asks the applicant questions (VOLUNTEER_INTAKE_KEYS)
+  // also becomes a staff application, linked from its answer sheet, so the
+  // office sees the volunteer on intake, documents and meeting sign-in.
+  const application = isVolunteerAudience(period.audience) ? buildVolunteerApplication(period.audience as FormAudience, answers) : null;
+  let staffApplicationId: string | null = null;
+  if (application) {
+    const { data: app, error: appError } = await supabase
+      .from("staff_applications")
+      .insert({ ...application, camp_id: definition.camp_id, status: "application_submitted" })
+      .select("id")
+      .single();
+    if (appError || !app) {
+      console.error("Volunteer form could not create a staff application:", appError);
+      return NextResponse.json({ error: "We could not save that application. Nothing was saved." }, { status: 500 });
+    }
+    staffApplicationId = app.id;
+  }
+
   const { data: inserted, error } = await supabase
     .from("form_submissions")
     .insert({
       camp_id: definition.camp_id,
       form_id: definition.id,
+      staff_application_id: staffApplicationId,
       answers,
       submitted_at: new Date().toISOString(),
     })
@@ -127,6 +148,7 @@ export async function POST(req: Request) {
     .single();
 
   if (error || !inserted) {
+    if (staffApplicationId) await supabase.from("staff_applications").delete().eq("id", staffApplicationId);
     return NextResponse.json({ error: "We could not save that submission." }, { status: 500 });
   }
 
@@ -190,6 +212,15 @@ async function createHousehold(
     registration_ids: string[];
     submission_id: string;
   };
+
+  // New campers go straight into a matching cabin, or onto its waitlist, so
+  // the cabin board is right without anyone pressing a button. A placement
+  // failure must not undo a saved registration; the board can place them.
+  try {
+    await placeNewRegistrations(supabase, definition.camp_id, created.season_id ?? null, created.registration_ids);
+  } catch (placementError) {
+    console.error("Family form intake saved but campers could not be placed:", placementError);
+  }
 
   // Household pricing reads pricing_tiers through family_tuition_cents, so two
   // or more campers get the camp's family rate without any code. A pricing
