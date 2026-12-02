@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -52,9 +52,12 @@ function toLocalInput(iso: string | null): string {
 export default function MailQueueClient({
   messages,
   mailConfigured,
+  children,
 }: {
   messages: QueuedMessage[];
   mailConfigured: boolean;
+  /** The composer, shown above the queue. */
+  children?: ReactNode;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -63,6 +66,8 @@ export default function MailQueueClient({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  /** The draft whose "Approve & schedule" was pressed and now waits for a second, explicit yes. */
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [showAddresses, setShowAddresses] = useState<Record<string, boolean>>({});
   const [edits, setEdits] = useState<Record<string, { subject: string; body: string; scheduledFor: string }>>({});
 
@@ -92,6 +97,7 @@ export default function MailQueueClient({
     setBusy(true);
     setError(null);
     setNotice(null);
+    setConfirmId(null);
     try {
       const draft = draftOf(m);
       const body: Record<string, unknown> = { action };
@@ -184,6 +190,8 @@ export default function MailQueueClient({
           hint="Dispatch could not post these."
         />
       </StatStrip>
+
+      {children}
 
       {error && <Notice tone="error">{error}</Notice>}
       {notice && <Notice tone="ok">{notice}</Notice>}
@@ -324,9 +332,7 @@ export default function MailQueueClient({
                         variant="primary"
                         size="sm"
                         disabled={disabled || !mailConfigured}
-                        onClick={() =>
-                          act(m, "approve_and_schedule", "Approved. It will send at the time on the draft.")
-                        }
+                        onClick={() => setConfirmId(m.id)}
                       >
                         Approve &amp; schedule
                       </Button>
@@ -340,6 +346,31 @@ export default function MailQueueClient({
                     >
                       Cancel
                     </Button>
+                  </div>
+                )}
+
+                {editable && confirmId === m.id && m.status !== "approved" && (
+                  <div className="space-y-2 rounded-xl border border-sun-100 bg-sun-50 p-4 text-sm text-stone-800">
+                    <p>
+                      Send &ldquo;{draft.subject}&rdquo; to <b>{m.recipients.length} recipient{m.recipients.length === 1 ? "" : "s"}</b>
+                      {draft.scheduledFor ? ` at ${new Date(draft.scheduledFor).toLocaleString()}` : " at the time on the draft"}?
+                      Once approved it goes out automatically at that time unless you withdraw approval first.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={disabled || !mailConfigured}
+                        onClick={() =>
+                          act(m, "approve_and_schedule", "Approved. It will send at the time on the draft.")
+                        }
+                      >
+                        Yes, approve &amp; schedule
+                      </Button>
+                      <Button variant="secondary" size="sm" disabled={disabled} onClick={() => setConfirmId(null)}>
+                        Not yet
+                      </Button>
+                    </div>
                   </div>
                 )}
               </article>
