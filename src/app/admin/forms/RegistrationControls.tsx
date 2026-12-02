@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Link2 } from "lucide-react";
 import { Badge, Button, Notice, Panel, inputClass, selectClass } from "@/components/ui";
-import { createRegistrationInvite, revokeRegistrationInvite, setRegistrationOpen } from "./actions";
+import { createRegistrationInvite, createRegistrationInviteSet, revokeRegistrationInvite, setRegistrationOpen } from "./actions";
 
 export type InviteRow = {
   id: string;
@@ -42,6 +42,19 @@ export default function RegistrationControls({
   const [periodId, setPeriodId] = useState(periods[0]?.id ?? "");
   const [label, setLabel] = useState("");
   const [newLink, setNewLink] = useState<string | null>(null);
+  const [groupLabel, setGroupLabel] = useState("Leadership test run");
+  const [newSet, setNewSet] = useState<{ periodName: string; url: string }[] | null>(null);
+
+  const createSet = () =>
+    startTransition(async () => {
+      const result = await createRegistrationInviteSet({ label: groupLabel });
+      setNotice(result);
+      if (result.ok) {
+        setNewSet(result.links.map((l) => ({ periodName: l.periodName, url: `${window.location.origin}${l.path}` })));
+        router.refresh();
+      }
+    });
+  const setText = newSet ? newSet.map((l) => `${l.periodName}: ${l.url}`).join("\n") : "";
 
   const toggle = () =>
     startTransition(async () => {
@@ -152,6 +165,44 @@ export default function RegistrationControls({
                 </button>
               </div>
             )}
+
+            <div className="space-y-2 border-t border-stone-100 pt-4">
+              <p className="text-xs font-bold text-stone-700">A link to every form at once</p>
+              <p className="text-xs text-stone-500">
+                For a test run, such as the leadership team registering themselves and their children first. Their
+                registrations are real and stay on file.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <input
+                  value={groupLabel}
+                  onChange={(e) => setGroupLabel(e.target.value)}
+                  maxLength={200}
+                  className={`${inputClass} sm:flex-1`}
+                  aria-label="Who the links are for"
+                />
+                <Button type="button" variant="secondary" onClick={createSet} disabled={pending || !groupLabel.trim()}>
+                  <Link2 className="h-3.5 w-3.5" />
+                  Create links for every form
+                </Button>
+              </div>
+              {newSet && (
+                <div className="space-y-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+                  {newSet.map((l) => (
+                    <div key={l.url} className="text-[11px]">
+                      <span className="font-bold text-stone-800">{l.periodName}: </span>
+                      <code className="break-all font-mono text-stone-700">{l.url}</code>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText(setText)}
+                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-forest-700 hover:underline"
+                  >
+                    <Copy className="h-3.5 w-3.5" /> Copy all links
+                  </button>
+                </div>
+              )}
+            </div>
 
             {invites.length > 0 && (
               <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
