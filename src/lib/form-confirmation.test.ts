@@ -38,3 +38,71 @@ test("no valid email and no director address means nothing is queued", () => {
   });
   assert.deepEqual(messages, []);
 });
+
+test("the director alert copies the CC list openly, without repeats or bad addresses", () => {
+  const messages = buildConfirmationMessages({
+    campName: "Camp Hope",
+    directorEmail: "director@example.com",
+    directorCcEmails: ["dave@example.org", "DIRECTOR@example.com", "nope", "dave@example.org"],
+    formTitle: "New Families",
+    fields,
+    answers: { guardian_email: "parent@example.com" },
+  });
+  const alert = messages[1];
+  assert.deepEqual(
+    alert.recipients.map((r) => [r.email, Boolean(r.cc)]),
+    [
+      ["director@example.com", false],
+      ["dave@example.org", true],
+    ],
+  );
+  // The family's own receipt is never copied to anyone.
+  assert.equal(messages[0].recipients.some((r) => r.cc), false);
+});
+
+test("the family's confirmation carries the pay link when online payment is on", () => {
+  const [receipt] = buildConfirmationMessages({
+    campName: "Camp Hope",
+    directorEmail: null,
+    formTitle: "New Families",
+    fields,
+    answers: { guardian_email: "parent@example.com" },
+    payment: {
+      balanceCents: 45000,
+      onlinePayment: true,
+      payUrl: "https://camp.example/pay/abc",
+      checkInstructions: "Checks to Camp Hope.",
+    },
+  });
+  assert.match(receipt.body, /Tuition due: \$450\.00\./);
+  assert.match(receipt.body, /pay online at https:\/\/camp\.example\/pay\/abc/);
+  assert.match(receipt.body, /Checks to Camp Hope\./);
+});
+
+test("with online payment off the confirmation explains the check instead", () => {
+  const [receipt] = buildConfirmationMessages({
+    campName: "Camp Hope",
+    directorEmail: null,
+    formTitle: "New Families",
+    fields,
+    answers: { guardian_email: "parent@example.com" },
+    payment: {
+      balanceCents: 45000,
+      onlinePayment: false,
+      payUrl: "https://camp.example/pay/abc",
+      checkInstructions: "Checks to Camp Hope.",
+    },
+  });
+  assert.doesNotMatch(receipt.body, /\/pay\//);
+  assert.match(receipt.body, /Checks to Camp Hope\./);
+
+  const [nothingOwed] = buildConfirmationMessages({
+    campName: "Camp Hope",
+    directorEmail: null,
+    formTitle: "New Families",
+    fields,
+    answers: { guardian_email: "parent@example.com" },
+    payment: { balanceCents: 0, onlinePayment: true, payUrl: "https://camp.example/pay/abc", checkInstructions: "x" },
+  });
+  assert.doesNotMatch(nothingOwed.body, /Tuition due/);
+});

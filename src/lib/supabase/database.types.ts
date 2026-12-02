@@ -539,7 +539,9 @@ export type Database = {
       }
       camps: {
         Row: {
+          check_payment_instructions: string | null
           created_at: string
+          director_cc_emails: string[] | null
           director_email: string
           director_name: string
           director_phone: string | null
@@ -553,7 +555,9 @@ export type Database = {
           stripe_customer_id: string | null
         }
         Insert: {
+          check_payment_instructions?: string | null
           created_at?: string
+          director_cc_emails?: string[] | null
           director_email: string
           director_name: string
           director_phone?: string | null
@@ -567,7 +571,9 @@ export type Database = {
           stripe_customer_id?: string | null
         }
         Update: {
+          check_payment_instructions?: string | null
           created_at?: string
+          director_cc_emails?: string[] | null
           director_email?: string
           director_name?: string
           director_phone?: string | null
@@ -914,6 +920,7 @@ export type Database = {
           family_id: string
           financial_aid_cents: number
           id: string
+          pay_token: string
           payment_plan: string
           priced_at: string
           processing_fee_cents: number
@@ -932,6 +939,7 @@ export type Database = {
           family_id: string
           financial_aid_cents?: number
           id?: string
+          pay_token?: string
           payment_plan?: string
           priced_at?: string
           processing_fee_cents?: number
@@ -950,6 +958,7 @@ export type Database = {
           family_id?: string
           financial_aid_cents?: number
           id?: string
+          pay_token?: string
           payment_plan?: string
           priced_at?: string
           processing_fee_cents?: number

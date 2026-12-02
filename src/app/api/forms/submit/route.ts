@@ -14,7 +14,8 @@ import {
 import { buildFamilyIntake, formSupportsFamilyIntake, isFamilyAudience } from "@/lib/form-family-intake";
 import { campStartsOn, priceFamilyInvoice } from "@/lib/invoicing";
 import { issueIntakeToken } from "@/lib/signed-payload";
-import { queueConfirmationMessages } from "@/lib/form-confirmation";
+import { queueConfirmationMessages, type ConfirmationPayment } from "@/lib/form-confirmation";
+import { loadPaymentContext } from "@/lib/family-payments-server";
 import { loadPeriodAccess } from "@/lib/registration-invites";
 import { buildVolunteerApplication, isVolunteerAudience } from "@/lib/form-volunteer-intake";
 import { placeNewRegistrations } from "@/lib/intake-placement";
@@ -225,17 +226,38 @@ async function createHousehold(
   // Household pricing reads pricing_tiers through family_tuition_cents, so two
   // or more campers get the camp's family rate without any code. A pricing
   // failure must not undo a saved registration; the office can re-price.
-  let billing: { invoiceId: string; totalDueCents: number; uploadToken: string | null; camperCount: number } | null = null;
+  let billing: {
+    invoiceId: string;
+    totalDueCents: number;
+    uploadToken: string | null;
+    camperCount: number;
+    /** The invoice's public pay page, which outlives the hour-long upload token. */
+    payPath: string | null;
+    onlinePayment: boolean;
+    checkInstructions: string;
+  } | null = null;
+  let payment: ConfirmationPayment | null = null;
   try {
     const { invoice } = await priceFamilyInvoice(supabase, {
       campId: definition.camp_id,
       seasonId: created.season_id,
       familyId: created.family_id,
     });
+    const pay = await loadPaymentContext(supabase, invoice.id, definition.camp_id);
+    const balanceCents = Math.max(0, invoice.total_due_cents - invoice.amount_paid_cents);
+    payment = {
+      balanceCents,
+      onlinePayment: pay.onlinePayment,
+      payUrl: pay.payUrl,
+      checkInstructions: pay.checkInstructions,
+    };
     billing = {
       invoiceId: invoice.id,
       totalDueCents: invoice.total_due_cents,
       camperCount: invoice.camper_count,
+      payPath: balanceCents > 0 ? pay.payPath : null,
+      onlinePayment: pay.onlinePayment,
+      checkInstructions: pay.checkInstructions,
       uploadToken: issueIntakeToken({
         campId: definition.camp_id,
         registrationId: created.registration_ids[0],
@@ -247,7 +269,7 @@ async function createHousehold(
     console.error("Family form intake saved but could not be priced:", pricingError);
   }
 
-  await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers);
+  await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers, payment);
   await noteInviteUse(supabase, inviteId);
 
   return NextResponse.json({
