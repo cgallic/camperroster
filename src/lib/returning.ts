@@ -8,6 +8,7 @@ export type VolunteerKind = "adult" | "teen";
 
 export interface ReturningCamperRow {
   id: string;
+  familyId: string | null;
   name: string;
   gradeCompleted: number | null;
   householdName: string;
