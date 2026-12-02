@@ -30,17 +30,18 @@ import {
   type TriageItem,
 } from "./triage";
 
-const CAMPER_TARGET = 100;
-const VOLUNTEER_TARGET = 40;
 
 export default function AdminDashboardClient({
   campId,
+  camperCapacity,
   initialCampersCount,
   initialVolsCount,
   initialTriageItems,
 }: {
   /** The active camp. RLS alone would also return the user's other camps' rows. */
   campId: string;
+  /** Total cabin beds; null when no cabins are set up yet. */
+  camperCapacity: number | null;
   initialCampersCount: number;
   initialVolsCount: number;
   initialTriageItems: TriageItem[];
@@ -200,18 +201,21 @@ export default function AdminDashboardClient({
         <StatCard
           label="Campers registered"
           value={campersCount}
-          of={CAMPER_TARGET}
+          of={camperCapacity ?? undefined}
           tone="complete"
-          progress={(campersCount / CAMPER_TARGET) * 100}
-          progressLabel={`of the cap — ${Math.max(0, CAMPER_TARGET - campersCount)} spots left`}
+          progress={camperCapacity ? (campersCount / camperCapacity) * 100 : undefined}
+          progressLabel={
+            camperCapacity
+              ? `of ${camperCapacity} cabin beds, ${Math.max(0, camperCapacity - campersCount)} left`
+              : undefined
+          }
+          hint={camperCapacity ? undefined : "Add cabins to see how many beds are left."}
         />
         <StatCard
           label="Volunteers in pipeline"
           value={volsCount}
-          of={VOLUNTEER_TARGET}
           tone="pending"
-          progress={(volsCount / VOLUNTEER_TARGET) * 100}
-          progressLabel="of the volunteers this season needs"
+          hint="Volunteer applications for this season."
         />
         <StatCard
           label="Medical holds"
