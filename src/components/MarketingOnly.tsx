@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { STAFF_PREFIXES } from "@/lib/staff-navigation";
+import { isFamilyPath } from "./FamilyChrome";
 
 /**
  * The marketing navbar and footer belong on the public site. Inside the staff
@@ -11,5 +12,5 @@ import { STAFF_PREFIXES } from "@/lib/staff-navigation";
 export default function MarketingOnly({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   const inStaffApp = STAFF_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
-  return inStaffApp ? null : <>{children}</>;
+  return inStaffApp || isFamilyPath(pathname) ? null : <>{children}</>;
 }
