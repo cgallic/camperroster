@@ -136,7 +136,11 @@ export default async function DocumentsPage() {
             of={required}
             tone="overdue"
             progress={required > 0 ? (outstanding / required) * 100 : 0}
-            progressLabel={`of required paperwork still missing across ${people} people`}
+            progressLabel={
+              people === 0
+                ? "No one tracked yet"
+                : `of required paperwork still missing across ${people} ${people === 1 ? "person" : "people"}`
+            }
           />
           <StatCard
             label="Awaiting review"
@@ -184,10 +188,17 @@ export default async function DocumentsPage() {
 
         <div className="space-y-3">
           <SectionHeader title="Who is missing what" description="One row per person, worst state first." />
-          {dashboard.outstanding.length === 0 ? (
+          {people === 0 ? (
+            <Panel>
+              <p className="text-sm text-stone-700">
+                No one is tracked yet{dashboard.seasonName ? ` for ${dashboard.seasonName}` : ""}. Each volunteer and
+                camper shows up here with their required paperwork as soon as they register.
+              </p>
+            </Panel>
+          ) : dashboard.outstanding.length === 0 ? (
             <Panel className="border-forest-100 bg-forest-50">
               <p className="text-sm text-forest-800">
-                Everyone tracked is fully papered. That has never happened before — check the seed data.
+                All {people} {people === 1 ? "person is" : "people are"} fully papered. Nothing is missing.
               </p>
             </Panel>
           ) : (
