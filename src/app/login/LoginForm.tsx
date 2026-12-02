@@ -97,7 +97,7 @@ export default function LoginForm() {
             type="email"
             required
             autoComplete="email"
-            placeholder="director@mycamp.org"
+            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full p-3.5 rounded-xl border-2 border-stone-200 text-stone-900 text-base focus:border-forest-800 focus:outline-none"

@@ -59,7 +59,7 @@ export default function ParentPortalClient({ email, campers, registrations, camp
       <div>
         <p className="font-mono text-xs font-bold uppercase text-forest-800">Signed in as {email}</p>
         <h1 className="font-display font-black text-3xl sm:text-4xl text-stone-900 mt-2">Your registrations</h1>
-        <p className="text-sm text-stone-600 mt-2">Current camp records, paperwork, and balances. Nothing on this page is sample data.</p>
+        <p className="text-sm text-stone-600 mt-2">Your camper&apos;s registration, paperwork and balance, all in one place.</p>
       </div>
       {error && <div className="rounded-xl border-2 border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-900 flex gap-2"><AlertTriangle className="w-5 h-5 shrink-0" />{error}</div>}
 

@@ -203,7 +203,7 @@ function RealCampPortal({
           <div className="space-y-4">
             <div>
               <h2 className="font-display font-black text-2xl text-stone-900">Available sessions</h2>
-              <p className="text-sm text-stone-600 mt-1">Dates and tuition come directly from {name}&apos;s current setup.</p>
+              <p className="text-sm text-stone-600 mt-1">Pick a session to see dates and tuition.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {sessions.map((session) => (
@@ -235,7 +235,7 @@ function RealCampPortal({
           <div className="bg-white rounded-2xl p-6 border-2 border-stone-200 shadow-sm space-y-2">
             <b className="font-display font-extrabold text-base text-stone-900 block">Registration is not open yet</b>
             <p className="text-sm text-stone-600 leading-relaxed">
-              {name} has not published an active session through CamperRoster. No dates, prices, or availability are being guessed.
+              {name} has not posted sessions for the coming summer yet. Check back soon, or contact the camp office.
             </p>
           </div>
         )}

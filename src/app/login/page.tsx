@@ -16,10 +16,10 @@ export default function LoginPage() {
           <Trees className="w-7 h-7" />
         </div>
         <h1 className="font-display font-black text-3xl text-stone-900 tracking-tight">
-          Sign in to your camp
+          Sign in
         </h1>
         <p className="text-sm text-stone-600 font-medium">
-          Director, nurse and counselor screens are private to your camp.
+          Parents, use the email you registered with. Camp staff, use the email your director invited.
         </p>
       </div>
 
