@@ -4,12 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Loader2, Pill, Stethoscope } from "lucide-react";
 import { medicationWindow, safeApiMessage, type MedicationWindow } from "@/lib/operations";
+import MedicationOrders from "./MedicationOrders";
 
 type Medication = {
   id: string; camperName: string; grade: number | null; medication: string; dosage: string;
   scheduledTime: string; administeredAt: string | null; administeredBy: string; notes: string | null;
 };
 type Tab = MedicationWindow | "all";
+
+/** The device's calendar day for an instant, as YYYY-MM-DD. */
+function localDay(value: string | Date): string {
+  const d = new Date(value);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 export default function NurseEmarPage() {
   const [campName, setCampName] = useState("Camp");
@@ -18,6 +25,9 @@ export default function NurseEmarPage() {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Orders write a dose per day, so the ledger opens on today. Empty shows every day.
+  const [day, setDay] = useState(() => localDay(new Date()));
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -37,9 +47,14 @@ export default function NurseEmarPage() {
     }
     void load();
     return () => { active = false; };
-  }, []);
+  }, [reloadKey]);
 
-  const filtered = useMemo(() => medications.filter((item) => activeTab === "all" || medicationWindow(item.scheduledTime) === activeTab), [activeTab, medications]);
+  const filtered = useMemo(
+    () => medications.filter((item) =>
+      (!day || localDay(item.scheduledTime) === day) &&
+      (activeTab === "all" || medicationWindow(item.scheduledTime) === activeTab)),
+    [activeTab, day, medications],
+  );
 
   async function administer(item: Medication) {
     if (item.administeredAt || savingId) return;
@@ -74,12 +89,20 @@ export default function NurseEmarPage() {
             <h1 className="font-display font-black text-3xl text-stone-900 flex items-center gap-3"><Stethoscope className="w-8 h-8 text-forest-800" />Medication administration</h1>
             <p className="text-sm text-stone-600">{campName} · Scheduled records from the live medical ledger.</p>
           </div>
-          <div className="flex flex-wrap gap-1 bg-stone-100 p-1 rounded-2xl border border-stone-200 text-xs font-bold">
-            {(["all", "breakfast", "lunch", "dinner", "bedtime"] as Tab[]).map((tab) => (
-              <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`px-3 py-2 rounded-xl uppercase tracking-wider text-[10px] ${activeTab === tab ? "bg-white text-forest-950 shadow-sm" : "text-stone-500"}`}>{tab}</button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs font-bold text-stone-600 flex items-center gap-2">Day
+              <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="rounded-xl border-2 border-stone-200 px-2 py-1.5 text-xs" />
+            </label>
+            {day && <button type="button" onClick={() => setDay("")} className="text-[10px] font-bold uppercase tracking-wider text-stone-500 hover:text-stone-900">All days</button>}
+            <div className="flex flex-wrap gap-1 bg-stone-100 p-1 rounded-2xl border border-stone-200 text-xs font-bold">
+              {(["all", "breakfast", "lunch", "dinner", "bedtime"] as Tab[]).map((tab) => (
+                <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`px-3 py-2 rounded-xl uppercase tracking-wider text-[10px] ${activeTab === tab ? "bg-white text-forest-950 shadow-sm" : "text-stone-500"}`}>{tab}</button>
+              ))}
+            </div>
           </div>
         </div>
+
+        <MedicationOrders onChanged={() => setReloadKey((k) => k + 1)} />
 
         {error && <div role="alert" className="p-4 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-900 font-semibold text-sm flex items-center gap-2"><AlertTriangle className="w-5 h-5 shrink-0" />{error}</div>}
         {loading ? (
@@ -88,10 +111,10 @@ export default function NurseEmarPage() {
           <div className="bg-white rounded-3xl border-2 border-dashed border-stone-300 py-16 px-6 text-center">
             <Pill className="w-10 h-10 text-stone-300 mx-auto mb-3" />
             <h2 className="font-display font-black text-xl text-stone-900">No medication schedule is configured</h2>
-            <p className="text-sm text-stone-600 mt-2">Medication details on health forms do not automatically create doses. A nurse must add scheduled eMAR records before they can be administered here.</p>
+            <p className="text-sm text-stone-600 mt-2">Medication details on health forms do not automatically create doses. Add a medication order above to schedule its doses here.</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-3xl border-2 border-dashed border-stone-300 p-12 text-center text-sm text-stone-500">No doses are scheduled for this round.</div>
+          <div className="rounded-3xl border-2 border-dashed border-stone-300 p-12 text-center text-sm text-stone-500">No doses are scheduled for {day ? "this day and round" : "this round"}.</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filtered.map((item) => {

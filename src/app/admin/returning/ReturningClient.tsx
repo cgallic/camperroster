@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Badge, DataTable, SectionHeader, buttonClass, inputClass, type Column } from "@/components/ui";
 import { matchesIntakeSearch } from "@/lib/intake";
 import { toCsv, type ReturningCamperRow, type ReturningVolunteerRow } from "@/lib/returning";
@@ -50,6 +51,7 @@ export default function ReturningClient({
   const [kind, setKind] = useState<Kind>("campers");
   const [show, setShow] = useState<Show>("all");
   const [query, setQuery] = useState("");
+  const [withFormLink, setWithFormLink] = useState(true);
 
   const keep = (registered: boolean) => show === "all" || (show === "registered") === registered;
 
@@ -119,6 +121,7 @@ export default function ReturningClient({
     { show: "registered", label: "Registered" },
   ];
   const shown = kind === "campers" ? filteredCampers.length : filteredVolunteers.length;
+  const mailHref = `/admin/mail?audience=${kind === "campers" ? "returning_families" : "past_volunteers"}${withFormLink ? "&formLink=1" : ""}`;
   const pill = (active: boolean) =>
     `rounded-full border px-3 py-2 text-xs font-bold transition ${
       active ? "border-forest-800 bg-forest-800 text-white" : "border-stone-200 bg-white text-stone-700 hover:border-stone-400"
@@ -130,9 +133,26 @@ export default function ReturningClient({
         title={`${pastLabel} people on file`}
         description={`Everyone who took part in ${pastLabel}, and whether they have signed up for ${activeLabel}.`}
         actions={
-          <button type="button" onClick={exportCsv} disabled={shown === 0} className={buttonClass("secondary")}>
-            Download CSV
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Opens the mail composer with this list picked; nothing is sent from here. */}
+            <Link href={mailHref} className={buttonClass("primary")}>
+              {kind === "campers"
+                ? "Email returning families who haven't registered"
+                : "Email past volunteers who haven't registered"}
+            </Link>
+            <label className="flex items-center gap-1.5 text-xs text-stone-600">
+              <input
+                type="checkbox"
+                checked={withFormLink}
+                onChange={(event) => setWithFormLink(event.target.checked)}
+                className="h-4 w-4 accent-forest-800"
+              />
+              Include the form link
+            </label>
+            <button type="button" onClick={exportCsv} disabled={shown === 0} className={buttonClass("secondary")}>
+              Download CSV
+            </button>
+          </div>
         }
       />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

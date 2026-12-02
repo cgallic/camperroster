@@ -157,6 +157,8 @@ export type PersonRow = {
   waitlistPosition: number | null;
   waitlistStatus: string | null;
   isReturning: boolean;
+  /** A volunteer imported on file from a past season (status past_volunteer), not a current applicant. */
+  isPastVolunteer: boolean;
   status: RegistrationStatus;
   statusLabel: string;
   outstanding: string[];
@@ -494,6 +496,7 @@ export async function loadExportData(db: Db, campId: string, today = new Date())
       waitlistPosition: wl ? Number(wl.position) : null,
       waitlistStatus: wl?.status ?? null,
       isReturning: camper.id ? returningCampers.has(camper.id) : false,
+      isPastVolunteer: false,
       status: evaluated.status,
       statusLabel: evaluated.label,
       outstanding: evaluated.outstanding,
@@ -576,6 +579,7 @@ export async function loadExportData(db: Db, campId: string, today = new Date())
       waitlistPosition: wl ? Number(wl.position) : null,
       waitlistStatus: wl?.status ?? null,
       isReturning: returningStaff.has(app.id),
+      isPastVolunteer: app.status === "past_volunteer",
       status: evaluated.status,
       statusLabel: evaluated.label,
       outstanding: evaluated.outstanding,

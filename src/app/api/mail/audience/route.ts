@@ -3,9 +3,23 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { badRequest, fromZod, requireMailAdmin } from "../_guard";
-import { composeMessage, defaultScheduleTime, type Recipient } from "@/lib/email";
+import { composeMessage, defaultScheduleTime, renderTemplate, type Recipient } from "@/lib/email";
 import { applyFilters, loadExportData, parseFilters, type PersonRow } from "@/lib/exports";
 import { WHO_LABELS } from "@/lib/registration-status";
+import {
+  allFamilyRecipients,
+  appendFormLinks,
+  formLinksFor,
+  isOnFileAudience,
+  onFileAudienceLabel,
+  pastVolunteerRecipients,
+  returningFamilyRecipients,
+  withoutPastVolunteers,
+  type FormLink,
+  type OnFileAudience,
+} from "@/lib/mail-audiences";
+import { loadGuardiansOnFile, loadPastVolunteerApplications, loadReturningPeople } from "@/lib/returning-data";
+import { siteOrigin } from "@/lib/staff-invitations";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +33,9 @@ export const dynamic = "force-dynamic";
 async function resolve(db: any, campId: string, params: URLSearchParams) {
   const filters = parseFilters(params);
   const data = await loadExportData(db, campId);
-  let people = applyFilters(data.people, filters);
+  // Filter-built lists mean this season's people; past volunteers on file are
+  // only reachable through the explicit "past volunteers" audience.
+  let people = applyFilters(withoutPastVolunteers(data.people), filters);
 
   // Two filters that only make sense for mail, so they live here rather than
   // in the export filter set.
@@ -50,7 +66,55 @@ async function resolve(db: any, campId: string, params: URLSearchParams) {
     });
   }
 
-  return { filters, people, recipients, audienceLabel: describe(params, people.length) };
+  return {
+    people,
+    recipients,
+    audienceLabel: describe(params, people.length),
+    sourceView: `/admin/exports?${params.toString()}`,
+  };
+}
+
+/**
+ * The on-file audiences: people from a past season or the family records,
+ * rather than this season's registrations. "Registered" is decided by the same
+ * loader /admin/returning uses.
+ */
+async function resolveOnFile(db: any, campId: string, audience: OnFileAudience) {
+  const returning = await loadReturningPeople(db, campId);
+  const pastLabel = returning.past ? String(returning.past.year) : "last season";
+  const activeLabel = returning.active ? String(returning.active.year) : "this season";
+
+  let recipients: Recipient[];
+  if (audience === "returning_families") {
+    recipients = returningFamilyRecipients(returning.campers);
+  } else if (audience === "all_families") {
+    recipients = allFamilyRecipients(await loadGuardiansOnFile(db, campId));
+  } else {
+    const onFile = await loadPastVolunteerApplications(db, campId, returning.registeredVolunteerEmails);
+    recipients = pastVolunteerRecipients([...returning.volunteers, ...onFile]);
+  }
+
+  const label = onFileAudienceLabel(audience, pastLabel, activeLabel);
+  return {
+    people: recipients,
+    recipients,
+    audienceLabel: `${label} (${recipients.length} recipient${recipients.length === 1 ? "" : "s"})`,
+    sourceView: audience === "all_families" ? `/admin/mail?audience=${audience}` : "/admin/returning",
+  };
+}
+
+async function resolveAny(db: any, campId: string, params: URLSearchParams) {
+  const audience = params.get("audience");
+  return isOnFileAudience(audience) ? resolveOnFile(db, campId, audience) : resolve(db, campId, params);
+}
+
+/** Absolute public form links for an on-file audience, when the sender asked for them. */
+async function formLinks(db: any, campId: string, params: URLSearchParams, req: Request): Promise<FormLink[]> {
+  const audience = params.get("audience");
+  if (!isOnFileAudience(audience) || params.get("formLink") !== "1") return [];
+  const { data: camp } = await db.from("camps").select("slug").eq("id", campId).maybeSingle();
+  if (!camp?.slug) return [];
+  return formLinksFor(audience, siteOrigin(req), camp.slug);
 }
 
 function contextFor(p: PersonRow): string {
@@ -86,13 +150,15 @@ export async function GET(req: Request) {
   if (!guard.ok) return guard.response;
 
   const params = new URL(req.url).searchParams;
-  const { recipients, audienceLabel, people } = await resolve(guard.supabase as never, guard.membership.campId, params);
+  const db = guard.supabase as never;
+  const { recipients, audienceLabel, people, sourceView } = await resolveAny(db, guard.membership.campId, params);
 
   return NextResponse.json({
     audienceLabel,
     matched: people.length,
     recipients,
-    sourceView: `/admin/exports?${params.toString()}`,
+    sourceView,
+    formLinks: await formLinks(db, guard.membership.campId, params, req),
   });
 }
 
@@ -118,8 +184,11 @@ export async function POST(req: Request) {
   const input = parsed.data;
 
   const params = new URLSearchParams(input.query);
-  const { recipients, audienceLabel } = await resolve(guard.supabase as never, guard.membership.campId, params);
+  const db = guard.supabase as never;
+  const { recipients, audienceLabel, sourceView } = await resolveAny(db, guard.membership.campId, params);
   if (recipients.length === 0) return badRequest("That filter matches nobody with an email address");
+  const links = await formLinks(db, guard.membership.campId, params, req);
+  const mergeValues = { ...(input.mergeValues ?? {}), ...(links[0] ? { form_link: links[0].url } : {}) };
 
   let subject = input.subject ?? "";
   let body = input.body ?? "";
@@ -135,10 +204,11 @@ export async function POST(req: Request) {
       : await lookup.eq("code", input.templateCode ?? "").maybeSingle();
     if (!template) return badRequest("Give a subject and body, or pick a template");
     templateId = template.id;
-    const composed = composeMessage(template, input.mergeValues ?? {});
+    const composed = composeMessage(template, mergeValues);
     subject = subject || composed.subject;
     body = body || composed.body;
   }
+  if (links.length) body = appendFormLinks(renderTemplate(body, { form_link: links[0].url }), links);
 
   const { data, error } = await guard.supabase
     .from("outgoing_messages")
@@ -150,7 +220,7 @@ export async function POST(req: Request) {
       audience_label: input.audienceLabel ?? audienceLabel,
       recipients,
       // The link the reviewer follows to check the list against the data.
-      source_view: `/admin/exports?${params.toString()}`,
+      source_view: sourceView,
       scheduled_for: input.scheduledFor ?? defaultScheduleTime().toISOString(),
       status: "awaiting_review",
     })

@@ -36,7 +36,9 @@ export async function POST(req: Request) {
 
   try {
     const plan =
-      kind === "balance" ? await planBalanceReminders(db, campId, invoiceId) : await planDocumentReminders(db, campId);
+      kind === "balance"
+        ? await planBalanceReminders(db, campId, invoiceId)
+        : await planDocumentReminders(db, campId, { withUploadLinks: Boolean(send) });
     const summary = {
       families: plan.messages.length,
       recipients: plan.messages.reduce((n, m) => n + m.recipients.length, 0),

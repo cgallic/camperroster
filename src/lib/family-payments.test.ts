@@ -116,6 +116,23 @@ test("the documents reminder lists each camper's missing items", () => {
   assert.match(r.body, /Sam Lee:\n  - Medical form\n  - Insurance card/);
   assert.match(r.body, /Mia Lee:\n  - Medical form/);
   assert.match(r.body, /due by 2027-06-01/);
+  assert.doesNotMatch(r.body, /Upload/);
+});
+
+test("the documents reminder carries each camper's upload link when it has one", () => {
+  const r = buildDocumentsReminder({
+    campName: "Camp Hope",
+    householdName: "The Lee family",
+    campers: [
+      { name: "Sam Lee", missing: ["Medical form"], uploadUrl: "https://camp.example/docs/abc" },
+      { name: "Mia Lee", missing: ["Medical form"], uploadUrl: null },
+    ],
+    formsDueOn: null,
+    contactEmail: "office@camp.example",
+  });
+  assert.match(r.body, /Sam Lee:\n  - Medical form\n  Upload Sam Lee's documents here: https:\/\/camp\.example\/docs\/abc/);
+  assert.doesNotMatch(r.body, /Upload Mia Lee/);
+  assert.match(r.body, /private to your family/);
 });
 
 test("reminder recipients: only eligible households, one message each, addresses cleaned", () => {

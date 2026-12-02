@@ -14,6 +14,7 @@ import {
 } from "@/lib/family-payments";
 import { siteUrlOrNull } from "@/lib/family-payments-server";
 import type { Recipient } from "@/lib/email";
+import { createUploadLinks, uploadLinkUrl } from "@/lib/upload-links";
 
 /**
  * Staff-triggered reminders. Nothing here runs on a schedule: the finance and
@@ -170,7 +171,11 @@ const INACTIVE_REGISTRATION = /cancel|withdraw|declin/i;
  * `registration_document_status` view and named item by item from the
  * document types and records.
  */
-export async function planDocumentReminders(db: Db, campId: string): Promise<ReminderPlan> {
+export async function planDocumentReminders(
+  db: Db,
+  campId: string,
+  opts: { withUploadLinks?: boolean } = {},
+): Promise<ReminderPlan> {
   const camp = await campInfo(db, campId);
 
   const { data: status, error } = await db
@@ -188,6 +193,8 @@ export async function planDocumentReminders(db: Db, campId: string): Promise<Rem
     .in("id", registrationIds);
   const live = (registrations ?? []).filter((r) => !INACTIVE_REGISTRATION.test(r.status ?? ""));
   const camperIds = [...new Set(live.map((r) => r.camper_id))];
+  const registrationByCamper = new Map<string, string>();
+  for (const r of live) if (!registrationByCamper.has(r.camper_id)) registrationByCamper.set(r.camper_id, r.id);
   if (camperIds.length === 0) return { messages: [], unreachable: [] };
 
   const [{ data: campers }, { data: types }, { data: records }, season] = await Promise.all([
@@ -212,12 +219,12 @@ export async function planDocumentReminders(db: Db, campId: string): Promise<Rem
 
   // A camper normally belongs to a family; one without falls back to its guardian.
   const householdKey = (c: { family_id: string | null; guardian_id: string }) => c.family_id ?? `guardian:${c.guardian_id}`;
-  const byHousehold = new Map<string, { name: string; missing: string[] }[]>();
+  const byHousehold = new Map<string, { name: string; missing: string[]; registrationId: string | null }[]>();
   for (const c of campers ?? []) {
     const missing = (types ?? []).filter((t) => !approved.has(`${c.id}:${t.id}`)).map((t) => t.name);
     if (missing.length === 0) continue;
     const list = byHousehold.get(householdKey(c)) ?? [];
-    list.push({ name: camperDisplayName(c) || "Your camper", missing });
+    list.push({ name: camperDisplayName(c) || "Your camper", missing, registrationId: registrationByCamper.get(c.id) ?? null });
     byHousehold.set(householdKey(c), list);
   }
   if (byHousehold.size === 0) return { messages: [], unreachable: [] };
@@ -239,7 +246,9 @@ export async function planDocumentReminders(db: Db, campId: string): Promise<Rem
   const guardiansByFamily = groupBy(familyGuardians ?? [], (g) => g.family_id);
   const soloById = new Map((soloGuardians ?? []).map((g) => [g.id, g]));
 
-  const candidates: ReminderCandidate<{ name: string; missing: string[] }[]>[] = [...byHousehold.entries()].map(
+  const candidates: ReminderCandidate<{ name: string; missing: string[]; registrationId: string | null }[]>[] = [
+    ...byHousehold.entries(),
+  ].map(
     ([key, list]) => {
       if (key.startsWith("guardian:")) {
         const g = soloById.get(key.slice(9));
@@ -262,6 +271,25 @@ export async function planDocumentReminders(db: Db, campId: string): Promise<Rem
   );
 
   const selection = selectReminderRecipients(candidates);
+
+  // Only when actually sending: each link is a fresh token (only its hash is
+  // stored), so a preview must never mint one. Without a site origin, or if
+  // the links cannot be saved, the reminder still goes out without them.
+  const uploadUrlByRegistration = new Map<string, string>();
+  const origin = opts.withUploadLinks ? siteUrlOrNull() : null;
+  if (origin) {
+    const registrationIdsToLink = selection.families.flatMap((f) =>
+      f.data.map((c) => c.registrationId).filter((id): id is string => Boolean(id)),
+    );
+    try {
+      for (const link of await createUploadLinks(db, campId, registrationIdsToLink)) {
+        uploadUrlByRegistration.set(link.registrationId, uploadLinkUrl(origin, link.token));
+      }
+    } catch (linkError) {
+      console.error("Documents reminder: upload links could not be created:", linkError);
+    }
+  }
+
   return {
     unreachable: selection.unreachable.map((u) => u.householdName),
     messages: selection.families.map((f) => ({
@@ -271,7 +299,11 @@ export async function planDocumentReminders(db: Db, campId: string): Promise<Rem
       email: buildDocumentsReminder({
         campName: camp.name,
         householdName: f.householdName,
-        campers: f.data,
+        campers: f.data.map((c) => ({
+          name: c.name,
+          missing: c.missing,
+          uploadUrl: c.registrationId ? uploadUrlByRegistration.get(c.registrationId) ?? null : null,
+        })),
         formsDueOn: season?.forms_due_on ?? null,
         contactEmail: camp.contactEmail,
       }),

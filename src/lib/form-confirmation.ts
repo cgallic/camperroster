@@ -31,7 +31,35 @@ export type ConfirmationInput = {
   formTitle: string;
   fields: Pick<FormField, "field_key" | "field_type" | "display_order">[];
   answers: FormAnswers;
+  /** Per-camper document upload links, when the form created registrations. */
+  uploadLinks?: DocumentUploadLink[];
 };
+
+export type DocumentUploadLink = { camperName: string; url: string };
+
+/**
+ * The receipt paragraph that hands a family their document upload link(s).
+ * Empty when there are none, so a form that made no registration reads as before.
+ */
+export function documentUploadLinkLines(links: DocumentUploadLink[] | undefined): string[] {
+  if (!links || links.length === 0) return [];
+  if (links.length === 1) {
+    return [
+      "",
+      `Upload ${links[0].camperName}'s camp documents (medical forms, insurance card and the rest) here:`,
+      links[0].url,
+      "",
+      "This link is private to your family. Please don't share it.",
+    ];
+  }
+  return [
+    "",
+    "Upload each camper's camp documents (medical forms, insurance card and the rest) here:",
+    ...links.map((l) => `${l.camperName}: ${l.url}`),
+    "",
+    "These links are private to your family. Please don't share them.",
+  ];
+}
 
 export type QueuedMessage = {
   subject: string;
@@ -65,6 +93,7 @@ export function buildConfirmationMessages(input: ConfirmationInput): QueuedMessa
         "",
         "A member of the camp team will review it and contact you about next steps. You don't need to submit it again.",
         ...paymentLines(input.payment),
+        ...documentUploadLinkLines(input.uploadLinks),
         "",
         `— ${input.campName}`,
       ].join("\n"),
@@ -128,6 +157,7 @@ export async function queueConfirmationMessages(
   formId: string,
   fields: ConfirmationInput["fields"],
   answers: FormAnswers,
+  uploadLinks?: DocumentUploadLink[],
   payment: ConfirmationPayment | null = null
 ): Promise<void> {
   try {
@@ -148,6 +178,7 @@ export async function queueConfirmationMessages(
       formTitle: form?.title ?? "registration",
       fields,
       answers,
+      uploadLinks,
     });
     if (messages.length === 0) return;
 

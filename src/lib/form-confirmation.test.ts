@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildConfirmationMessages, submitterEmail } from "./form-confirmation.ts";
+import { buildConfirmationMessages, documentUploadLinkLines, submitterEmail } from "./form-confirmation.ts";
 
 const fields = [
   { field_key: "second_parent_guardian_email", field_type: "email" as const, display_order: 20 },
@@ -105,4 +105,51 @@ test("with online payment off the confirmation explains the check instead", () =
     payment: { balanceCents: 0, onlinePayment: true, payUrl: "https://camp.example/pay/abc", checkInstructions: "x" },
   });
   assert.doesNotMatch(nothingOwed.body, /Tuition due/);
+});
+
+test("the family receipt carries each camper's private upload link; the director alert does not", () => {
+  const links = [
+    { camperName: "Ava", url: "https://example.test/docs/aaa" },
+    { camperName: "Ben", url: "https://example.test/docs/bbb" },
+  ];
+  const messages = buildConfirmationMessages({
+    campName: "Camp Hope",
+    directorEmail: "director@example.com",
+    formTitle: "New Families",
+    fields,
+    answers: { guardian_email: "parent@example.com" },
+    uploadLinks: links,
+  });
+  assert.match(messages[0].body, /Ava: https:\/\/example\.test\/docs\/aaa/);
+  assert.match(messages[0].body, /Ben: https:\/\/example\.test\/docs\/bbb/);
+  assert.doesNotMatch(messages[1].body, /docs\//);
+});
+
+test("documentUploadLinkLines is empty without links and names a single camper", () => {
+  assert.deepEqual(documentUploadLinkLines(undefined), []);
+  assert.deepEqual(documentUploadLinkLines([]), []);
+  const lines = documentUploadLinkLines([{ camperName: "Ava", url: "https://example.test/docs/aaa" }]).join("\n");
+  assert.match(lines, /Upload Ava's camp documents/);
+  assert.match(lines, /https:\/\/example\.test\/docs\/aaa/);
+});
+
+test("the family email carries the tuition, the pay link and the upload links together", () => {
+  const [receipt] = buildConfirmationMessages({
+    campName: "Camp Hope",
+    directorEmail: null,
+    formTitle: "New Families",
+    fields,
+    answers: { guardian_email: "parent@example.com" },
+    payment: {
+      balanceCents: 45000,
+      onlinePayment: true,
+      payUrl: "https://camp.example/pay/abc",
+      checkInstructions: "Checks to Camp Hope.",
+    },
+    uploadLinks: [{ camperName: "Ava", url: "https://example.test/docs/aaa" }],
+  });
+  assert.match(receipt.body, /Tuition due: \$450\.00\./);
+  assert.match(receipt.body, /pay online at https:\/\/camp\.example\/pay\/abc/);
+  assert.match(receipt.body, /Upload Ava's camp documents/);
+  assert.match(receipt.body, /https:\/\/example\.test\/docs\/aaa/);
 });

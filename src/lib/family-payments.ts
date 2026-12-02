@@ -138,7 +138,7 @@ export type DocumentsReminderInput = {
   campName: string;
   householdName: string;
   /** One entry per camper with something outstanding. */
-  campers: { name: string; missing: string[] }[];
+  campers: { name: string; missing: string[]; uploadUrl?: string | null }[];
   formsDueOn: string | null;
   contactEmail: string | null;
 };
@@ -148,9 +148,13 @@ export function buildDocumentsReminder(input: DocumentsReminderInput): ComposedE
   for (const camper of input.campers) {
     lines.push(`${camper.name}:`);
     for (const item of camper.missing) lines.push(`  - ${item}`);
+    if (camper.uploadUrl) lines.push(`  Upload ${camper.name}'s documents here: ${camper.uploadUrl}`);
     lines.push("");
   }
   if (input.formsDueOn) lines.push(`Everything is due by ${input.formsDueOn}.`, "");
+  if (input.campers.some((c) => c.uploadUrl)) {
+    lines.push("Upload links are private to your family. Please don't share them.", "");
+  }
   lines.push(
     input.contactEmail
       ? `If you have questions or need the forms again, write to ${input.contactEmail}.`

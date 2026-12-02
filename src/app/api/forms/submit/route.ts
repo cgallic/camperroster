@@ -17,8 +17,10 @@ import { issueIntakeToken } from "@/lib/signed-payload";
 import { queueConfirmationMessages, type ConfirmationPayment } from "@/lib/form-confirmation";
 import { loadPaymentContext } from "@/lib/family-payments-server";
 import { loadPeriodAccess } from "@/lib/registration-invites";
-import { buildVolunteerApplication, isVolunteerAudience } from "@/lib/form-volunteer-intake";
+import { buildVolunteerApplication, buildVolunteerReference, isVolunteerAudience } from "@/lib/form-volunteer-intake";
 import { placeNewRegistrations } from "@/lib/intake-placement";
+import { createUploadLinks, uploadLinkPath, uploadLinkUrl } from "@/lib/upload-links";
+import { siteOrigin } from "@/lib/staff-invitations";
 
 /**
  * Public intake for admin-built forms. There is no session here by definition,
@@ -134,6 +136,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "We could not save that application. Nothing was saved." }, { status: 500 });
     }
     staffApplicationId = app.id;
+
+    // The reference goes on the reference queue the way /api/volunteer files
+    // it. A reference that cannot be saved must not lose the application: the
+    // raw answer is already in its notes for the office to follow up.
+    const reference = buildVolunteerReference(answers);
+    if (reference) {
+      const { error: refError } = await supabase.from("staff_references").insert({
+        ...reference,
+        camp_id: definition.camp_id,
+        application_id: app.id,
+        status: "call_scheduled",
+      });
+      if (refError) console.error("Volunteer form saved but its reference could not be filed:", refError);
+    }
   }
 
   const { data: inserted, error } = await supabase
@@ -269,7 +285,19 @@ async function createHousehold(
     console.error("Family form intake saved but could not be priced:", pricingError);
   }
 
-  await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers, payment);
+  // One private upload link per camper, so the family can send documents
+  // without an account. A failure here must not undo a saved registration;
+  // the office can still collect documents by hand.
+  let uploadLinks: { camperName: string; path: string; url: string }[] = [];
+  try {
+    const origin = siteOrigin(req);
+    const newLinks = await createUploadLinks(supabase, definition.camp_id, created.registration_ids);
+    uploadLinks = newLinks.map((l) => ({ camperName: l.camperName, path: uploadLinkPath(l.token), url: uploadLinkUrl(origin, l.token) }));
+  } catch (linkError) {
+    console.error("Family form intake saved but upload links could not be created:", linkError);
+  }
+
+  await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers, uploadLinks, payment);
   await noteInviteUse(supabase, inviteId);
 
   return NextResponse.json({
@@ -277,5 +305,6 @@ async function createHousehold(
     submission_id: created.submission_id,
     registration_ids: created.registration_ids,
     billing,
+    upload_links: uploadLinks.map((l) => ({ camper_name: l.camperName, path: l.path })),
   });
 }

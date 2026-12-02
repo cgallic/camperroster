@@ -19,8 +19,24 @@ export type CabinRow = {
   isOpen: boolean;
   campersAssigned: number;
   spotsRemaining: number;
+  leadCounselorId: string | null;
+  leadCounselorName: string | null;
   occupants: Occupant[];
 };
+
+/** A current volunteer who can be seated in a cabin as staff. */
+export type VolunteerOption = {
+  id: string;
+  name: string;
+  roleApplied: string | null;
+};
+
+export type StaffRole = Exclude<Occupant["role"], "camper">;
+
+/** Teen applicants default to teen counselor, everyone else to adult sleep-in. */
+export function defaultStaffRole(volunteer: Pick<VolunteerOption, "roleApplied"> | undefined): StaffRole {
+  return /\bteen\b/i.test(volunteer?.roleApplied ?? "") ? "teen_counselor" : "adult_sleep_in";
+}
 
 export type WaitlistRow = {
   id: string;

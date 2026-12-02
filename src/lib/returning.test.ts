@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   camperIdentityKey,
+  countCampersInSeason,
   emailKey,
   pickSeasons,
   registrationInSeason,
@@ -35,6 +36,18 @@ test("a registration counts for the active season when its session starts that y
   assert.equal(registrationInSeason("2026-06-15", 2027), false);
   assert.equal(registrationInSeason(null, 2027), true);
   assert.equal(registrationInSeason("2026-06-15", null), true);
+});
+
+test("a household is priced only on the children registered this season", () => {
+  const household = [
+    { id: "returning", registrations: [{ camp_sessions: { start_date: "2026-06-15" } }, { camp_sessions: { start_date: "2027-06-14" } }] },
+    { id: "aged-out", registrations: [{ camp_sessions: { start_date: "2026-06-15" } }] },
+    { id: "imported-only", registrations: [] },
+    { id: "new-sibling", registrations: [{ camp_sessions: [{ start_date: "2027-06-14" }] }] },
+  ];
+  assert.equal(countCampersInSeason(household, 2027), 2);
+  assert.equal(countCampersInSeason(household, 2026), 2);
+  assert.equal(countCampersInSeason([{ id: "x", registrations: null }], 2027), 0);
 });
 
 test("camper identity ignores case and whitespace but needs all three parts", () => {
