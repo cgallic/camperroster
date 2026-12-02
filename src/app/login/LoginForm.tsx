@@ -130,7 +130,7 @@ export default function LoginForm() {
           </div>
         )}
 
-        {resetSent && <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-xs font-semibold text-emerald-900">If an account exists for {email}, Supabase has sent its password-reset link. Check spam too.</div>}
+        {resetSent && <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-xs font-semibold text-emerald-900">If an account exists for {email}, we just emailed you a link to reset your password. Check your spam folder if it isn't in your inbox.</div>}
 
         <button
           type="submit"
