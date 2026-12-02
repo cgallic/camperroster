@@ -58,6 +58,27 @@ export function registrationInSeason(sessionStartDate: string | null | undefined
   return Number(sessionStartDate.slice(0, 4)) === activeYear;
 }
 
+type SessionRef = { start_date?: string | null } | null;
+
+export interface CamperWithRegistrations {
+  id: string;
+  registrations?: Array<{ camp_sessions?: SessionRef | SessionRef[] }> | null;
+}
+
+/**
+ * How many of a household's campers are registered for the season with this
+ * year. Children on file from a past season, with no registration this year,
+ * are not counted.
+ */
+export function countCampersInSeason(campers: CamperWithRegistrations[], seasonYear: number | null): number {
+  return campers.filter((camper) =>
+    (camper.registrations ?? []).some((registration) => {
+      const session = Array.isArray(registration.camp_sessions) ? registration.camp_sessions[0] : registration.camp_sessions;
+      return registrationInSeason(session?.start_date ?? null, seasonYear);
+    }),
+  ).length;
+}
+
 /** Same child across two camper rows: lower(first), lower(last), birth date. */
 export function camperIdentityKey(
   firstName: string | null | undefined,

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { buildVolunteerApplication, isVolunteerAudience } from "./form-volunteer-intake.ts";
+import { emailKey } from "./returning.ts";
 
 const answers = {
   volunteer_first_name: " Ana ",
@@ -35,4 +36,13 @@ test("maps Camp Hope's volunteer answers to a staff application", () => {
 test("a form without the applicant keys is stored only", () => {
   assert.equal(buildVolunteerApplication("new_adult", { name: "Ana" }), null);
   assert.equal(buildVolunteerApplication("teen_volunteer", { ...answers, date_of_birth: "" }), null);
+});
+
+test("a returning volunteer's new application matches their past record by email", () => {
+  // /admin/returning marks a past volunteer registered when a current
+  // application has the same emailKey; the new row must store that form.
+  const app = buildVolunteerApplication("returning_adult", { ...answers, volunteer_email: " ANA@example.com " });
+  assert.ok(app);
+  assert.equal(app.email, "ana@example.com");
+  assert.equal(emailKey(app.email), emailKey(" Ana@Example.com "));
 });

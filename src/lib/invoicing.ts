@@ -17,6 +17,7 @@ import {
   type PaymentPlan,
   type ScheduleItem,
 } from "@/lib/pricing";
+import { countCampersInSeason, type CamperWithRegistrations } from "@/lib/returning";
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -67,13 +68,20 @@ export async function campStartsOn(db: Db, campId: string): Promise<IsoDate | nu
   return data?.start_date ? toIsoDate(data.start_date as string) : null;
 }
 
-/** Campers attached to this household. The tier is keyed on this count. */
-export async function camperCount(db: Db, familyId: string): Promise<number> {
-  const { count } = await db
-    .from("campers")
-    .select("id", { count: "exact", head: true })
-    .eq("family_id", familyId);
-  return count ?? 0;
+/**
+ * Campers in this household registered for the season. The tier is keyed on
+ * this count. A returning family keeps last year's children on file, so a
+ * child who is not coming back this season must not push the family up a tier.
+ */
+export async function camperCount(db: Db, familyId: string, seasonId: string): Promise<number> {
+  const [{ data: season }, { data: campers }] = await Promise.all([
+    db.from("seasons").select("year").eq("id", seasonId).maybeSingle(),
+    db
+      .from("campers")
+      .select("id, registrations(camp_sessions(start_date))")
+      .eq("family_id", familyId),
+  ]);
+  return countCampersInSeason((campers ?? []) as CamperWithRegistrations[], season?.year ?? null);
 }
 
 /** Aid actually awarded — a pending application discounts nothing. */
@@ -124,7 +132,7 @@ export async function priceFamilyInvoice(
   const plan: PaymentPlan =
     opts.plan ?? ((existing?.payment_plan as PaymentPlan | undefined) ?? "pay_in_full");
 
-  const count = await camperCount(db, familyId);
+  const count = await camperCount(db, familyId, seasonId);
 
   const { data: tierCents, error: tierError } = await db.rpc("family_tuition_cents", {
     p_season_id: seasonId,
