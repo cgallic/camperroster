@@ -46,6 +46,7 @@ export async function POST(req: Request) {
   const { data: nextItem } = await db
     .from("payment_schedule_items")
     .select("id, amount_cents")
+    .eq("camp_id", invoice.camp_id)
     .eq("invoice_id", invoiceId)
     .in("status", ["scheduled", "late", "failed"])
     .order("due_on", { ascending: true })
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   if (coversItem) {
-    await db.from("payment_schedule_items").update({ status: "paid" }).eq("id", nextItem!.id);
+    await db.from("payment_schedule_items").update({ status: "paid" }).eq("id", nextItem!.id).eq("camp_id", invoice.camp_id);
   }
 
   await recomputeInvoiceTotals(db, invoiceId);

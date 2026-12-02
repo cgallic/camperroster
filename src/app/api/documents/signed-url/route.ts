@@ -26,6 +26,7 @@ export async function POST(req: Request) {
     .from("document_records")
     .select("id, file_path, file_content_type, status")
     .eq("id", parsed.data.recordId)
+    .eq("camp_id", guard.membership.campId)
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   if (!record) return NextResponse.json({ error: "No such document record" }, { status: 404 });

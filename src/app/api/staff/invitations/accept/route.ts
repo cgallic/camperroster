@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { ACTIVE_CAMP_COOKIE, ACTIVE_CAMP_COOKIE_OPTIONS, isCampIdShape } from "@/lib/active-camp";
 
 const BodySchema = z.object({
   token: z.string().min(32).max(200),
@@ -35,25 +36,20 @@ export async function POST(req: Request) {
 
   if (!user) return NextResponse.json({ error: "Sign in with the invited email first." }, { status: 401 });
 
-  // One account, one camp: most pages rely on RLS alone, so an account in two
-  // camps would see both camps' records mixed together.
-  const admin = createAdminClient();
-  const tokenHash = createHash("sha256").update(parsed.data.token, "utf8").digest("hex");
-  const { data: target } = await (admin as any).from("staff_invitations").select("camp_id").eq("token_sha256", tokenHash).maybeSingle();
-  if (target) {
-    const { data: other } = await admin.from("camp_members").select("camp_id, camps(name)").eq("user_id", user.id).neq("camp_id", target.camp_id).limit(1).maybeSingle();
-    if (other) {
-      const otherCamp = Array.isArray(other.camps) ? other.camps[0] : other.camps;
-      return NextResponse.json({ error: `This account already belongs to ${otherCamp?.name ?? "another camp"}. Accept with a different email address.` }, { status: 409 });
-    }
-  }
-
+  // An account may belong to several camps: every staff query filters by the
+  // active camp (the cr_camp cookie, checked against camp_members), so joining
+  // a second camp no longer mixes the two camps' records.
   const { data, error } = await (db as any).rpc("accept_staff_invitation", { p_token: parsed.data.token });
   if (error) {
     const status = error.code === "42501" ? 403 : 400;
     return NextResponse.json({ error: error.message }, { status });
   }
-  return NextResponse.json({ accepted: true, membership: data });
+  const response = NextResponse.json({ accepted: true, membership: data });
+  // Land the user in the camp they just joined. getCurrentCamp() re-checks the
+  // membership on every read, so the cookie grants nothing by itself.
+  const joinedCampId = (data as { camp_id?: unknown } | null)?.camp_id;
+  if (isCampIdShape(joinedCampId)) response.cookies.set(ACTIVE_CAMP_COOKIE, joinedCampId, ACTIVE_CAMP_COOKIE_OPTIONS);
+  return response;
 }
 
 /** What the invitation is for, so the acceptance page can say so before sign-in. */

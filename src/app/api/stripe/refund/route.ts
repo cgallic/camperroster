@@ -80,14 +80,16 @@ export async function POST(req: Request) {
       status: full ? "refunded" : "partially_refunded",
       failure_reason: reason ?? null,
     })
-    .eq("id", payment.id);
+    .eq("id", payment.id)
+    .eq("camp_id", payment.camp_id);
 
   // A fully refunded instalment goes back on the books as owed.
   if (full && payment.schedule_item_id) {
     await db
       .from("payment_schedule_items")
       .update({ status: "scheduled" })
-      .eq("id", payment.schedule_item_id);
+      .eq("id", payment.schedule_item_id)
+      .eq("camp_id", payment.camp_id);
   }
 
   await recomputeInvoiceTotals(db, payment.invoice_id);

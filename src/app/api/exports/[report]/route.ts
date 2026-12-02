@@ -33,7 +33,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ report: string 
   const filters = parseFilters(new URL(req.url).searchParams);
 
   try {
-    const data = await loadExportData(guard.supabase as never);
+    const data = await loadExportData(guard.supabase as never, guard.membership.campId);
     const buffer = await buildWorkbook(report, data, filters);
     const filename = workbookFilename(report, data);
 

@@ -18,7 +18,11 @@ export async function GET() {
   const guard = await requireMailAdmin();
   if (!guard.ok) return guard.response;
 
-  const { data, error } = await guard.supabase.from("email_templates").select("*").order("name");
+  const { data, error } = await guard.supabase
+    .from("email_templates")
+    .select("*")
+    .eq("camp_id", guard.membership.campId)
+    .order("name");
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   const have = new Set(((data ?? []) as { code: string }[]).map((t) => t.code));

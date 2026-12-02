@@ -36,6 +36,14 @@ export async function createPeriod(input: {
   const membership = await requireArea("admin", "/admin/forms");
   const supabase = await createClient();
 
+  const { data: season } = await supabase
+    .from("seasons")
+    .select("id")
+    .eq("id", input.seasonId)
+    .eq("camp_id", membership.campId)
+    .maybeSingle();
+  if (!season) return { ok: false, message: "Season not found." };
+
   const { error } = await supabase.from("registration_periods").insert({
     camp_id: membership.campId,
     season_id: input.seasonId,
@@ -55,7 +63,7 @@ export async function savePeriodSettings(input: {
   closesAt: string | null;
   visibility: PeriodVisibility;
 }): Promise<ActionResult> {
-  await requireArea("admin", "/admin/forms");
+  const { campId } = await requireArea("admin", "/admin/forms");
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -65,7 +73,8 @@ export async function savePeriodSettings(input: {
       closes_at: input.closesAt || null,
       visibility: input.visibility,
     })
-    .eq("id", input.periodId);
+    .eq("id", input.periodId)
+    .eq("camp_id", campId);
 
   if (error) return { ok: false, message: error.message };
   revalidatePath("/admin/forms");
@@ -78,13 +87,14 @@ export async function savePeriodSettings(input: {
  * already handed out, which is the point of the button.
  */
 export async function rotateAccessToken(periodId: string, clear = false): Promise<ActionResult> {
-  await requireArea("admin", "/admin/forms");
+  const { campId } = await requireArea("admin", "/admin/forms");
   const supabase = await createClient();
 
   const { error } = await supabase
     .from("registration_periods")
     .update({ access_token: clear ? null : randomToken() })
-    .eq("id", periodId);
+    .eq("id", periodId)
+    .eq("camp_id", campId);
 
   if (error) return { ok: false, message: error.message };
   revalidatePath(`/admin/forms/${periodId}`);
@@ -125,15 +135,17 @@ export async function saveForm(input: {
     .from("registration_periods")
     .select("id, camp_id")
     .eq("id", input.periodId)
+    .eq("camp_id", membership.campId)
     .maybeSingle();
   if (periodError || !period) return { ok: false, message: periodError?.message ?? "Period not found." };
 
-  const campId = period.camp_id ?? membership.campId;
+  const campId = membership.campId;
 
   const { data: definitions, error: defsError } = await supabase
     .from("form_definitions")
     .select("id, version, published_at")
     .eq("period_id", input.periodId)
+    .eq("camp_id", campId)
     .order("version", { ascending: false });
   if (defsError) return { ok: false, message: defsError.message };
 
@@ -147,7 +159,8 @@ export async function saveForm(input: {
     const { error } = await supabase
       .from("form_definitions")
       .update({ title: input.title.trim(), intro_text: input.introText || null, success_text: input.successText || null })
-      .eq("id", draft.id);
+      .eq("id", draft.id)
+      .eq("camp_id", campId);
     if (error) return { ok: false, message: error.message };
   } else {
     const nextVersion = (existing[0]?.version ?? 0) + 1;
@@ -170,7 +183,7 @@ export async function saveForm(input: {
 
   // Fields are keyed by field_key in the answers jsonb, so replacing the rows
   // wholesale is safe and keeps ordering honest.
-  const { error: deleteError } = await supabase.from("form_fields").delete().eq("form_id", targetId);
+  const { error: deleteError } = await supabase.from("form_fields").delete().eq("form_id", targetId).eq("camp_id", campId);
   if (deleteError) return { ok: false, message: deleteError.message };
 
   if (input.fields.length) {
@@ -198,13 +211,15 @@ export async function saveForm(input: {
       const { error } = await supabase
         .from("form_definitions")
         .update({ published_at: null })
-        .eq("id", live.id);
+        .eq("id", live.id)
+        .eq("camp_id", campId);
       if (error) return { ok: false, message: error.message };
     }
     const { error } = await supabase
       .from("form_definitions")
       .update({ published_at: new Date().toISOString() })
-      .eq("id", targetId);
+      .eq("id", targetId)
+      .eq("camp_id", campId);
     if (error) return { ok: false, message: error.message };
   }
 
@@ -218,12 +233,13 @@ export async function saveForm(input: {
 
 /** Pulls a live form down without deleting it, so intake stops immediately. */
 export async function unpublishForm(periodId: string, formId: string): Promise<ActionResult> {
-  await requireArea("admin", "/admin/forms");
+  const { campId } = await requireArea("admin", "/admin/forms");
   const supabase = await createClient();
   const { error } = await supabase
     .from("form_definitions")
     .update({ published_at: null })
-    .eq("id", formId);
+    .eq("id", formId)
+    .eq("camp_id", campId);
   if (error) return { ok: false, message: error.message };
   revalidatePath("/admin/forms");
   revalidatePath(`/admin/forms/${periodId}`);

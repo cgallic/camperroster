@@ -45,6 +45,7 @@ export default async function CampSettingsPage() {
         const { count } = await supabase
           .from("registrations")
           .select("id", { count: "exact", head: true })
+          .eq("camp_id", membership.campId)
           .eq("session_id", session.id);
         return [session.id, count ?? 0] as const;
       }),

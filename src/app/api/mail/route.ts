@@ -33,6 +33,7 @@ export async function GET(req: Request) {
   let query = guard.supabase
     .from("outgoing_messages")
     .select("*")
+    .eq("camp_id", guard.membership.campId)
     .order("scheduled_for", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
 
@@ -61,7 +62,10 @@ export async function POST(req: Request) {
   let templateId = input.templateId ?? null;
 
   if (!subject || !body) {
-    const lookup = guard.supabase.from("email_templates").select("id, subject, body");
+    const lookup = guard.supabase
+      .from("email_templates")
+      .select("id, subject, body")
+      .eq("camp_id", guard.membership.campId);
     const { data: template } = templateId
       ? await lookup.eq("id", templateId).maybeSingle()
       : await lookup.eq("code", input.templateCode ?? "").maybeSingle();

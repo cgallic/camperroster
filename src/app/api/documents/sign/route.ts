@@ -44,6 +44,7 @@ export async function POST(req: Request) {
     .from("document_records")
     .select("id, camp_id, document_types(name, requires_signature)")
     .eq("id", recordId)
+    .eq("camp_id", guard.membership.campId)
     .maybeSingle();
   if (recordError) return NextResponse.json({ error: recordError.message }, { status: 400 });
   if (!record) return NextResponse.json({ error: "No such document record" }, { status: 404 });
@@ -77,7 +78,8 @@ export async function POST(req: Request) {
   await guard.supabase
     .from("document_records")
     .update({ status: "submitted", rejection_reason: null })
-    .eq("id", recordId);
+    .eq("id", recordId)
+    .eq("camp_id", guard.membership.campId);
 
   return NextResponse.json({
     ok: true,

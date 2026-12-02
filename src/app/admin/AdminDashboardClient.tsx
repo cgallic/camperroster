@@ -34,10 +34,13 @@ const CAMPER_TARGET = 100;
 const VOLUNTEER_TARGET = 40;
 
 export default function AdminDashboardClient({
+  campId,
   initialCampersCount,
   initialVolsCount,
   initialTriageItems,
 }: {
+  /** The active camp. RLS alone would also return the user's other camps' rows. */
+  campId: string;
   initialCampersCount: number;
   initialVolsCount: number;
   initialTriageItems: TriageItem[];
@@ -54,15 +57,15 @@ export default function AdminDashboardClient({
     try {
       const supabase = createClient();
 
-      const { count: regCount } = await supabase.from("registrations").select("*", { count: "exact", head: true });
+      const { count: regCount } = await supabase.from("registrations").select("*", { count: "exact", head: true }).eq("camp_id", campId);
       if (regCount !== null) setCampersCount(campersDisplayCount(regCount));
 
-      const { count: volCount } = await supabase.from("staff_applications").select("*", { count: "exact", head: true }).or(CURRENT_VOLUNTEER_FILTER);
+      const { count: volCount } = await supabase.from("staff_applications").select("*", { count: "exact", head: true }).eq("camp_id", campId).or(CURRENT_VOLUNTEER_FILTER);
       if (volCount !== null) setVolsCount(volsDisplayCount(volCount));
 
-      const { data: healthData } = await supabase.from("health_profiles").select(HEALTH_SELECT).eq("has_allergies", true);
+      const { data: healthData } = await supabase.from("health_profiles").select(HEALTH_SELECT).eq("camp_id", campId).eq("has_allergies", true);
 
-      const { data: refData } = await supabase.from("staff_references").select(REFERENCE_SELECT).limit(5);
+      const { data: refData } = await supabase.from("staff_references").select(REFERENCE_SELECT).eq("camp_id", campId).limit(5);
 
       setTriageItems(buildTriageItems(healthData as any[] | null, refData as any[] | null));
     } catch (e) {

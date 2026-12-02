@@ -6,9 +6,9 @@ import { loadFinance } from "./data";
 export const dynamic = "force-dynamic";
 
 export default async function FinancePage() {
-  await requireArea("admin", "/admin/finance");
+  const { campId } = await requireArea("admin", "/admin/finance");
 
-  const { families, aid } = await loadFinance();
+  const { families, aid } = await loadFinance(campId);
 
   return (
     <>

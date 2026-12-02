@@ -249,8 +249,9 @@ function ageOn(birthDate: string | null | undefined, on: Date): number | null {
   return age;
 }
 
-async function rows(db: Db, table: string, select = "*"): Promise<any[]> {
-  const { data } = await db.from(table).select(select);
+/** Every table read here carries camp_id; RLS alone would mix a multi-camp user's camps. */
+async function rows(db: Db, campId: string, table: string, select = "*"): Promise<any[]> {
+  const { data } = await db.from(table).select(select).eq("camp_id", campId);
   return (data ?? []) as any[];
 }
 
@@ -259,10 +260,11 @@ async function rows(db: Db, table: string, select = "*"): Promise<any[]> {
  * loading once and shaping afterwards costs far less than four bespoke queries
  * and keeps a camper's status identical across every file the team opens.
  */
-export async function loadExportData(db: Db, today = new Date()): Promise<ExportData> {
+export async function loadExportData(db: Db, campId: string, today = new Date()): Promise<ExportData> {
   const { data: season } = await db
     .from("seasons")
     .select("id, year, forms_due_on, early_rate_ends_on, is_active")
+    .eq("camp_id", campId)
     .eq("is_active", true)
     .limit(1)
     .maybeSingle();
@@ -291,6 +293,7 @@ export async function loadExportData(db: Db, today = new Date()): Promise<Export
   ] = await Promise.all([
     rows(
       db,
+      campId,
       "registrations",
       "id, status, camper_id, guardian_id, payment_plan, total_tuition_cents, amount_paid_cents, " +
         "buddy_requests, signed_at, created_at, cabin_name, " +
@@ -298,37 +301,40 @@ export async function loadExportData(db: Db, today = new Date()): Promise<Export
         "families(id, household_name, address_line1, address_line2, city, state, zip)), " +
         "guardians(id, first_name, last_name, email, phone, address_line1, city, state, zip, family_id)"
     ),
-    rows(db, "registration_document_status"),
-    rows(db, "document_types", "id, code, name, applies_to, is_required, display_order"),
-    rows(db, "document_records", "id, document_type_id, camper_id, staff_application_id, status, expires_on"),
-    rows(db, "cabin_assignments", "id, cabin_id, registration_id, staff_application_id, occupant_role, cabins(id, name)"),
-    rows(db, "waitlist_entries", "id, registration_id, staff_application_id, position, status, gender, grade"),
-    rows(db, "participant_history", "id, season_id, participant_type, camper_id, staff_application_id, attended"),
-    rows(db, "cabin_occupancy"),
+    rows(db, campId, "registration_document_status"),
+    rows(db, campId, "document_types", "id, code, name, applies_to, is_required, display_order"),
+    rows(db, campId, "document_records", "id, document_type_id, camper_id, staff_application_id, status, expires_on"),
+    rows(db, campId, "cabin_assignments", "id, cabin_id, registration_id, staff_application_id, occupant_role, cabins(id, name)"),
+    rows(db, campId, "waitlist_entries", "id, registration_id, staff_application_id, position, status, gender, grade"),
+    rows(db, campId, "participant_history", "id, season_id, participant_type, camper_id, staff_application_id, attended"),
+    rows(db, campId, "cabin_occupancy"),
     rows(
       db,
+      campId,
       "staff_applications",
       "id, first_name, last_name, email, phone, birth_date, role_applied, status, background_status, " +
         "certifications, experience_notes, is_first_time_counselor, willing_to_become_lifeguard, " +
         "flagged_for_discussion, discussion_note, created_at"
     ),
-    rows(db, "volunteer_assignments", "id, staff_application_id, service_area_id, is_primary, season_id"),
-    rows(db, "volunteer_availability", "id, staff_application_id, serves_on, season_id"),
-    rows(db, "service_areas", "id, code, name, target_per_day, display_order"),
+    rows(db, campId, "volunteer_assignments", "id, staff_application_id, service_area_id, is_primary, season_id"),
+    rows(db, campId, "volunteer_availability", "id, staff_application_id, serves_on, season_id"),
+    rows(db, campId, "service_areas", "id, code, name, target_per_day, display_order"),
     rows(
       db,
+      campId,
       "family_invoices",
       "id, family_id, season_id, camper_count, tier_cents, custom_total_cents, financial_aid_cents, " +
         "processing_fee_cents, amount_paid_cents, total_due_cents, payment_plan, families(id, household_name)"
     ),
-    rows(db, "payments", "id, invoice_id, amount_cents, refunded_cents, status, paid_at"),
-    rows(db, "payment_schedule_items", "id, invoice_id, due_on, amount_cents, status"),
+    rows(db, campId, "payments", "id, invoice_id, amount_cents, refunded_cents, status, paid_at"),
+    rows(db, campId, "payment_schedule_items", "id, invoice_id, due_on, amount_cents, status"),
     rows(
       db,
+      campId,
       "financial_aid_applications",
       "id, family_id, amount_requested_cents, amount_awarded_cents, status, narrative, decided_at, families(household_name)"
     ),
-    rows(db, "guardians", "id, family_id, first_name, last_name, email, phone"),
+    rows(db, campId, "guardians", "id, family_id, first_name, last_name, email, phone"),
   ]);
 
   // --- indexes ------------------------------------------------------------

@@ -18,9 +18,7 @@ const BodySchema = z.object({
 
 /**
  * Sets up a camp for a new customer. The camp is created empty and its
- * director is invited by email; the person setting it up does NOT join it, so
- * every account still belongs to exactly one camp (most pages rely on RLS
- * alone, so an account in two camps would see both camps' data mixed).
+ * director is invited by email; the person setting it up does NOT join it.
  */
 export async function POST(req: Request) {
   const [camp, user] = await Promise.all([getCurrentCamp(), getCurrentUser()]);

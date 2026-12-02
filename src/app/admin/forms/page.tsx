@@ -53,6 +53,7 @@ export default async function AdminFormsIndexPage() {
   const { data: season } = await supabase
     .from("seasons")
     .select("id, year, name")
+    .eq("camp_id", membership.campId)
     .eq("is_active", true)
     .order("year", { ascending: false })
     .limit(1)
@@ -63,6 +64,7 @@ export default async function AdminFormsIndexPage() {
         await supabase
           .from("registration_periods")
           .select("*")
+          .eq("camp_id", membership.campId)
           .eq("season_id", season.id)
           .order("audience")
       ).data as RegistrationPeriod[] | null) ?? []
@@ -73,6 +75,7 @@ export default async function AdminFormsIndexPage() {
         await supabase
           .from("form_definitions")
           .select("id, period_id, version, title, published_at")
+          .eq("camp_id", membership.campId)
           .in(
             "period_id",
             periods.map((p) => p.id)

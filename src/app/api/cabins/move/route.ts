@@ -17,9 +17,21 @@ export async function POST(req: Request) {
   if (!parsed.success) return fromZod(parsed.error);
   const { registrationId, cabinId, override } = parsed.data;
 
+  const campId = guard.membership.campId;
+
+  // move_camper_to_cabin takes its camp from the cabin and does not check the
+  // registration's camp, so both must be confirmed in the active camp here.
+  const [{ data: registration }, { data: cabin }] = await Promise.all([
+    guard.supabase.from("registrations").select("id").eq("id", registrationId).eq("camp_id", campId).maybeSingle(),
+    guard.supabase.from("cabins").select("id").eq("id", cabinId).eq("camp_id", campId).maybeSingle(),
+  ]);
+  if (!registration) return badRequest("That registration is not in this camp.");
+  if (!cabin) return badRequest("That cabin is not in this camp.");
+
   const { data: existing } = await guard.supabase
     .from("cabin_assignments")
     .select("cabin_id")
+    .eq("camp_id", campId)
     .eq("registration_id", registrationId)
     .maybeSingle();
 

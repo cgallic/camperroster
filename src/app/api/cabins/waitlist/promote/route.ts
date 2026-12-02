@@ -21,6 +21,7 @@ export async function POST(req: Request) {
     .from("waitlist_entries")
     .select("id, registration_id, status")
     .eq("id", waitlistEntryId)
+    .eq("camp_id", guard.membership.campId)
     .maybeSingle();
 
   if (entryError) return NextResponse.json({ error: entryError.message }, { status: 400 });
@@ -29,6 +30,15 @@ export async function POST(req: Request) {
   if (entry.status === "accepted") return badRequest("That entry was already promoted");
   if (entry.status === "withdrawn" || entry.status === "declined") {
     return badRequest(`That family already ${entry.status} their spot`);
+  }
+  if (cabinId) {
+    const { data: cabin } = await guard.supabase
+      .from("cabins")
+      .select("id")
+      .eq("id", cabinId)
+      .eq("camp_id", guard.membership.campId)
+      .maybeSingle();
+    if (!cabin) return badRequest("That cabin is not in this camp.");
   }
 
   // Seating and marking the entry accepted happen in one locked transaction, so
