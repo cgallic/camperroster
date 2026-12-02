@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireArea } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import StaffHeader from "@/components/StaffHeader";
-import { AUDIENCE_LABELS, type FormAudience, type FormField, type RegistrationPeriod } from "@/lib/forms";
+import { AUDIENCE_LABELS, pickFormVersions, type FormAudience, type FormField, type RegistrationPeriod } from "@/lib/forms";
 import FormEditorClient from "./FormEditorClient";
 import { PageHeader, PageShell } from "@/components/ui";
 
@@ -16,6 +16,8 @@ export default async function AdminFormEditorPage({
 }) {
   const { periodId } = await params;
   const { campId } = await requireArea("admin", `/admin/forms/${periodId}`);
+  const supabaseForSlug = await createClient();
+  const { data: campRow } = await supabaseForSlug.from("camps").select("slug").eq("id", campId).maybeSingle();
   const supabase = await createClient();
 
   const { data: period } = await supabase
@@ -34,8 +36,7 @@ export default async function AdminFormEditorPage({
     .order("version", { ascending: false });
 
   const all = definitions ?? [];
-  const live = all.find((d) => d.published_at) ?? null;
-  const draft = all.find((d) => !d.published_at) ?? null;
+  const { live, draft } = pickFormVersions(all);
   // The draft is the working copy; with none, the editor opens on the live
   // version and the first save forks it into a new version.
   const working = draft ?? live;
@@ -73,6 +74,7 @@ export default async function AdminFormEditorPage({
 
         <FormEditorClient
           period={typedPeriod}
+          campSlug={campRow?.slug ?? ""}
           liveVersion={live ? { id: live.id, version: live.version, published_at: live.published_at } : null}
           workingVersion={working ? { id: working.id, version: working.version, isDraft: !working.published_at } : null}
           initialTitle={working?.title ?? typedPeriod.name}

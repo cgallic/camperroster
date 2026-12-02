@@ -622,3 +622,20 @@ export function pickKnownAnswers(fields: FormField[], answers: FormAnswers): For
   }
   return out;
 }
+
+/**
+ * Which stored version is live and which one the editor is working on.
+ *
+ * A draft is an unpublished version NEWER than the live one. An unpublished
+ * version older than the live one is a retired copy (families may have
+ * answered it), never a draft: treating it as one sent edits into an old
+ * version the editor wasn't showing, so saves looked like they did nothing.
+ */
+export function pickFormVersions<T extends { version: number; published_at: string | null }>(
+  definitions: T[],
+): { live: T | null; draft: T | null } {
+  const sorted = [...definitions].sort((a, b) => b.version - a.version);
+  const live = sorted.find((d) => d.published_at) ?? null;
+  const draft = sorted.find((d) => !d.published_at && (!live || d.version > live.version)) ?? null;
+  return { live, draft };
+}

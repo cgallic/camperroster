@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireArea } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { serializeVisibleWhen } from "@/lib/forms";
+import { pickFormVersions, serializeVisibleWhen } from "@/lib/forms";
 import type { FieldOption, FieldType, PeriodVisibility, VisibleWhen } from "@/lib/forms";
 import { hashInviteToken, invitePath, newInviteToken } from "@/lib/registration-invites";
 
@@ -150,8 +150,18 @@ export async function saveForm(input: {
   if (defsError) return { ok: false, message: defsError.message };
 
   const existing = definitions ?? [];
-  const live = existing.find((d) => d.published_at);
-  const draft = existing.find((d) => !d.published_at);
+  const { live, draft: candidate } = pickFormVersions(existing);
+  // Never rewrite a version families already answered (an unpublished former
+  // live form); fork a new version instead.
+  let draft = candidate;
+  if (draft) {
+    const { count } = await supabase
+      .from("form_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("camp_id", campId)
+      .eq("form_id", draft.id);
+    if ((count ?? 0) > 0) draft = null;
+  }
 
   let targetId: string;
   if (draft) {

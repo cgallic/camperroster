@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  pickFormVersions,
   checkAudienceAge,
   expandRepeats,
   normalizeOptions,
@@ -160,4 +161,22 @@ test("volunteer age is measured on the first day of camp, not the day registrati
   const teen = checkAudienceAge("teen_volunteer", dob, "2026-06-14");
   assert.equal(teen.ok, false);
   assert.equal(!teen.ok && teen.suggestedAudience, "new_adult");
+});
+
+test("pickFormVersions: an older unpublished version is retired, not a draft", () => {
+  const v1 = { id: "a", version: 1, published_at: null };
+  const v2 = { id: "b", version: 2, published_at: "2026-11-27T17:30:40Z" };
+  assert.deepEqual(pickFormVersions([v1, v2]), { live: v2, draft: null });
+});
+
+test("pickFormVersions: a newer unpublished version is the draft", () => {
+  const v1 = { id: "a", version: 1, published_at: "2026-11-27T17:15:56Z" };
+  const v2 = { id: "b", version: 2, published_at: null };
+  assert.deepEqual(pickFormVersions([v1, v2]), { live: v1, draft: v2 });
+});
+
+test("pickFormVersions: with nothing live, the newest unpublished version is the draft", () => {
+  const v1 = { id: "a", version: 1, published_at: null };
+  const v2 = { id: "b", version: 2, published_at: null };
+  assert.deepEqual(pickFormVersions([v1, v2]), { live: null, draft: v2 });
 });
