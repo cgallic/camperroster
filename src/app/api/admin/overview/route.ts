@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { CURRENT_VOLUNTEER_FILTER } from "@/lib/intake";
 import { isSetupIncompleteError, resolveCampWithRolesOrRespond, setupIncompleteResponse } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,8 @@ export async function GET() {
       supabase
         .from("staff_applications")
         .select("*", { count: "exact", head: true })
-        .eq("camp_id", camp.campId),
+        .eq("camp_id", camp.campId)
+        .or(CURRENT_VOLUNTEER_FILTER),
       supabase
         .from("health_profiles")
         .select(

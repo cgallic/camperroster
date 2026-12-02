@@ -13,6 +13,7 @@ test("directors can discover every signed-in operational module", () => {
     "/admin/intake",
     "/admin/forms",
     "/admin/cabins",
+    "/admin/returning",
     "/admin/history",
     "/admin/finance",
     "/admin/documents",
@@ -36,6 +37,7 @@ test("registrars see operational tools but not director-only account controls", 
   const registrar = hrefs("registrar");
   assert.ok(registrar.includes("/admin"));
   assert.ok(registrar.includes("/admin/intake"));
+  assert.ok(registrar.includes("/admin/returning"));
   assert.ok(!registrar.includes("/admin/history"));
   assert.ok(registrar.includes("/counselor"));
   assert.ok(registrar.includes("/canteen/pos"));

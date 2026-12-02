@@ -38,7 +38,7 @@ export const MEETING_FILTER_LABELS: Record<MeetingFilter, string> = {
 };
 
 /** Application statuses that mean the person is not coming. */
-const NOT_EXPECTED = new Set(["rejected", "declined", "withdrawn", "denied", "inactive"]);
+const NOT_EXPECTED = new Set(["rejected", "declined", "withdrawn", "denied", "inactive", "past_volunteer"]);
 
 export function isExpectedVolunteer(status: string | null | undefined): boolean {
   return !NOT_EXPECTED.has((status ?? "").trim().toLowerCase());

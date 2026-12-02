@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
+import { CURRENT_VOLUNTEER_FILTER } from "@/lib/intake";
 import { createClient } from "@/lib/supabase/server";
 import StaffHeader from "@/components/StaffHeader";
 import { PageHeader, PageShell } from "@/components/ui";
@@ -35,6 +36,7 @@ export default async function MeetingRosterPage({ params }: { params: Promise<{ 
       .from("staff_applications")
       .select("id, first_name, last_name, birth_date, role_applied, status")
       .eq("camp_id", membership.campId)
+      .or(CURRENT_VOLUNTEER_FILTER)
       .order("last_name")
       .order("first_name"),
     supabase
