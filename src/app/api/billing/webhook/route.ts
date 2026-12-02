@@ -16,6 +16,7 @@ import {
   setCampStripeCustomerId,
   upsertCampSubscription,
 } from "@/app/api/billing/data";
+import { captureServerEvent } from "@/lib/posthog-server";
 
 // Must run on the Node runtime: signature verification needs the raw body and
 // the stripe-node crypto provider.
@@ -146,6 +147,15 @@ async function handleEvent(stripe: Stripe, event: Stripe.Event): Promise<void> {
 
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       await syncSubscription(subscription);
+      const amountUsd = (session.amount_total ?? 0) / 100;
+      await captureServerEvent("subscription_started", campId ? `camp:${campId}` : `customer:${customerId ?? "unknown"}`, {
+        kind: "camp_subscription",
+        camp_id: campId,
+        plan: typeof session.metadata?.plan === "string" ? session.metadata.plan : null,
+        amount_usd: amountUsd,
+        revenue: amountUsd,
+        currency: "USD",
+      });
       return;
     }
 

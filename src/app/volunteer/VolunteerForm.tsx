@@ -6,6 +6,7 @@ import { PhoneCall, CheckCircle2, ArrowRight, Loader2, ArrowLeft, HeartHandshake
 import type { VolunteerPayload, VolunteerResponse } from "@/lib/formContracts";
 import { CampScopeBlocker, useCampScope } from "@/components/CampScope";
 import { volunteerIdempotencyStorageKey, volunteerRequest } from "@/lib/public-volunteer";
+import { track, useFormStarted } from "@/lib/track";
 
 /** Camp comes from ?camp=<slug>; see the note in src/components/CampScope.tsx. */
 function VolunteerPageInner() {
@@ -23,6 +24,7 @@ function VolunteerPageInner() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const markStarted = useFormStarted("legacy_volunteer");
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -57,7 +59,9 @@ function VolunteerPageInner() {
       if (res.ok && data.success && data.applicationId) {
         sessionStorage.removeItem(idempotencyStorageKey);
         setSubmitted(true);
+        track("registration_form_submitted", { form_type: "legacy_volunteer" });
       } else {
+        track("registration_form_error", { form_type: "legacy_volunteer", reason: "server", status: res.status });
         setError(data.error || "We could not save your application. Please try again.");
       }
     } catch (err: any) {
@@ -108,7 +112,7 @@ function VolunteerPageInner() {
                 </Link>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} onInputCapture={markStarted} onChangeCapture={markStarted} className="space-y-6">
                 
                 {/* Personal Info */}
                 <div className="space-y-4">

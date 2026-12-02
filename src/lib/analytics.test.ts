@@ -10,7 +10,7 @@ test("public marketing and signup pages are tracked", () => {
 });
 
 test("pages with camper, family, health or staff data are never tracked", () => {
-  for (const path of ["/admin", "/admin/campers", "/nurse/emar", "/portal", "/register/abc", "/c/camphope/register", "/volunteer/apply", "/auth/callback", "/billing"]) {
+  for (const path of ["/admin", "/admin/campers", "/nurse/emar", "/portal", "/register/abc", "/c/camphope/register", "/volunteer/apply", "/auth/callback", "/billing", "/pay/abc"]) {
     assert.equal(isTrackedPath(path), false, path);
   }
 });
