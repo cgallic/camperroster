@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildConfirmationMessages, submitterEmail } from "./form-confirmation.ts";
+import { buildConfirmationMessages, documentUploadLinkLines, submitterEmail } from "./form-confirmation.ts";
 
 const fields = [
   { field_key: "second_parent_guardian_email", field_type: "email" as const, display_order: 20 },
@@ -37,4 +37,30 @@ test("no valid email and no director address means nothing is queued", () => {
     answers: { guardian_email: "not-an-email" },
   });
   assert.deepEqual(messages, []);
+});
+
+test("the family receipt carries each camper's private upload link; the director alert does not", () => {
+  const links = [
+    { camperName: "Ava", url: "https://example.test/docs/aaa" },
+    { camperName: "Ben", url: "https://example.test/docs/bbb" },
+  ];
+  const messages = buildConfirmationMessages({
+    campName: "Camp Hope",
+    directorEmail: "director@example.com",
+    formTitle: "New Families",
+    fields,
+    answers: { guardian_email: "parent@example.com" },
+    uploadLinks: links,
+  });
+  assert.match(messages[0].body, /Ava: https:\/\/example\.test\/docs\/aaa/);
+  assert.match(messages[0].body, /Ben: https:\/\/example\.test\/docs\/bbb/);
+  assert.doesNotMatch(messages[1].body, /docs\//);
+});
+
+test("documentUploadLinkLines is empty without links and names a single camper", () => {
+  assert.deepEqual(documentUploadLinkLines(undefined), []);
+  assert.deepEqual(documentUploadLinkLines([]), []);
+  const lines = documentUploadLinkLines([{ camperName: "Ava", url: "https://example.test/docs/aaa" }]).join("\n");
+  assert.match(lines, /Upload Ava's camp documents/);
+  assert.match(lines, /https:\/\/example\.test\/docs\/aaa/);
 });

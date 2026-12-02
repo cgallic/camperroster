@@ -37,6 +37,7 @@ const expectedFiles = [
   "20261010120000_sales_leads.sql",
   "20261106120000_registration_switch_and_invites.sql",
   "20261106130000_staff_meetings.sql",
+  "20261202120400_medication_orders_and_family_upload_links.sql",
 ];
 
 assert.deepEqual(

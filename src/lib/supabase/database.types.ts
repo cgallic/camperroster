@@ -470,6 +470,107 @@ export type Database = {
           },
         ]
       }
+      camper_medications: {
+        Row: {
+          camp_id: string
+          camper_id: string
+          created_at: string
+          created_by: string | null
+          dosage: string
+          end_date: string
+          id: string
+          medication_name: string
+          notes: string | null
+          prescriber: string | null
+          registration_id: string | null
+          route: string | null
+          schedule_times: string[]
+          session_id: string
+          source: string
+          start_date: string
+          status: string
+          stopped_at: string | null
+          stopped_by: string | null
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          camp_id: string
+          camper_id: string
+          created_at?: string
+          created_by?: string | null
+          dosage: string
+          end_date: string
+          id?: string
+          medication_name: string
+          notes?: string | null
+          prescriber?: string | null
+          registration_id?: string | null
+          route?: string | null
+          schedule_times?: string[]
+          session_id: string
+          source?: string
+          start_date: string
+          status?: string
+          stopped_at?: string | null
+          stopped_by?: string | null
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          camp_id?: string
+          camper_id?: string
+          created_at?: string
+          created_by?: string | null
+          dosage?: string
+          end_date?: string
+          id?: string
+          medication_name?: string
+          notes?: string | null
+          prescriber?: string | null
+          registration_id?: string | null
+          route?: string | null
+          schedule_times?: string[]
+          session_id?: string
+          source?: string
+          start_date?: string
+          status?: string
+          stopped_at?: string | null
+          stopped_by?: string | null
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "camper_medications_camp_id_fkey"
+            columns: ["camp_id"]
+            isOneToOne: false
+            referencedRelation: "camps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "camper_medications_camper_id_fkey"
+            columns: ["camper_id"]
+            isOneToOne: false
+            referencedRelation: "campers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "camper_medications_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "camper_medications_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "camp_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campers: {
         Row: {
           birth_date: string
@@ -809,6 +910,7 @@ export type Database = {
           camper_id: string
           dosage: string
           id: string
+          medication_id: string | null
           medication_name: string
           notes: string | null
           scheduled_time: string
@@ -820,6 +922,7 @@ export type Database = {
           camper_id: string
           dosage: string
           id?: string
+          medication_id?: string | null
           medication_name: string
           notes?: string | null
           scheduled_time: string
@@ -831,12 +934,20 @@ export type Database = {
           camper_id?: string
           dosage?: string
           id?: string
+          medication_id?: string | null
           medication_name?: string
           notes?: string | null
           scheduled_time?: string
           session_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "emar_logs_medication_id_fkey"
+            columns: ["medication_id"]
+            isOneToOne: false
+            referencedRelation: "camper_medications"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "emar_logs_camper_id_fkey"
             columns: ["camper_id"]
@@ -2031,6 +2142,64 @@ export type Database = {
             columns: ["period_id"]
             isOneToOne: false
             referencedRelation: "registration_periods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      registration_upload_links: {
+        Row: {
+          camp_id: string
+          camper_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          last_used_at: string | null
+          registration_id: string
+          revoked_at: string | null
+          token_sha256: string
+        }
+        Insert: {
+          camp_id: string
+          camper_id: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_used_at?: string | null
+          registration_id: string
+          revoked_at?: string | null
+          token_sha256: string
+        }
+        Update: {
+          camp_id?: string
+          camper_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_used_at?: string | null
+          registration_id?: string
+          revoked_at?: string | null
+          token_sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registration_upload_links_camp_id_fkey"
+            columns: ["camp_id"]
+            isOneToOne: false
+            referencedRelation: "camps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_upload_links_camper_id_fkey"
+            columns: ["camper_id"]
+            isOneToOne: false
+            referencedRelation: "campers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registration_upload_links_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "registrations"
             referencedColumns: ["id"]
           },
         ]
