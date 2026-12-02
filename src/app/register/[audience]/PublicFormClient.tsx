@@ -20,6 +20,8 @@ import { formatCents } from "@/lib/pricing";
 
 /** What the intake route returns when a family form became a household with an invoice. */
 type Billing = { invoiceId: string; totalDueCents: number; uploadToken: string | null; camperCount: number };
+/** One private document upload page per camper the form registered. */
+type UploadLink = { camper_name: string; path: string };
 
 const inputClass =
   "w-full rounded-xl border-2 border-stone-200 px-3 py-2.5 text-sm text-stone-900 focus:border-forest-400 focus:outline-none";
@@ -43,6 +45,7 @@ export default function PublicFormClient({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [billing, setBilling] = useState<Billing | null>(null);
+  const [uploadLinks, setUploadLinks] = useState<UploadLink[]>([]);
   // One key per filled-in form: a double-click or a retry after a dropped
   // connection returns the household already created instead of a second one.
   const [requestKey] = useState(() =>
@@ -91,6 +94,7 @@ export default function PublicFormClient({
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         if (body?.billing) setBilling(body.billing as Billing);
+        if (Array.isArray(body?.upload_links)) setUploadLinks(body.upload_links as UploadLink[]);
         setSubmitted(true);
       } else {
         if (body?.errors) setErrors(body.errors as Record<string, string>);
@@ -113,6 +117,24 @@ export default function PublicFormClient({
         <p className="text-stone-600 whitespace-pre-line text-left sm:text-center">
           {successText || "The camp office has your answers. Watch your email for the next step."}
         </p>
+        {uploadLinks.length > 0 && (
+          <div className="rounded-2xl border-2 border-forest-200 bg-forest-50 p-5 text-left space-y-2">
+            <p className="text-sm font-bold text-stone-900">Upload camp documents here</p>
+            <p className="text-xs text-stone-600">
+              Medical forms, insurance cards and other documents go straight to the camp office. We also emailed you
+              {uploadLinks.length === 1 ? " this link" : " these links"}; they are private to your family.
+            </p>
+            <ul className="space-y-1.5">
+              {uploadLinks.map((link) => (
+                <li key={link.path}>
+                  <a href={link.path} target="_blank" rel="noopener noreferrer" className="inline-block px-4 py-2 rounded-full bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
+                    {uploadLinks.length === 1 ? "Upload documents" : `Upload documents for ${link.camper_name}`}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {billing && <PaymentChoice billing={billing} />}
         <Link href="/" className="inline-block px-5 py-2.5 rounded-full bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
           Back to camp home

@@ -18,6 +18,8 @@ import { queueConfirmationMessages } from "@/lib/form-confirmation";
 import { loadPeriodAccess } from "@/lib/registration-invites";
 import { buildVolunteerApplication, buildVolunteerReference, isVolunteerAudience } from "@/lib/form-volunteer-intake";
 import { placeNewRegistrations } from "@/lib/intake-placement";
+import { createUploadLinks, uploadLinkPath, uploadLinkUrl } from "@/lib/upload-links";
+import { siteOrigin } from "@/lib/staff-invitations";
 
 /**
  * Public intake for admin-built forms. There is no session here by definition,
@@ -261,7 +263,19 @@ async function createHousehold(
     console.error("Family form intake saved but could not be priced:", pricingError);
   }
 
-  await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers);
+  // One private upload link per camper, so the family can send documents
+  // without an account. A failure here must not undo a saved registration;
+  // the office can still collect documents by hand.
+  let uploadLinks: { camperName: string; path: string; url: string }[] = [];
+  try {
+    const origin = siteOrigin(req);
+    const newLinks = await createUploadLinks(supabase, definition.camp_id, created.registration_ids);
+    uploadLinks = newLinks.map((l) => ({ camperName: l.camperName, path: uploadLinkPath(l.token), url: uploadLinkUrl(origin, l.token) }));
+  } catch (linkError) {
+    console.error("Family form intake saved but upload links could not be created:", linkError);
+  }
+
+  await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers, uploadLinks);
   await noteInviteUse(supabase, inviteId);
 
   return NextResponse.json({
@@ -269,5 +283,6 @@ async function createHousehold(
     submission_id: created.submission_id,
     registration_ids: created.registration_ids,
     billing,
+    upload_links: uploadLinks.map((l) => ({ camper_name: l.camperName, path: l.path })),
   });
 }
