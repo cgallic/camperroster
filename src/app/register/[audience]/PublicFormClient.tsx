@@ -41,12 +41,15 @@ export default function PublicFormClient({
   token,
   fields,
   successText,
+  preview = false,
 }: {
   formId: string;
   audience: FormAudience;
   token: string | null;
   fields: FormField[];
   successText?: string | null;
+  /** Staff preview: fill it in to try it, but nothing is ever sent. */
+  preview?: boolean;
 }) {
   const [answers, setAnswers] = useState<FormAnswers>(() => emptyAnswers(fields));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -93,6 +96,10 @@ export default function PublicFormClient({
       return;
     }
     setErrors({});
+    if (preview) {
+      setFormError("Preview only. Every answer passed the checks; nothing was sent.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/forms/submit", {

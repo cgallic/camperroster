@@ -73,7 +73,9 @@ export default function FormEditorClient({
   initialIntro,
   initialSuccess,
   initialFields,
+  campSlug,
 }: {
+  campSlug: string;
   period: RegistrationPeriod;
   liveVersion: { id: string; version: number; published_at: string | null } | null;
   workingVersion: { id: string; version: number; isDraft: boolean } | null;
@@ -111,9 +113,10 @@ export default function FormEditorClient({
   const [token, setToken] = useState(period.access_token);
 
   const publicPath = useMemo(() => {
-    const base = `/register/${period.audience}`;
-    return visibility === "link_only" && token ? `${base}?token=${token}` : base;
-  }, [period.audience, visibility, token]);
+    const params = new URLSearchParams({ camp: campSlug });
+    if (visibility === "link_only" && token) params.set("token", token);
+    return `/register/${period.audience}?${params.toString()}`;
+  }, [period.audience, visibility, token, campSlug]);
 
   const publicUrl = typeof window === "undefined" ? publicPath : `${window.location.origin}${publicPath}`;
 
@@ -147,47 +150,78 @@ export default function FormEditorClient({
       },
     ]);
 
+  // A server action can fail outright (network drop, or the app was updated
+  // while this page sat open). Say so instead of silently doing nothing.
+  const run = async (fn: () => Promise<{ ok: boolean; message: string }>) => {
+    try {
+      const result = await fn();
+      setNotice(result);
+      return result;
+    } catch {
+      const result = {
+        ok: false,
+        message: "That didn't save. The app may have just been updated: reload the page and try again. Your edits are still on screen, so copy anything long first.",
+      };
+      setNotice(result);
+      return result;
+    }
+  };
+
+  const snapshot = () =>
+    JSON.stringify({ title, intro, success, fields: fields.map((f) => ({ ...f, uid: undefined, open: undefined })) });
+  const [savedSnapshot, setSavedSnapshot] = useState<string>(snapshot);
+  const dirty = snapshot() !== savedSnapshot;
+
+  const handlePreview = () =>
+    startTransition(async () => {
+      if (dirty || !workingVersion) {
+        const ok = await saveDraftNow(false);
+        if (!ok) return;
+      }
+      window.open(`/admin/forms/${period.id}/preview`, "_blank", "noopener");
+    });
+
+  const saveDraftNow = async (publish: boolean) => {
+    const payload: FieldDraft[] = fields.map((f) => ({
+      field_key: f.field_key.trim() || slugifyKey(f.label),
+      label: f.label,
+      help_text: f.help_text,
+      field_type: f.field_type,
+      required: f.required,
+      options: f.options,
+      visible_when: f.visible_when,
+      section: f.section,
+      repeat_count_field: f.repeat_count_field,
+    }));
+    const result = await run(() =>
+      saveForm({ periodId: period.id, title, introText: intro, successText: success, fields: payload, publish })
+    );
+    if (result.ok) {
+      setSavedSnapshot(snapshot());
+      router.refresh();
+    }
+    return result.ok;
+  };
+
   const handleSave = (publish: boolean) =>
     startTransition(async () => {
-      const payload: FieldDraft[] = fields.map((f) => ({
-        field_key: f.field_key.trim() || slugifyKey(f.label),
-        label: f.label,
-        help_text: f.help_text,
-        field_type: f.field_type,
-        required: f.required,
-        options: f.options,
-        visible_when: f.visible_when,
-        section: f.section,
-        repeat_count_field: f.repeat_count_field,
-      }));
-      const result = await saveForm({
-        periodId: period.id,
-        title,
-        introText: intro,
-        successText: success,
-        fields: payload,
-        publish,
-      });
-      setNotice(result);
-      if (result.ok) router.refresh();
+      await saveDraftNow(publish);
     });
 
   const handleSettings = () =>
     startTransition(async () => {
-      const result = await savePeriodSettings({
+      const result = await run(() => savePeriodSettings({
         periodId: period.id,
         opensAt: fromLocalInput(opensAt),
         closesAt: fromLocalInput(closesAt),
         visibility,
-      });
-      setNotice(result);
+      }));
       if (result.ok) router.refresh();
     });
 
   const handleToken = (clear: boolean) =>
     startTransition(async () => {
-      const result = await rotateAccessToken(period.id, clear);
-      setNotice(result);
+      const result = await run(() => rotateAccessToken(period.id, clear));
       if (result.ok) router.refresh();
       // Optimistic: the refreshed server props will replace this on the next render pass.
       if (result.ok) setToken(clear ? null : "generating…");
@@ -238,14 +272,17 @@ export default function FormEditorClient({
               Retire link
             </Button>
           )}
+          <Button type="button" variant="secondary" onClick={handlePreview} disabled={pending}>
+            <Eye className="h-3.5 w-3.5" />
+            {dirty ? "Save draft & preview" : "Preview"}
+          </Button>
           <a
             href={publicPath}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+            className="text-xs font-semibold text-forest-700 underline"
           >
-            <Eye className="h-3.5 w-3.5" />
-            Preview
+            Open the family link
           </a>
         </div>
 
@@ -336,7 +373,12 @@ export default function FormEditorClient({
         </Button>
       </section>
 
-      <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-stone-200 bg-white/90 py-3 backdrop-blur">
+      <div className="sticky bottom-0 space-y-2 border-t border-stone-200 bg-white/90 py-3 backdrop-blur">
+        {notice && (
+          <p className={`text-sm font-semibold ${notice.ok ? "text-forest-700" : "text-alert-red"}`}>{notice.message}</p>
+        )}
+        {!notice && dirty && <p className="text-xs text-stone-500">You have unsaved changes.</p>}
+        <div className="flex flex-wrap gap-2">
         <Button type="button" variant="secondary" onClick={() => handleSave(false)} disabled={pending}>
           <Save className="h-4 w-4" />
           Save draft
@@ -351,8 +393,7 @@ export default function FormEditorClient({
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
-                const result = await unpublishForm(period.id, liveVersion.id);
-                setNotice(result);
+                const result = await run(() => unpublishForm(period.id, liveVersion.id));
                 if (result.ok) router.refresh();
               })
             }
@@ -360,6 +401,7 @@ export default function FormEditorClient({
             Unpublish live form
           </Button>
         )}
+        </div>
       </div>
     </div>
   );
