@@ -22,6 +22,7 @@ import {
   type Column,
   type StatusTone,
 } from "@/components/ui";
+import ReminderButton from "@/components/ReminderButton";
 import type { AidApplication, FamilyFinance } from "./types";
 
 type Banner = { tone: "ok" | "error"; message: string } | null;
@@ -233,6 +234,14 @@ export default function FinanceClient({
           <Button variant="quiet" size="sm" disabled={disabled} onClick={() => setCustomTotal(f)}>
             <Pencil className="h-3.5 w-3.5" /> Custom total
           </Button>
+          {f.balanceCents > 0 && (
+            <ReminderButton
+              kind="balance"
+              invoiceId={f.invoiceId}
+              label="Send balance reminder"
+              what="a balance reminder"
+            />
+          )}
         </div>
       ),
     },
@@ -245,6 +254,17 @@ export default function FinanceClient({
       <PageHeader
         title="Finance"
         description="What every household owes, what has come in, and who still needs chasing."
+        actions={
+          totals.behind > 0 ? (
+            <ReminderButton
+              kind="balance"
+              label="Remind all with a balance"
+              what="a balance reminder"
+              variant="secondary"
+              size="md"
+            />
+          ) : null
+        }
       />
 
       {banner && <Notice tone={banner.tone}>{banner.message}</Notice>}

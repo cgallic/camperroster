@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { createClient } from "@/lib/supabase/server";
-import type { CabinRow, Occupant, WaitlistRow } from "./types";
+import { CURRENT_VOLUNTEER_FILTER } from "@/lib/intake";
+import type { CabinRow, Occupant, VolunteerOption, WaitlistRow } from "./types";
 
 const ASSIGNMENT_SELECT =
   "id, cabin_id, occupant_role, registration_id, staff_application_id, " +
@@ -29,6 +30,16 @@ export async function loadCabinBoard(campId: string): Promise<CabinRow[]> {
     supabase.from("cabin_assignments").select(ASSIGNMENT_SELECT).eq("camp_id", campId),
   ]);
 
+  // A lead set when the cabin was created may not be seated in it, so their
+  // name is looked up directly rather than taken from the occupants.
+  const leadIds = [...new Set(((occupancy ?? []) as any[]).map((c) => c.lead_counselor_id).filter(Boolean))];
+  const { data: leads } = leadIds.length
+    ? await supabase.from("staff_applications").select("id, first_name, last_name").eq("camp_id", campId).in("id", leadIds)
+    : { data: [] };
+  const leadName = new Map<string, string>(
+    ((leads ?? []) as any[]).map((s) => [s.id, [s.first_name, s.last_name].filter(Boolean).join(" ") || "Unnamed volunteer"]),
+  );
+
   const byCabin = new Map<string, Occupant[]>();
   for (const row of (assignments ?? []) as any[]) {
     const list = byCabin.get(row.cabin_id) ?? [];
@@ -54,9 +65,28 @@ export async function loadCabinBoard(campId: string): Promise<CabinRow[]> {
       isOpen: c.is_open ?? true,
       campersAssigned: c.campers_assigned ?? 0,
       spotsRemaining: c.spots_remaining ?? 0,
+      leadCounselorId: c.lead_counselor_id ?? null,
+      leadCounselorName: c.lead_counselor_id ? (leadName.get(c.lead_counselor_id) ?? "Unnamed volunteer") : null,
       occupants: (byCabin.get(c.cabin_id) ?? []).sort((a, b) => a.name.localeCompare(b.name)),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Current (this season, not past_volunteer) volunteers who can be seated in a cabin. */
+export async function loadSeatableVolunteers(campId: string): Promise<VolunteerOption[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("staff_applications")
+    .select("id, first_name, last_name, role_applied")
+    .eq("camp_id", campId)
+    .or(CURRENT_VOLUNTEER_FILTER)
+    .order("last_name", { ascending: true });
+
+  return ((data ?? []) as any[]).map<VolunteerOption>((s) => ({
+    id: s.id,
+    name: [s.first_name, s.last_name].filter(Boolean).join(" ") || "Unnamed volunteer",
+    roleApplied: s.role_applied ?? null,
+  }));
 }
 
 /** The waiting queue in the order spots should be offered. */

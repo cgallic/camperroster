@@ -6,6 +6,8 @@ import { stripeClient, siteUrl, tuitionPaymentsEnabled } from "@/lib/stripe";
 import { INVOICE_COLUMNS, type InvoiceRow } from "@/lib/invoicing";
 import { formatCents } from "@/lib/pricing";
 import { verifyIntakeToken } from "@/lib/signed-payload";
+import { checkoutReturnUrls, isPayToken } from "@/lib/family-payments";
+import { timingSafeEqual } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export const dynamic = "force-dynamic";
 const BodySchema = z.object({
   invoiceId: z.string().uuid(),
   scheduleItemId: z.string().uuid().optional(),
+  /** Sent by the public /pay/<token> page instead of a session or intake token. */
+  payToken: z.string().max(128).optional(),
 });
 
 export async function POST(req: Request) {
@@ -37,7 +41,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "invoiceId is required" }, { status: 400 });
   }
-  const { invoiceId, scheduleItemId } = parsed.data;
+  const { invoiceId, scheduleItemId, payToken } = parsed.data;
 
   const db = createAdminClient();
 
@@ -50,9 +54,21 @@ export async function POST(req: Request) {
   if (!invoiceRow) return NextResponse.json({ error: "No such invoice" }, { status: 404 });
   const invoice = invoiceRow as unknown as InvoiceRow;
 
+  // Read apart from INVOICE_COLUMNS so a database without the pay-link
+  // migration still takes payments and simply returns families to /portal.
+  const { data: tokenRow } = await db.from("family_invoices").select("pay_token").eq("id", invoice.id).maybeSingle();
+  const invoicePayToken = isPayToken(tokenRow?.pay_token) ? tokenRow.pay_token : null;
+
   const bearer = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
   const claims = verifyIntakeToken(bearer);
   let authorized = Boolean(claims && claims.invoiceId === invoice.id && claims.campId === invoice.camp_id);
+  // The public pay page proves access by holding the invoice's own token.
+  if (!authorized && payToken && invoicePayToken) {
+    authorized = timingSafeEqual(payToken, invoicePayToken);
+  }
+  // Only a signed-in parent goes back to the portal; everyone else returns to
+  // the pay page, which they can open without an account.
+  let viaPortal = false;
   if (!authorized) {
     const sessionDb = await createClient();
     const { data: { user } } = await sessionDb.auth.getUser();
@@ -64,6 +80,7 @@ export async function POST(req: Request) {
         : guardianQuery.eq("auth_user_id", user.id);
       const { data: guardian } = await guardianQuery.limit(1).maybeSingle();
       authorized = Boolean(guardian);
+      viaPortal = authorized;
     }
   }
   if (!authorized) return NextResponse.json({ error: "You do not have access to this invoice." }, { status: 403 });
@@ -113,7 +130,7 @@ export async function POST(req: Request) {
     .maybeSingle();
   const household = family?.household_name ?? "Camp tuition";
 
-  const base = siteUrl();
+  const { successUrl, cancelUrl } = checkoutReturnUrls(siteUrl(), { payToken: invoicePayToken, viaPortal });
 
   let session;
   try {
@@ -134,8 +151,8 @@ export async function POST(req: Request) {
           },
         },
       ],
-      success_url: `${base}/portal?paid=1&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${base}/portal?paid=0`,
+      success_url: successUrl,
+      cancel_url: cancelUrl,
       // The webhook has no session of its own; this is how it finds its way
       // back to the right rows.
       metadata: {
