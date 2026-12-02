@@ -54,10 +54,12 @@ const SCREENS: Record<string, () => React.ReactNode> = {
         return {
           cabinId: cabin.id, name: cabin.name, gender: cabin.gender, minGrade: cabin.min_grade, maxGrade: cabin.max_grade,
           capacity: cabin.capacity, isOpen: true, campersAssigned: occupants.length, spotsRemaining: cabin.capacity - occupants.length,
+          leadCounselorId: null, leadCounselorName: null,
           occupants: occupants.map((c) => ({ assignmentId: c.assignmentId, registrationId: c.registrationId, staffApplicationId: null, name: c.legalName, grade: c.grade, role: "camper" as const })),
         };
       })}
       initialWaitlist={[]}
+      volunteers={[]}
     />
   ),
   emar: () => <EmarClient />,

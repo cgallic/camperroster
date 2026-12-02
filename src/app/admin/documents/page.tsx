@@ -2,6 +2,7 @@ import { requireArea } from "@/lib/auth";
 import StaffHeader from "@/components/StaffHeader";
 import UploadSlotsClient from "./UploadSlotsClient";
 import ReviewQueueClient from "./ReviewQueueClient";
+import ReminderButton from "@/components/ReminderButton";
 import { loadDocumentsDashboard, type ExpiringRow, type OutstandingRow } from "./data";
 import {
   Badge,
@@ -189,7 +190,20 @@ export default async function DocumentsPage() {
         </div>
 
         <div className="space-y-3">
-          <SectionHeader title="Who is missing what" description="One row per person, worst state first." />
+          <SectionHeader
+            title="Who is missing what"
+            description="One row per person, worst state first."
+            actions={
+              // Families of registered campers only; volunteers are chased separately.
+              <ReminderButton
+                kind="documents"
+                label="Missing documents reminder"
+                what="a missing documents reminder"
+                variant="secondary"
+                size="md"
+              />
+            }
+          />
           {people === 0 ? (
             <Panel>
               <p className="text-sm text-stone-700">

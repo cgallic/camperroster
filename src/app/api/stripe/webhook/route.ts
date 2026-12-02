@@ -4,12 +4,16 @@ import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripeClient, webhookSecret } from "@/lib/stripe";
 import { recomputeInvoiceTotals } from "@/lib/invoicing";
+import { buildPaymentReceipt, camperDisplayName, selectReminderRecipients } from "@/lib/family-payments";
+import { loadPaymentContext } from "@/lib/family-payments-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Distinguishes our claims in stripe_events from the subscription webhook's. */
 const HANDLER = "tuition";
+/** Claims "receipt:<payment id>" rows so each payment gets exactly one receipt. */
+const RECEIPT_HANDLER = "tuition_receipt";
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -184,24 +188,110 @@ async function onCheckoutCompleted(db: Db, session: Stripe.Checkout.Session) {
     },
     paid ? "paid" : null,
   );
+
+  if (paid) {
+    await queueReceipt(db, payment, session.amount_total ?? payment.amount_cents, session.customer_details?.email ?? null);
+  }
 }
 
 async function onIntentSucceeded(db: Db, intent: Stripe.PaymentIntent) {
   const payment = (await paymentByIntent(db, intent.id)) ?? (await paymentByIntentMetadata(db, intent));
   if (!payment) return;
 
+  const amount = intent.amount_received || intent.amount || payment.amount_cents;
   await settle(
     db,
     payment,
     {
       stripe_payment_intent_id: intent.id,
-      amount_cents: intent.amount_received || intent.amount || payment.amount_cents,
+      amount_cents: amount,
       status: "succeeded",
       failure_reason: null,
       paid_at: new Date().toISOString(),
     },
     "paid",
   );
+
+  await queueReceipt(db, payment, amount, intent.receipt_email ?? null);
+}
+
+/**
+ * One receipt per payment, whichever of `checkout.session.completed` and
+ * `payment_intent.succeeded` settles it first.
+ *
+ * The event itself is already claimed in stripe_events; the receipt claims a
+ * second row there keyed on the payment, under its own handler, so the other
+ * event for the same payment (or a replay of either) finds the claim and sends
+ * nothing. A receipt failure is logged and never fails the webhook: the money
+ * is recorded, and a 500 here would only make Stripe replay a settled payment.
+ */
+async function queueReceipt(db: Db, payment: PaymentRow, amountCents: number, stripeEmail: string | null) {
+  const claimId = `receipt:${payment.id}`;
+  const { error: claimError } = await db
+    .from("stripe_events")
+    .insert({ id: claimId, type: "tuition.receipt", handler: RECEIPT_HANDLER });
+  if (claimError) return; // Already sent (or being sent) for this payment.
+
+  try {
+    const { data: invoice } = await db
+      .from("family_invoices")
+      .select("id, camp_id, family_id, total_due_cents, amount_paid_cents")
+      .eq("id", payment.invoice_id)
+      .maybeSingle();
+    if (!invoice) throw new Error("invoice not found");
+
+    const [{ data: camp }, { data: family }, { data: campers }, { data: guardians }, pay] = await Promise.all([
+      db.from("camps").select("name").eq("id", invoice.camp_id).maybeSingle(),
+      db.from("families").select("household_name").eq("id", invoice.family_id).maybeSingle(),
+      db
+        .from("campers")
+        .select("preferred_name, legal_first_name, legal_last_name")
+        .eq("family_id", invoice.family_id)
+        .eq("camp_id", invoice.camp_id),
+      db.from("guardians").select("email, first_name, last_name").eq("family_id", invoice.family_id).eq("camp_id", invoice.camp_id),
+      loadPaymentContext(db, invoice.id, invoice.camp_id),
+    ]);
+
+    const householdName = family?.household_name ?? "Camp family";
+    // The address the payer typed into Stripe wins; otherwise the household's guardians.
+    const contacts = stripeEmail ? [{ email: stripeEmail }] : (guardians ?? []);
+    const { families } = selectReminderRecipients([
+      { familyId: invoice.family_id, householdName, guardians: contacts, eligible: true, data: null },
+    ]);
+    const recipients = families[0]?.recipients ?? [];
+    if (recipients.length === 0) {
+      console.warn(`Tuition receipt for payment ${payment.id}: no email address to send it to`);
+      return;
+    }
+
+    const balanceCents = Math.max(0, (invoice.total_due_cents ?? 0) - invoice.amount_paid_cents);
+    const receipt = buildPaymentReceipt({
+      campName: camp?.name ?? "Camp",
+      householdName,
+      amountCents,
+      camperNames: (campers ?? []).map((c) => camperDisplayName(c)),
+      balanceCents,
+      payUrl: pay.onlinePayment ? pay.payUrl : null,
+    });
+
+    const now = new Date().toISOString();
+    const { error } = await db.from("outgoing_messages").insert({
+      camp_id: invoice.camp_id,
+      subject: receipt.subject,
+      body: receipt.body,
+      audience_label: "Payment receipt",
+      recipients,
+      source_view: "stripe_receipt",
+      scheduled_for: now,
+      status: "approved",
+      approved_at: now,
+    });
+    if (error) throw new Error(error.message);
+  } catch (err) {
+    // Release the claim so a later event for this payment can try again.
+    await db.from("stripe_events").delete().eq("id", claimId).eq("handler", RECEIPT_HANDLER);
+    console.error(`Tuition receipt for payment ${payment.id} could not be queued:`, err);
+  }
 }
 
 async function onIntentFailed(db: Db, intent: Stripe.PaymentIntent) {

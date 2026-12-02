@@ -105,6 +105,13 @@ export default async function PublicRegistrationFormPage({
         </span>
         <h1 className="font-display font-black text-3xl sm:text-4xl text-stone-900 mt-3">{definition.title}</h1>
         {definition.intro_text && <p className="text-stone-600 mt-2 whitespace-pre-line">{definition.intro_text}</p>}
+        {/* Intake matches a returning household by parent email (and each child
+            by name and birth date). Nothing on file is shown to a visitor. */}
+        {audience === "returning_family" && (
+          <p className="mt-3 text-sm text-forest-900 bg-forest-50 border border-forest-200 rounded-lg px-4 py-3">
+            Use the same parent email as last year so we can match your family.
+          </p>
+        )}
       </div>
 
       <PublicFormClient

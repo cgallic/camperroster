@@ -25,6 +25,12 @@ export type Recipient = {
   name?: string | null;
   /** Free-form; used on the review screen to explain why someone is on the list. */
   context?: string | null;
+  /**
+   * Copied openly instead of blind-copied. Only for internal staff alerts: a
+   * message with any CC recipient goes To the others and CC these, so the
+   * director and the people copied can see each other.
+   */
+  cc?: boolean;
 };
 
 export type MessageStatus =
@@ -404,8 +410,7 @@ export async function sendMessage(db: any, message: OutgoingMessageRow): Promise
   try {
     const info = await transport(config).sendMail({
       from: config.from,
-      to: config.from,
-      bcc: recipients,
+      ...addressing(message.recipients ?? [], config.from),
       subject: message.subject,
       text: message.body,
       html: bodyToHtml(message.body),
@@ -422,6 +427,21 @@ export async function sendMessage(db: any, message: OutgoingMessageRow): Promise
     await markFailed(db, message.id, reason);
     return { ok: false, id: message.id, reason };
   }
+}
+
+/**
+ * Families are always blind-copied. A staff alert that names CC recipients is
+ * the one exception: it goes To the main addresses with the CC list visible.
+ */
+export function addressing(
+  recipients: Recipient[],
+  from: string,
+): { to: string | string[]; cc?: string[]; bcc?: string[] } {
+  const valid = recipients.filter((r) => r.email);
+  const cc = valid.filter((r) => r.cc).map((r) => r.email);
+  const main = valid.filter((r) => !r.cc).map((r) => r.email);
+  if (cc.length === 0) return { to: from, bcc: main };
+  return main.length > 0 ? { to: main, cc } : { to: from, cc };
 }
 
 async function markFailed(db: any, id: string, reason: string) {

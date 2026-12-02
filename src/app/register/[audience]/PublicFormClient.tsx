@@ -19,7 +19,18 @@ import {
 import { formatCents } from "@/lib/pricing";
 
 /** What the intake route returns when a family form became a household with an invoice. */
-type Billing = { invoiceId: string; totalDueCents: number; uploadToken: string | null; camperCount: number };
+type Billing = {
+  invoiceId: string;
+  totalDueCents: number;
+  uploadToken: string | null;
+  camperCount: number;
+  /** The invoice's own pay page; works after the hour-long upload token has expired. */
+  payPath?: string | null;
+  onlinePayment?: boolean;
+  checkInstructions?: string;
+};
+/** One private document upload page per camper the form registered. */
+type UploadLink = { camper_name: string; path: string };
 
 const inputClass =
   "w-full rounded-xl border-2 border-stone-200 px-3 py-2.5 text-sm text-stone-900 focus:border-forest-400 focus:outline-none";
@@ -43,6 +54,7 @@ export default function PublicFormClient({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [billing, setBilling] = useState<Billing | null>(null);
+  const [uploadLinks, setUploadLinks] = useState<UploadLink[]>([]);
   // One key per filled-in form: a double-click or a retry after a dropped
   // connection returns the household already created instead of a second one.
   const [requestKey] = useState(() =>
@@ -91,6 +103,7 @@ export default function PublicFormClient({
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         if (body?.billing) setBilling(body.billing as Billing);
+        if (Array.isArray(body?.upload_links)) setUploadLinks(body.upload_links as UploadLink[]);
         setSubmitted(true);
       } else {
         if (body?.errors) setErrors(body.errors as Record<string, string>);
@@ -113,6 +126,24 @@ export default function PublicFormClient({
         <p className="text-stone-600 whitespace-pre-line text-left sm:text-center">
           {successText || "The camp office has your answers. Watch your email for the next step."}
         </p>
+        {uploadLinks.length > 0 && (
+          <div className="rounded-2xl border-2 border-forest-200 bg-forest-50 p-5 text-left space-y-2">
+            <p className="text-sm font-bold text-stone-900">Upload camp documents here</p>
+            <p className="text-xs text-stone-600">
+              Medical forms, insurance cards and other documents go straight to the camp office. We also emailed you
+              {uploadLinks.length === 1 ? " this link" : " these links"}; they are private to your family.
+            </p>
+            <ul className="space-y-1.5">
+              {uploadLinks.map((link) => (
+                <li key={link.path}>
+                  <a href={link.path} target="_blank" rel="noopener noreferrer" className="inline-block px-4 py-2 rounded-full bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
+                    {uploadLinks.length === 1 ? "Upload documents" : `Upload documents for ${link.camper_name}`}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {billing && <PaymentChoice billing={billing} />}
         <Link href="/" className="inline-block px-5 py-2.5 rounded-full bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
           Back to camp home
@@ -449,26 +480,42 @@ function PaymentChoice({ billing }: { billing: Billing }) {
     }
   };
 
+  // Older responses carry no flag; they always showed the button.
+  const online = billing.onlinePayment !== false;
+
   return (
     <div className="rounded-2xl border-2 border-stone-200 bg-stone-50 p-5 text-left space-y-3">
       <p className="text-sm text-stone-700">
         Tuition for {billing.camperCount} {billing.camperCount === 1 ? "camper" : "campers"}:{" "}
         <span className="font-black text-stone-900">{formatCents(billing.totalDueCents)}</span>
       </p>
-      <div className="flex flex-wrap gap-2">
-        {billing.uploadToken && billing.totalDueCents > 0 && (
-          <button
-            type="button"
-            onClick={payNow}
-            disabled={loading}
-            className="px-5 py-2.5 rounded-full bg-forest-800 text-white font-bold text-sm hover:bg-forest-900 disabled:opacity-50"
-          >
-            {loading ? "Opening secure checkout…" : "Pay online now"}
-          </button>
-        )}
-      </div>
-      <p className="text-xs text-stone-600">
-        Pay later: you can leave this page now and pay by check. Nothing more is needed here.
+      {online && (
+        <div className="flex flex-wrap gap-2">
+          {billing.uploadToken && billing.totalDueCents > 0 && (
+            <button
+              type="button"
+              onClick={payNow}
+              disabled={loading}
+              className="px-5 py-2.5 rounded-full bg-forest-800 text-white font-bold text-sm hover:bg-forest-900 disabled:opacity-50"
+            >
+              {loading ? "Opening secure checkout…" : "Pay online now"}
+            </button>
+          )}
+        </div>
+      )}
+      {online && billing.payPath && (
+        <p className="text-xs text-stone-600">
+          To pay later online, use your payment page:{" "}
+          <a href={billing.payPath} className="font-bold text-forest-800 underline break-all">
+            {typeof window !== "undefined" ? `${window.location.origin}${billing.payPath}` : billing.payPath}
+          </a>
+          . Save this link; it is also in your confirmation email.
+        </p>
+      )}
+      <p className="text-xs text-stone-600 whitespace-pre-line">
+        {billing.checkInstructions
+          ? `Pay later by check: ${billing.checkInstructions}`
+          : "Pay later: you can leave this page now and pay by check. Nothing more is needed here."}
       </p>
       {error && <p className="text-xs font-semibold text-red-700">{error}</p>}
     </div>

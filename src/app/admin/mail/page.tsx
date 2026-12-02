@@ -2,6 +2,7 @@ import { requireArea } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import StaffHeader from "@/components/StaffHeader";
 import MailQueueClient, { type QueuedMessage } from "./MailQueueClient";
+import ComposeOnFile, { type OnFileAudienceKey } from "./ComposeOnFile";
 import { smtpConfig } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -13,9 +14,23 @@ export const dynamic = "force-dynamic";
  * /api/mail routes, and the actual posting happens on the dispatch cron, so
  * opening this screen can never put a letter in the post.
  */
-export default async function MailQueuePage() {
+const ON_FILE: OnFileAudienceKey[] = ["returning_families", "all_families", "past_volunteers"];
+
+export default async function MailQueuePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ audience?: string; formLink?: string }>;
+}) {
   const { campId } = await requireArea("admin", "/admin/mail");
   const supabase = await createClient();
+  const { audience, formLink } = await searchParams;
+  const initialAudience = ON_FILE.find((key) => key === audience) ?? null;
+
+  const { data: templates } = await supabase
+    .from("email_templates")
+    .select("id, code, name")
+    .eq("camp_id", campId)
+    .order("name");
 
   const { data } = await supabase
     .from("outgoing_messages")
@@ -46,7 +61,13 @@ export default async function MailQueuePage() {
   return (
     <>
       <StaffHeader />
-      <MailQueueClient messages={messages} mailConfigured={smtpConfig() !== null} />
+      <MailQueueClient messages={messages} mailConfigured={smtpConfig() !== null}>
+        <ComposeOnFile
+          templates={(templates ?? []).map((t) => ({ id: t.id, code: t.code, name: t.name }))}
+          initialAudience={initialAudience}
+          initialFormLink={formLink === "1"}
+        />
+      </MailQueueClient>
     </>
   );
 }

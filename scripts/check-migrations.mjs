@@ -38,6 +38,11 @@ const expectedFiles = [
   "20261106120000_registration_switch_and_invites.sql",
   "20261106130000_staff_meetings.sql",
   "20261202120000_move_camper_same_camp.sql",
+  "20261202120100_form_family_intake_matches_returning.sql",
+  "20261202120300_payment_links_and_director_cc.sql",
+  "20261202120400_medication_orders_and_family_upload_links.sql",
+  "20261202120500_assign_staff_to_cabin_same_camp.sql",
+  "20261202120600_family_intake_health_profile_without_unique.sql",
 ];
 
 assert.deepEqual(
