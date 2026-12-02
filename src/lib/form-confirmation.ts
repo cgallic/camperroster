@@ -134,7 +134,7 @@ function paymentLines(payment: ConfirmationPayment | null | undefined): string[]
 }
 
 /** Valid, de-duplicated CC addresses, never repeating the director's own. */
-function ccRecipients(cc: string[] | null | undefined, director: string): Recipient[] {
+export function ccRecipients(cc: string[] | null | undefined, director: string): Recipient[] {
   const seen = new Set([director.toLowerCase()]);
   const out: Recipient[] = [];
   for (const raw of cc ?? []) {
