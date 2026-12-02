@@ -1,3 +1,15 @@
+/**
+ * Prior-year volunteers imported "on file" carry this status. They have not
+ * applied for the current season, so current counts and lists leave them out.
+ */
+export const PAST_VOLUNTEER_STATUS = "past_volunteer";
+
+/**
+ * PostgREST `.or()` filter for current volunteer applications. A plain
+ * `.neq("status", ...)` would also drop rows whose status is NULL.
+ */
+export const CURRENT_VOLUNTEER_FILTER = `status.is.null,status.neq.${PAST_VOLUNTEER_STATUS}`;
+
 export type IntakeKind = "registrations" | "volunteers" | "custom";
 
 export interface RegistrationIntakeRow {

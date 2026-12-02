@@ -49,6 +49,7 @@ test("rejected and withdrawn applicants are not expected at the meeting", () => 
   assert.equal(isExpectedVolunteer(null), true);
   assert.equal(isExpectedVolunteer("Rejected"), false);
   assert.equal(isExpectedVolunteer("withdrawn"), false);
+  assert.equal(isExpectedVolunteer("past_volunteer"), false);
 });
 
 test("the missing-docs filter and counts read the same rows", () => {

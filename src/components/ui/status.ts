@@ -90,6 +90,8 @@ const RAW_TONES: Record<string, StatusTone> = {
   offered: "waitlisted",
   accepted: "complete",
   declined: "neutral",
+  // on file from a prior season, not a current application
+  past_volunteer: "neutral",
 };
 
 export function toneFor(status: string | null | undefined): StatusTone {

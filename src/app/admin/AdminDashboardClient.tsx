@@ -5,6 +5,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, RefreshCw, ShieldAlert } from "lucide-react";
+import { CURRENT_VOLUNTEER_FILTER } from "@/lib/intake";
 import { createClient } from "@/lib/supabase/client";
 import {
   Badge,
@@ -59,7 +60,7 @@ export default function AdminDashboardClient({
       const { count: regCount } = await supabase.from("registrations").select("*", { count: "exact", head: true }).eq("camp_id", campId);
       if (regCount !== null) setCampersCount(campersDisplayCount(regCount));
 
-      const { count: volCount } = await supabase.from("staff_applications").select("*", { count: "exact", head: true }).eq("camp_id", campId);
+      const { count: volCount } = await supabase.from("staff_applications").select("*", { count: "exact", head: true }).eq("camp_id", campId).or(CURRENT_VOLUNTEER_FILTER);
       if (volCount !== null) setVolsCount(volsDisplayCount(volCount));
 
       const { data: healthData } = await supabase.from("health_profiles").select(HEALTH_SELECT).eq("camp_id", campId).eq("has_allergies", true);
