@@ -20,9 +20,69 @@ async function bytesOf(value: FormDataEntryValue | null) {
   };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function ensureRecord(
+  guard: Extract<Awaited<ReturnType<typeof requireDocumentAccess>>, { ok: true }>,
+  input: { documentTypeId: string; personId: string; personKind: string },
+): Promise<{ ok: true; recordId: string } | { ok: false; response: NextResponse }> {
+  const campId = guard.membership.campId;
+  const { documentTypeId, personId, personKind } = input;
+  if (!UUID.test(documentTypeId) || !UUID.test(personId) || !["camper", "staff"].includes(personKind)) {
+    return { ok: false, response: badRequest("recordId, or documentTypeId + personId + personKind, is required") };
+  }
+  const { data: type } = await guard.supabase
+    .from("document_types")
+    .select("id")
+    .eq("id", documentTypeId)
+    .eq("camp_id", campId)
+    .maybeSingle();
+  if (!type) return { ok: false, response: NextResponse.json({ error: "No such document type" }, { status: 404 }) };
+
+  const table = personKind === "camper" ? "campers" : "staff_applications";
+  const { data: person } = await guard.supabase.from(table).select("id").eq("id", personId).eq("camp_id", campId).maybeSingle();
+  if (!person) return { ok: false, response: NextResponse.json({ error: "No such person in this camp" }, { status: 404 }) };
+
+  const column = personKind === "camper" ? "camper_id" : "staff_application_id";
+  const { data: existing } = await guard.supabase
+    .from("document_records")
+    .select("id")
+    .eq("camp_id", campId)
+    .eq("document_type_id", documentTypeId)
+    .eq(column, personId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (existing) return { ok: true, recordId: (existing as any).id };
+
+  const { data: season } = await guard.supabase
+    .from("seasons")
+    .select("id")
+    .eq("camp_id", campId)
+    .eq("is_active", true)
+    .maybeSingle();
+  const { data: inserted, error } = await guard.supabase
+    .from("document_records")
+    .insert({
+      camp_id: campId,
+      season_id: (season as any)?.id ?? null,
+      document_type_id: documentTypeId,
+      camper_id: personKind === "camper" ? personId : null,
+      staff_application_id: personKind === "staff" ? personId : null,
+      status: "missing",
+    })
+    .select("id")
+    .single();
+  if (error || !inserted) {
+    return { ok: false, response: NextResponse.json({ error: error?.message ?? "Could not create the record" }, { status: 400 }) };
+  }
+  return { ok: true, recordId: (inserted as any).id };
+}
+
 /**
  * multipart/form-data:
  *   recordId   - the document_records row being filled
+ *                (or documentTypeId + personId + personKind=camper|staff to create it)
  *   file       - a single document (any type except insurance)
  *   front,back - the two sides of an insurance card
  *   issuedOn   - optional YYYY-MM-DD; the DB trigger derives expires_on from it
@@ -38,8 +98,18 @@ export async function POST(req: Request) {
     return badRequest("Expected a multipart/form-data upload");
   }
 
-  const recordId = String(form.get("recordId") ?? "");
-  if (!recordId) return badRequest("recordId is required");
+  let recordId = String(form.get("recordId") ?? "");
+  if (!recordId) {
+    // Staff uploading for someone who has never had a row for this document:
+    // create the 'missing' row first, then fill it like any other.
+    const created = await ensureRecord(guard, {
+      documentTypeId: String(form.get("documentTypeId") ?? ""),
+      personId: String(form.get("personId") ?? ""),
+      personKind: String(form.get("personKind") ?? ""),
+    });
+    if (!created.ok) return created.response;
+    recordId = created.recordId;
+  }
 
   const issuedOnRaw = form.get("issuedOn");
   const issuedOn = typeof issuedOnRaw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(issuedOnRaw) ? issuedOnRaw : null;

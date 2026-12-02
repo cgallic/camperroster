@@ -1,5 +1,6 @@
 import { requireArea } from "@/lib/auth";
 import StaffHeader from "@/components/StaffHeader";
+import UploadSlotsClient from "./UploadSlotsClient";
 import ReviewQueueClient from "./ReviewQueueClient";
 import { loadDocumentsDashboard, type ExpiringRow, type OutstandingRow } from "./data";
 import {
@@ -112,6 +113,7 @@ export default async function DocumentsPage() {
               {name}
             </span>
           ))}
+          <UploadSlotsClient personId={row.personId} kind={row.kind} slots={row.uploads} />
         </div>
       ),
     },

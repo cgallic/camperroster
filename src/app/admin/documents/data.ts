@@ -12,6 +12,16 @@ export type OutstandingRow = {
   missing: string[];
   rejected: string[];
   expired: string[];
+  /** Every owed upload for this person, so staff can attach a scan on their behalf. */
+  uploads: UploadSlot[];
+};
+
+export type UploadSlot = {
+  typeId: string;
+  typeName: string;
+  recordId: string | null;
+  state: "missing" | "rejected" | "expired";
+  isInsurance: boolean;
 };
 
 export type ReviewRow = {
@@ -120,6 +130,7 @@ export async function loadDocumentsDashboard(campId: string): Promise<DocumentsD
         missing: [],
         rejected: [],
         expired: [],
+        uploads: [],
         approved: 0,
         required: 0,
       };
@@ -133,6 +144,9 @@ export async function loadDocumentsDashboard(campId: string): Promise<DocumentsD
       else if (status === "rejected") entry.rejected.push(type.name);
       else if (status === "expired") entry.expired.push(type.name);
       else if (status === "missing") entry.missing.push(type.name);
+      if (type.requires_upload && (status === "rejected" || status === "expired" || status === "missing")) {
+        entry.uploads.push({ typeId: type.id, typeName: type.name, recordId: r.id, state: status, isInsurance: /insurance/i.test(type.code ?? "") });
+      }
     }
   }
 
@@ -148,6 +162,9 @@ export async function loadDocumentsDashboard(campId: string): Promise<DocumentsD
       if (!seen.has(t.id)) {
         entry.missing.push(t.name);
         entry.required += 1;
+        if (t.requires_upload) {
+          entry.uploads.push({ typeId: t.id, typeName: t.name, recordId: null, state: "missing", isInsurance: /insurance/i.test(t.code ?? "") });
+        }
       }
     }
   }
@@ -169,13 +186,14 @@ export async function loadDocumentsDashboard(campId: string): Promise<DocumentsD
 
   const outstanding = [...people.values()]
     .filter((p) => p.missing.length || p.rejected.length || p.expired.length)
-    .map(({ personId, personName: name, kind, missing, rejected, expired }) => ({
+    .map(({ personId, personName: name, kind, missing, rejected, expired, uploads }) => ({
       personId,
       personName: name,
       kind,
       missing,
       rejected,
       expired,
+      uploads,
     }))
     .sort(
       (a, b) =>
