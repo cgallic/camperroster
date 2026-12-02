@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/track";
 
 /** Starts Stripe Checkout for this invoice, proving access with the page's own token. */
 export default function PayButton({ invoiceId, payToken, label }: { invoiceId: string; payToken: string; label: string }) {
@@ -8,6 +9,7 @@ export default function PayButton({ invoiceId, payToken, label }: { invoiceId: s
   const [error, setError] = useState<string | null>(null);
 
   const pay = async () => {
+    track("payment_started", { kind: "family_tuition", source: "pay_page" });
     setLoading(true);
     setError(null);
     try {

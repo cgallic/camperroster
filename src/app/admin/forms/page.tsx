@@ -8,6 +8,7 @@ import {
   isPeriodOpen,
   type FormAudience,
   type RegistrationPeriod,
+  pickFormVersions,
 } from "@/lib/forms";
 import NewPeriodButton from "./NewPeriodButton";
 import RegistrationControls, { type InviteRow } from "./RegistrationControls";
@@ -115,7 +116,9 @@ export default async function AdminFormsIndexPage() {
   const publishedCount = periods.filter((p) =>
     definitions.some((d) => d.period_id === p.id && d.published_at),
   ).length;
-  const draftCount = definitions.filter((d) => !d.published_at).length;
+  const draftCount = periods.filter(
+    (p) => pickFormVersions(definitions.filter((d) => d.period_id === p.id)).draft,
+  ).length;
 
   return (
     <>
@@ -178,8 +181,7 @@ export default async function AdminFormsIndexPage() {
             <div className="grid gap-3">
               {periods.map((period) => {
                 const forms = definitions.filter((d) => d.period_id === period.id);
-                const published = forms.find((d) => d.published_at);
-                const draft = forms.find((d) => !d.published_at);
+                const { live: published, draft } = pickFormVersions(forms);
                 const open = isAccepting(period);
                 return (
                   <Link

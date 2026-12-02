@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/track";
 
 /**
  * "Book a walkthrough" lead form for the marketing pages. Posts to /api/leads.

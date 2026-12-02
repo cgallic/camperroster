@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import posthog from "posthog-js";
 
 export default function SignOutButton() {
   const router = useRouter();
@@ -13,6 +14,7 @@ export default function SignOutButton() {
     setBusy(true);
     const supabase = createClient();
     await supabase.auth.signOut();
+    if (posthog.__loaded) posthog.reset();
     router.replace("/login");
     router.refresh();
   }
