@@ -27,7 +27,15 @@ export async function POST(req: Request) {
   // Every cabin belongs to a session. When the caller doesn't name one, use the
   // camp's active session rather than writing a null the column rejects.
   let sessionId = body.sessionId;
-  if (!sessionId) {
+  if (sessionId) {
+    const { data: owned } = await guard.supabase
+      .from("camp_sessions")
+      .select("id")
+      .eq("id", sessionId)
+      .eq("camp_id", guard.membership.campId)
+      .maybeSingle();
+    if (!owned) return badRequest("That session is not one of this camp's sessions.");
+  } else {
     const { data: session } = await guard.supabase
       .from("camp_sessions")
       .select("id")
@@ -76,6 +84,7 @@ export async function PATCH(req: Request) {
     .from("cabins")
     .update({ is_open: parsed.data.isOpen })
     .eq("id", parsed.data.cabinId)
+    .eq("camp_id", guard.membership.campId)
     .select("id, is_open")
     .maybeSingle();
 

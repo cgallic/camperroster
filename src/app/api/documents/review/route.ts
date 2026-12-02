@@ -30,8 +30,8 @@ export async function POST(req: Request) {
 
   const result =
     parsed.data.action === "approve"
-      ? await approveDocument(guard.supabase, parsed.data.recordId, guard.userId, parsed.data.issuedOn)
-      : await rejectDocument(guard.supabase, parsed.data.recordId, guard.userId, parsed.data.reason);
+      ? await approveDocument(guard.supabase, guard.membership.campId, parsed.data.recordId, guard.userId, parsed.data.issuedOn)
+      : await rejectDocument(guard.supabase, guard.membership.campId, parsed.data.recordId, guard.userId, parsed.data.reason);
 
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
 

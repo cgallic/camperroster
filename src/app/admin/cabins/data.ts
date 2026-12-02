@@ -21,12 +21,12 @@ function personName(row: any): string {
 }
 
 /** Cabins with their live occupancy and the people seated in them. */
-export async function loadCabinBoard(): Promise<CabinRow[]> {
+export async function loadCabinBoard(campId: string): Promise<CabinRow[]> {
   const supabase = await createClient();
 
   const [{ data: occupancy }, { data: assignments }] = await Promise.all([
-    supabase.from("cabin_occupancy").select("*"),
-    supabase.from("cabin_assignments").select(ASSIGNMENT_SELECT),
+    supabase.from("cabin_occupancy").select("*").eq("camp_id", campId),
+    supabase.from("cabin_assignments").select(ASSIGNMENT_SELECT).eq("camp_id", campId),
   ]);
 
   const byCabin = new Map<string, Occupant[]>();
@@ -60,10 +60,10 @@ export async function loadCabinBoard(): Promise<CabinRow[]> {
 }
 
 /** The waiting queue in the order spots should be offered. */
-export async function loadWaitlist(onlyWaiting = true): Promise<WaitlistRow[]> {
+export async function loadWaitlist(campId: string, onlyWaiting = true): Promise<WaitlistRow[]> {
   const supabase = await createClient();
 
-  let query = supabase.from("waitlist_entries").select(WAITLIST_SELECT).order("position", { ascending: true });
+  let query = supabase.from("waitlist_entries").select(WAITLIST_SELECT).eq("camp_id", campId).order("position", { ascending: true });
   if (onlyWaiting) query = query.in("status", ["waiting", "offered"]);
 
   const { data } = await query;

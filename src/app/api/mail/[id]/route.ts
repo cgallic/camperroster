@@ -34,6 +34,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     .from("outgoing_messages")
     .select("id, status, scheduled_for")
     .eq("id", id)
+    .eq("camp_id", guard.membership.campId)
     .maybeSingle();
 
   if (readError) return NextResponse.json({ error: readError.message }, { status: 400 });
@@ -83,6 +84,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     .from("outgoing_messages")
     .update(patch)
     .eq("id", id)
+    .eq("camp_id", guard.membership.campId)
     .select("*")
     .single();
 
@@ -101,6 +103,7 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
     .from("outgoing_messages")
     .update({ status: "cancelled" })
     .eq("id", id)
+    .eq("camp_id", guard.membership.campId)
     .neq("status", "sent");
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });

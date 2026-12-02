@@ -6,9 +6,9 @@ import { loadCabinBoard, loadWaitlist } from "./data";
 export const dynamic = "force-dynamic";
 
 export default async function CabinBoardPage() {
-  await requireArea("admin", "/admin/cabins");
+  const { campId } = await requireArea("admin", "/admin/cabins");
 
-  const [cabins, waitlist] = await Promise.all([loadCabinBoard(), loadWaitlist()]);
+  const [cabins, waitlist] = await Promise.all([loadCabinBoard(campId), loadWaitlist(campId)]);
 
   return (
     <>

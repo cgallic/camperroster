@@ -15,6 +15,8 @@
 
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { ACTIVE_CAMP_COOKIE, pickActiveMembership } from "./active-camp";
 import { createAdminClient, createClient } from "./supabase/server";
 
 export const ROLES = ["director", "registrar", "nurse", "red_shirt", "counselor", "staff"] as const;
@@ -95,8 +97,49 @@ export async function getCurrentUser(): Promise<{ id: string; email: string | nu
   return { id: data.user.id, email: data.user.email ?? null };
 }
 
+/** Every camp this user belongs to, earliest first. Throws SetupIncompleteError when unmigrated. */
+async function loadMemberships(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  const { data, error } = await supabase
+    .from("camp_members")
+    .select("camp_id, role, created_at, camps(name, slug)")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+  if (error) {
+    if (isSetupIncompleteError(error)) throw new SetupIncompleteError(error.message);
+    throw error;
+  }
+  return data ?? [];
+}
+
+type MembershipWithCamp = Awaited<ReturnType<typeof loadMemberships>>[number];
+
+function toCurrentCamp(row: MembershipWithCamp): CurrentCamp {
+  // PostgREST types a to-one embed as an array in some versions; normalise.
+  const camp = Array.isArray(row.camps) ? row.camps[0] : row.camps;
+  return {
+    campId: row.camp_id,
+    campName: camp?.name ?? "",
+    slug: camp?.slug ?? "",
+    role: row.role,
+  };
+}
+
+async function activeCampCookie(): Promise<string | null> {
+  try {
+    return (await cookies()).get(ACTIVE_CAMP_COOKIE)?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The camp the signed-in user is acting for.
+ *
+ * An account may belong to several camps. The `cr_camp` cookie picks one, but
+ * only when the user has a camp_members row for it (see lib/active-camp);
+ * otherwise the earliest membership is used, as it always was. Every query
+ * that reads or writes camp-owned rows must filter by the camp returned here:
+ * RLS lets a multi-camp user see all of their camps at once.
  *
  * @returns the camp, or null when nobody is signed in or the user belongs to no camp.
  * @throws  SetupIncompleteError when the tenancy migration has not been applied.
@@ -107,45 +150,26 @@ export async function getCurrentCamp(): Promise<CurrentCamp | null> {
   const { data: userData, error: userErr } = await supabase.auth.getUser();
   if (userErr || !userData?.user) return null;
 
-  const { data, error } = await supabase
-    .from("camp_members")
-    .select("camp_id, role, created_at, camps(name, slug)")
-    .eq("user_id", userData.user.id)
-    .order("created_at", { ascending: true })
-    .limit(1);
-
-  if (error) {
-    if (isSetupIncompleteError(error)) throw new SetupIncompleteError(error.message);
-    throw error;
-  }
-
-  let row = data?.[0];
-  if (!row) {
+  let rows = await loadMemberships(supabase, userData.user.id);
+  if (rows.length === 0) {
     // A signed-in user with no camp may still hold an unaccepted invitation:
     // they signed in or reset their password instead of pressing "Accept" on
     // the invite page. Without this they bounce back to "Sign in to your camp"
     // while the header shows them signed in (Camp Hope's director, Nov 2026).
     if (!(await claimPendingInvitation(userData.user))) return null;
-    const retry = await supabase
-      .from("camp_members")
-      .select("camp_id, role, created_at, camps(name, slug)")
-      .eq("user_id", userData.user.id)
-      .order("created_at", { ascending: true })
-      .limit(1);
-    if (retry.error) throw retry.error;
-    row = retry.data?.[0];
-    if (!row) return null;
+    rows = await loadMemberships(supabase, userData.user.id);
   }
 
-  // PostgREST types a to-one embed as an array in some versions; normalise.
-  const camp = Array.isArray(row.camps) ? row.camps[0] : row.camps;
+  const row = pickActiveMembership(rows, await activeCampCookie());
+  return row ? toCurrentCamp(row) : null;
+}
 
-  return {
-    campId: row.camp_id,
-    campName: camp?.name ?? "",
-    slug: camp?.slug ?? "",
-    role: row.role,
-  };
+/** All camps the signed-in user belongs to, earliest first. Empty when signed out. */
+export async function listMyCamps(): Promise<CurrentCamp[]> {
+  const supabase = await createClient();
+  const { data: userData, error: userErr } = await supabase.auth.getUser();
+  if (userErr || !userData?.user) return [];
+  return (await loadMemberships(supabase, userData.user.id)).map(toCurrentCamp);
 }
 
 /**
@@ -154,8 +178,8 @@ export async function getCurrentCamp(): Promise<CurrentCamp | null> {
  * have done: the invitation was sent to this address, and the address is
  * verified, which is the same proof accept_staff_invitation() relies on.
  *
- * Only called for a user who belongs to no camp, so the one-account-one-camp
- * rule holds. Returns true when a membership was created.
+ * Only called for a user who belongs to no camp. Returns true when a
+ * membership was created.
  */
 export async function claimPendingInvitation(user: {
   id: string;

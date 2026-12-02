@@ -16,11 +16,11 @@ export default async function ExportsPage() {
 
   const [{ data: cabins }, { data: areas }, { data: campers }, { data: season }, { data: templates }] =
     await Promise.all([
-      supabase.from("cabins").select("id, name, gender, sort_order").order("sort_order"),
-      supabase.from("service_areas").select("id, name, display_order").order("display_order"),
-      supabase.from("campers").select("grade_entering, gender"),
-      supabase.from("seasons").select("year, forms_due_on").eq("is_active", true).limit(1).maybeSingle(),
-      supabase.from("email_templates").select("id, code, name, subject, body").order("name"),
+      supabase.from("cabins").select("id, name, gender, sort_order").eq("camp_id", membership.campId).order("sort_order"),
+      supabase.from("service_areas").select("id, name, display_order").eq("camp_id", membership.campId).order("display_order"),
+      supabase.from("campers").select("grade_entering, gender").eq("camp_id", membership.campId),
+      supabase.from("seasons").select("year, forms_due_on").eq("camp_id", membership.campId).eq("is_active", true).limit(1).maybeSingle(),
+      supabase.from("email_templates").select("id, code, name, subject, body").eq("camp_id", membership.campId).order("name"),
     ]);
 
   const grades = [

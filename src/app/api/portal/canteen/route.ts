@@ -27,6 +27,17 @@ export async function POST(req: Request) {
     }
 
     const supabase = await createServerSupabaseClient();
+
+    // The function takes its camp from the registration. Refuse one outside the
+    // camp this account is working in, even if it belongs to another of theirs.
+    const { data: inCamp } = await supabase
+      .from("registrations")
+      .select("id")
+      .eq("id", registration_id)
+      .eq("camp_id", camp.campId)
+      .maybeSingle();
+    if (!inCamp) return NextResponse.json({ success: false, error: "Registration not found." }, { status: 404 });
+
     const { data, error } = await (supabase as any).rpc("mutate_canteen_wallet", {
       p_registration_id: registration_id,
       p_amount_cents: Math.trunc(amount_cents),

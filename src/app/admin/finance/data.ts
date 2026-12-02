@@ -4,10 +4,10 @@ import type { AidApplication, FamilyFinance, PaymentLine, ScheduleLine } from ".
 
 /**
  * Everything the finance desk looks at, in four reads. Runs on the
- * request-scoped client, so RLS keeps this to registrars and directors of the
- * caller's own camp.
+ * request-scoped client under RLS, and filters by the active camp explicitly:
+ * RLS alone returns every camp a multi-camp account belongs to.
  */
-export async function loadFinance(): Promise<{ families: FamilyFinance[]; aid: AidApplication[] }> {
+export async function loadFinance(campId: string): Promise<{ families: FamilyFinance[]; aid: AidApplication[] }> {
   const supabase = await createClient();
 
   const [{ data: invoices }, { data: schedule }, { data: payments }, { data: balances }, { data: aidRows }] =
@@ -17,19 +17,23 @@ export async function loadFinance(): Promise<{ families: FamilyFinance[]; aid: A
         // Single literal so the client can type the rows from the select.
         .select(
           "id, family_id, camper_count, payment_plan, tier_cents, custom_total_cents, financial_aid_cents, processing_fee_cents, amount_paid_cents, amount_refunded_cents, total_due_cents, families(household_name)",
-        ),
+        )
+        .eq("camp_id", campId),
       supabase
         .from("payment_schedule_items")
         .select("id, invoice_id, due_on, amount_cents, status")
+        .eq("camp_id", campId)
         .order("due_on", { ascending: true }),
       supabase
         .from("payments")
         .select("id, invoice_id, amount_cents, refunded_cents, status, paid_at, method, note, failure_reason, stripe_payment_intent_id")
+        .eq("camp_id", campId)
         .order("paid_at", { ascending: false, nullsFirst: false }),
-      supabase.from("outstanding_balances").select("invoice_id, balance_cents, next_due_on"),
+      supabase.from("outstanding_balances").select("invoice_id, balance_cents, next_due_on").eq("camp_id", campId),
       supabase
         .from("financial_aid_applications")
         .select("id, family_id, amount_requested_cents, amount_awarded_cents, status, narrative, decided_at, families(household_name)")
+        .eq("camp_id", campId)
         .order("created_at", { ascending: false }),
     ]);
 

@@ -19,6 +19,7 @@ export async function POST(req: Request) {
   const { data: occupancy, error: occError } = await guard.supabase
     .from("cabin_occupancy")
     .select("cabin_id, name, campers_assigned")
+    .eq("camp_id", guard.membership.campId)
     .eq("cabin_id", cabinId)
     .maybeSingle();
   if (occError) return NextResponse.json({ error: occError.message }, { status: 400 });
@@ -33,7 +34,11 @@ export async function POST(req: Request) {
     );
   }
 
-  const { error } = await guard.supabase.from("cabins").update({ capacity }).eq("id", cabinId);
+  const { error } = await guard.supabase
+    .from("cabins")
+    .update({ capacity })
+    .eq("id", cabinId)
+    .eq("camp_id", guard.membership.campId);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   return NextResponse.json({ cabinId, capacity, campersAssigned: occupancy.campers_assigned });

@@ -41,6 +41,7 @@ export async function GET(req: Request) {
   const cabinId = url.searchParams.get("cabinId");
   const groupId = url.searchParams.get("groupId");
   if (!cabinId && !groupId) return badRequest("Pass cabinId or groupId");
+  const campId = guard.membership.campId;
 
   // 1. Who is in the cabin / group.
   const camperIds: string[] = [];
@@ -49,10 +50,11 @@ export async function GET(req: Request) {
 
   if (cabinId) {
     const [{ data: cabin }, { data: assignments, error }] = await Promise.all([
-      guard.supabase.from("cabins").select("id, name").eq("id", cabinId).maybeSingle(),
+      guard.supabase.from("cabins").select("id, name").eq("id", cabinId).eq("camp_id", campId).maybeSingle(),
       guard.supabase
         .from("cabin_assignments")
         .select("registration_id, staff_application_id, registrations(camper_id)")
+        .eq("camp_id", campId)
         .eq("cabin_id", cabinId),
     ]);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
@@ -66,6 +68,7 @@ export async function GET(req: Request) {
     const { data: assignments, error } = await guard.supabase
       .from("volunteer_assignments")
       .select("staff_application_id, service_areas(name)")
+      .eq("camp_id", campId)
       .eq("service_area_id", groupId as string);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     label = ((assignments ?? [])[0] as any)?.service_areas?.name ?? "group";
@@ -84,7 +87,12 @@ export async function GET(req: Request) {
   const recordSelect = "id, camper_id, staff_application_id, file_path, file_content_type, document_types(code, name)";
   if (camperIds.length) {
     selects.push(
-      guard.supabase.from("document_records").select(recordSelect).eq("status", "approved").in("camper_id", camperIds),
+      guard.supabase
+        .from("document_records")
+        .select(recordSelect)
+        .eq("camp_id", campId)
+        .eq("status", "approved")
+        .in("camper_id", camperIds),
     );
   }
   if (staffIds.length) {
@@ -92,6 +100,7 @@ export async function GET(req: Request) {
       guard.supabase
         .from("document_records")
         .select(recordSelect)
+        .eq("camp_id", campId)
         .eq("status", "approved")
         .in("staff_application_id", staffIds),
     );
@@ -110,10 +119,10 @@ export async function GET(req: Request) {
   // 3. Names for readable filenames in the binder.
   const [{ data: campers }, { data: staff }] = await Promise.all([
     camperIds.length
-      ? guard.supabase.from("campers").select("id, legal_first_name, legal_last_name").in("id", camperIds)
+      ? guard.supabase.from("campers").select("id, legal_first_name, legal_last_name").eq("camp_id", campId).in("id", camperIds)
       : Promise.resolve({ data: [] as any[] }),
     staffIds.length
-      ? guard.supabase.from("staff_applications").select("id, first_name, last_name").in("id", staffIds)
+      ? guard.supabase.from("staff_applications").select("id, first_name, last_name").eq("camp_id", campId).in("id", staffIds)
       : Promise.resolve({ data: [] as any[] }),
   ]);
   const names = new Map<string, string>();

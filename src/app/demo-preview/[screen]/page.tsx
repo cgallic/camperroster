@@ -38,6 +38,8 @@ const SCREENS: Record<string, () => React.ReactNode> = {
       }));
     return (
       <AdminDashboardClient
+        // Static preview: no camp, so "Refresh" finds nothing rather than a real camp's rows.
+        campId=""
         initialCampersCount={campersDisplayCount(demoCampers.length)}
         initialVolsCount={volsDisplayCount(demoStaff.length)}
         initialTriageItems={buildTriageItems(health, refs)}

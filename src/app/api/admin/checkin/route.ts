@@ -78,6 +78,16 @@ export async function POST(req: Request) {
     const supabase = await createServerSupabaseClient();
     const shouldCheckIn = checked_in ?? true;
 
+    // The function takes its camp from the registration; confirm it is in the
+    // active camp, not merely in some camp this account belongs to.
+    const { data: inCamp } = await supabase
+      .from("registrations")
+      .select("id")
+      .eq("id", registration_id)
+      .eq("camp_id", camp.campId)
+      .maybeSingle();
+    if (!inCamp) return NextResponse.json({ success: false, error: "Registration not found." }, { status: 404 });
+
     const { data, error } = await (supabase as any).rpc("set_registration_checkin", {
       p_registration_id: registration_id,
       p_checked_in: Boolean(shouldCheckIn),

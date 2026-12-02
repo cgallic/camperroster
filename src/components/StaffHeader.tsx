@@ -1,4 +1,7 @@
-import { getMembership } from "@/lib/auth";
+import { getCurrentCamp, isSetupIncompleteError, listMyCamps } from "@/lib/auth";
+import type { Role } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import CampSwitcher from "./CampSwitcher";
 import { createClient } from "@/lib/supabase/server";
 import { navigationForRole } from "@/lib/staff-navigation";
 import SignOutButton from "./SignOutButton";
@@ -15,9 +18,16 @@ export default async function StaffHeader() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const membership = await getMembership();
-
   if (!user) return null;
+
+  let current, camps;
+  try {
+    [current, camps] = await Promise.all([getCurrentCamp(), listMyCamps()]);
+  } catch (err) {
+    if (isSetupIncompleteError(err)) redirect("/setup-incomplete");
+    throw err;
+  }
+  const membership = current ? { campId: current.campId, role: current.role as Role } : null;
 
   const navigation = membership ? navigationForRole(membership.role) : [];
 
@@ -33,6 +43,15 @@ export default async function StaffHeader() {
         <div className="flex items-center justify-between gap-3 border-b border-stone-100 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <span className="font-display text-sm font-black tracking-tight text-forest-950">CamperRoster</span>
+            {current && (
+              <>
+                <span className="h-4 w-px bg-stone-200" aria-hidden="true" />
+                <CampSwitcher
+                  current={{ campId: current.campId, campName: current.campName, role: current.role }}
+                  camps={camps.map((c) => ({ campId: c.campId, campName: c.campName, role: c.role }))}
+                />
+              </>
+            )}
             <span className="hidden h-4 w-px bg-stone-200 sm:block" aria-hidden="true" />
             <span className="hidden max-w-64 truncate text-xs font-semibold text-stone-500 sm:block">{user.email}</span>
             {membership && (

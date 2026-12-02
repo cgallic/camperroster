@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * opening this screen can never put a letter in the post.
  */
 export default async function MailQueuePage() {
-  await requireArea("admin", "/admin/mail");
+  const { campId } = await requireArea("admin", "/admin/mail");
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -24,6 +24,7 @@ export default async function MailQueuePage() {
     .select(
       "id, subject, body, audience_label, recipients, source_view, scheduled_for, status, approved_at, sent_at, failure_reason, created_at, template_id"
     )
+    .eq("camp_id", campId)
     .order("created_at", { ascending: false })
     .limit(200);
 

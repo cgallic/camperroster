@@ -122,6 +122,7 @@ export async function uploadDocumentFile(
     .from("document_records")
     .update(patch)
     .eq("id", opts.record.id)
+    .eq("camp_id", opts.record.camp_id)
     .select("*")
     .single();
 
@@ -152,6 +153,7 @@ export async function downloadDocument(filePath: string): Promise<Buffer | null>
 
 export async function approveDocument(
   supabase: SupabaseClient,
+  campId: string,
   recordId: string,
   reviewerId: string,
   issuedOn?: string | null,
@@ -168,6 +170,7 @@ export async function approveDocument(
     .from("document_records")
     .update(patch)
     .eq("id", recordId)
+    .eq("camp_id", campId)
     .select("*")
     .single();
   if (error) return { ok: false, error: error.message };
@@ -177,6 +180,7 @@ export async function approveDocument(
 
 export async function rejectDocument(
   supabase: SupabaseClient,
+  campId: string,
   recordId: string,
   reviewerId: string,
   reason: string,
@@ -190,6 +194,7 @@ export async function rejectDocument(
       rejection_reason: reason,
     })
     .eq("id", recordId)
+    .eq("camp_id", campId)
     .select("*")
     .single();
   if (error) return { ok: false, error: error.message };
@@ -226,8 +231,8 @@ export async function outstandingDocuments(
       .eq("applies_to", appliesTo)
       .order("display_order", { ascending: true }),
     subject.kind === "camper"
-      ? supabase.from("document_records").select("*").eq("camper_id", subject.camperId)
-      : supabase.from("document_records").select("*").eq("staff_application_id", subject.staffApplicationId),
+      ? supabase.from("document_records").select("*").eq("camp_id", campId).eq("camper_id", subject.camperId)
+      : supabase.from("document_records").select("*").eq("camp_id", campId).eq("staff_application_id", subject.staffApplicationId),
   ]);
 
   const byType = new Map<string, DocumentRecord>();

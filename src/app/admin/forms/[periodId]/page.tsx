@@ -15,13 +15,14 @@ export default async function AdminFormEditorPage({
   params: Promise<{ periodId: string }>;
 }) {
   const { periodId } = await params;
-  await requireArea("admin", `/admin/forms/${periodId}`);
+  const { campId } = await requireArea("admin", `/admin/forms/${periodId}`);
   const supabase = await createClient();
 
   const { data: period } = await supabase
     .from("registration_periods")
     .select("*")
     .eq("id", periodId)
+    .eq("camp_id", campId)
     .maybeSingle();
   if (!period) notFound();
 
@@ -29,6 +30,7 @@ export default async function AdminFormEditorPage({
     .from("form_definitions")
     .select("id, camp_id, period_id, version, title, intro_text, success_text, published_at")
     .eq("period_id", periodId)
+    .eq("camp_id", campId)
     .order("version", { ascending: false });
 
   const all = definitions ?? [];
@@ -44,6 +46,7 @@ export default async function AdminFormEditorPage({
           .from("form_fields")
           .select("*")
           .eq("form_id", working.id)
+          .eq("camp_id", campId)
           .order("display_order")
       ).data as FormField[] | null) ?? [])
     : [];

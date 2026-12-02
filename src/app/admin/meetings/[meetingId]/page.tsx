@@ -51,6 +51,7 @@ export default async function MeetingRosterPage({ params }: { params: Promise<{ 
     supabase
       .from("staff_meeting_attendance")
       .select("staff_application_id, signed_in_at")
+      .eq("camp_id", membership.campId)
       .eq("meeting_id", meeting.id),
   ]);
 

@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic";
 
 /** The stored wording for every letter the camp sends. */
 export default async function TemplatesPage() {
-  await requireArea("admin", "/admin/mail/templates");
+  const { campId } = await requireArea("admin", "/admin/mail/templates");
   const supabase = await createClient();
 
-  const { data } = await supabase.from("email_templates").select("*").order("name");
+  const { data } = await supabase.from("email_templates").select("*").eq("camp_id", campId).order("name");
 
   const templates: TemplateRow[] = ((data ?? []) as Record<string, unknown>[]).map((t) => ({
     id: String(t.id),

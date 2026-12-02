@@ -19,21 +19,22 @@ export default async function AdminDashboardPage() {
   // workspace instead of a "no access" page.
   const membership = await getMembership();
   if (membership && !rolesForArea("admin").includes(membership.role)) redirect(homeForRole(membership.role));
-  await requireArea("admin", "/admin");
+  const { campId } = await requireArea("admin", "/admin");
 
   const supabase = await createClient();
 
   const [{ count: regCount }, { count: volCount }, { data: healthData }, { data: refData }] = await Promise.all([
-    supabase.from("registrations").select("*", { count: "exact", head: true }),
-    supabase.from("staff_applications").select("*", { count: "exact", head: true }),
-    supabase.from("health_profiles").select(HEALTH_SELECT).eq("has_allergies", true),
-    supabase.from("staff_references").select(REFERENCE_SELECT).limit(5),
+    supabase.from("registrations").select("*", { count: "exact", head: true }).eq("camp_id", campId),
+    supabase.from("staff_applications").select("*", { count: "exact", head: true }).eq("camp_id", campId),
+    supabase.from("health_profiles").select(HEALTH_SELECT).eq("camp_id", campId).eq("has_allergies", true),
+    supabase.from("staff_references").select(REFERENCE_SELECT).eq("camp_id", campId).limit(5),
   ]);
 
   return (
     <>
       <StaffHeader />
       <AdminDashboardClient
+        campId={campId}
         initialCampersCount={campersDisplayCount(regCount)}
         initialVolsCount={volsDisplayCount(volCount)}
         initialTriageItems={buildTriageItems(healthData as any[] | null, refData as any[] | null)}

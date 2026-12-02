@@ -16,9 +16,9 @@ export const dynamic = "force-dynamic";
  * they actually saw rather than a query that might return something different
  * an hour later.
  */
-async function resolve(db: any, params: URLSearchParams) {
+async function resolve(db: any, campId: string, params: URLSearchParams) {
   const filters = parseFilters(params);
-  const data = await loadExportData(db);
+  const data = await loadExportData(db, campId);
   let people = applyFilters(data.people, filters);
 
   // Two filters that only make sense for mail, so they live here rather than
@@ -86,7 +86,7 @@ export async function GET(req: Request) {
   if (!guard.ok) return guard.response;
 
   const params = new URL(req.url).searchParams;
-  const { recipients, audienceLabel, people } = await resolve(guard.supabase as never, params);
+  const { recipients, audienceLabel, people } = await resolve(guard.supabase as never, guard.membership.campId, params);
 
   return NextResponse.json({
     audienceLabel,
@@ -118,7 +118,7 @@ export async function POST(req: Request) {
   const input = parsed.data;
 
   const params = new URLSearchParams(input.query);
-  const { recipients, audienceLabel } = await resolve(guard.supabase as never, params);
+  const { recipients, audienceLabel } = await resolve(guard.supabase as never, guard.membership.campId, params);
   if (recipients.length === 0) return badRequest("That filter matches nobody with an email address");
 
   let subject = input.subject ?? "";
@@ -126,7 +126,10 @@ export async function POST(req: Request) {
   let templateId = input.templateId ?? null;
 
   if (!subject || !body) {
-    const lookup = guard.supabase.from("email_templates").select("id, subject, body");
+    const lookup = guard.supabase
+      .from("email_templates")
+      .select("id, subject, body")
+      .eq("camp_id", guard.membership.campId);
     const { data: template } = templateId
       ? await lookup.eq("id", templateId).maybeSingle()
       : await lookup.eq("code", input.templateCode ?? "").maybeSingle();
