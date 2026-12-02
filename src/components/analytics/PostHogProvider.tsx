@@ -6,7 +6,8 @@ import posthog from "posthog-js";
 import { isTrackedPath } from "@/lib/analytics";
 import { ctaTarget, scrubEvent, siteArea } from "@/lib/posthog-privacy";
 
-export const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
+export { POSTHOG_KEY } from "@/lib/posthog-key";
+import { POSTHOG_KEY } from "@/lib/posthog-key";
 
 function onPrivatePage() {
   return !isTrackedPath(window.location.pathname);

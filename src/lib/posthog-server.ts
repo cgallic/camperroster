@@ -3,6 +3,8 @@
  * webhooks). Plain fetch to the capture endpoint; never throws and gives up
  * after 2 seconds so a slow PostHog can't fail a webhook.
  */
+import { POSTHOG_KEY } from "./posthog-key";
+
 const HOST = "https://us.i.posthog.com";
 
 export async function captureServerEvent(
@@ -10,7 +12,7 @@ export async function captureServerEvent(
   distinctId: string,
   properties: Record<string, string | number | boolean | null> = {},
 ) {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  const key = POSTHOG_KEY;
   if (!key) return;
   try {
     await fetch(`${HOST}/i/v0/e/`, {
