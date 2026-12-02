@@ -19,6 +19,7 @@ import {
 import type { RegisterPayload, RegisterResponse } from "@/lib/formContracts";
 import { CampScopeBlocker, useCampScope } from "@/components/CampScope";
 import { chooseSessionId, registrationDraftKey } from "@/lib/public-registration";
+import { track, useFormStarted } from "@/lib/track";
 
 /**
  * Which camp this registration belongs to now comes from ?camp=<slug> (the
@@ -173,6 +174,7 @@ function RegisterPageInner() {
     }
   };
 
+  const markStarted = useFormStarted("legacy_family");
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -234,6 +236,7 @@ function RegisterPageInner() {
       const data: RegisterResponse = await res.json().catch(() => ({ success: false }));
 
       if (res.ok && data.success) {
+        track("registration_form_submitted", { form_type: "legacy_family", billed: Boolean(data.uploadToken) });
         setReceipt(data);
         if (draftKey) sessionStorage.removeItem(draftKey);
         sessionStorage.removeItem(idempotencyStorageKey);
@@ -252,6 +255,7 @@ function RegisterPageInner() {
           }
         }
       } else {
+        track("registration_form_error", { form_type: "legacy_family", reason: "server", status: res.status });
         setError(data.error || "We could not save this registration. Please try again or call the camp office.");
       }
     } catch (err: any) {
@@ -364,7 +368,7 @@ function RegisterPageInner() {
       </div>
 
       {/* FORM CARD */}
-      <form ref={formRef} onSubmit={handleSubmit} className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-10 border-2 border-stone-200 shadow-lg space-y-6 sm:space-y-8">
+      <form ref={formRef} onSubmit={handleSubmit} onInputCapture={markStarted} onChangeCapture={markStarted} className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-10 border-2 border-stone-200 shadow-lg space-y-6 sm:space-y-8">
         
         {/* STEP 1: HOUSEHOLD & GUARDIAN */}
         {step === 1 && (
@@ -1014,6 +1018,7 @@ function CheckoutButton({ invoiceId, uploadToken }: { invoiceId: string; uploadT
   const [error, setError] = useState<string | null>(null);
 
   const startCheckout = async () => {
+    track("payment_started", { kind: "family_tuition", source: "legacy_register" });
     setLoading(true);
     setError(null);
     try {

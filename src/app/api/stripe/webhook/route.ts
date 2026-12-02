@@ -6,6 +6,7 @@ import { stripeClient, webhookSecret } from "@/lib/stripe";
 import { recomputeInvoiceTotals } from "@/lib/invoicing";
 import { buildPaymentReceipt, camperDisplayName, selectReminderRecipients } from "@/lib/family-payments";
 import { loadPaymentContext } from "@/lib/family-payments-server";
+import { captureServerEvent } from "@/lib/posthog-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -191,6 +192,15 @@ async function onCheckoutCompleted(db: Db, session: Stripe.Checkout.Session) {
 
   if (paid) {
     await queueReceipt(db, payment, session.amount_total ?? payment.amount_cents, session.customer_details?.email ?? null);
+    const campId = typeof session.metadata?.camp_id === "string" ? session.metadata.camp_id : null;
+    const amountUsd = (session.amount_total ?? payment.amount_cents) / 100;
+    await captureServerEvent("payment_completed", campId ? `camp:${campId}` : `invoice:${payment.invoice_id}`, {
+      kind: "family_tuition",
+      camp_id: campId,
+      amount_usd: amountUsd,
+      revenue: amountUsd,
+      currency: "USD",
+    });
   }
 }
 

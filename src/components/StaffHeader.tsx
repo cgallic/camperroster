@@ -8,6 +8,7 @@ import SignOutButton from "./SignOutButton";
 import Link from "next/link";
 import { isDemoEmail } from "@/lib/demo/constants";
 import StaffNavigation from "./StaffNavigation";
+import StaffIdentify from "./analytics/StaffIdentify";
 
 /**
  * Shared strip on every guarded staff page: who is signed in, what role they
@@ -33,6 +34,7 @@ export default async function StaffHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/95 shadow-[0_1px_0_rgba(28,59,47,0.04)] backdrop-blur-md">
+      <StaffIdentify userId={user.id} campId={membership?.campId ?? null} role={membership?.role ?? null} isDemo={isDemoEmail(user.email)} />
       {isDemoEmail(user.email) && (
         <div className="bg-amber-100 px-4 py-2 text-center text-xs font-bold text-amber-950 sm:text-sm">
           You&apos;re exploring a demo camp with made-up campers. Look around freely; changes are switched off.{" "}

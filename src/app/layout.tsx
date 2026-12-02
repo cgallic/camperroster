@@ -10,6 +10,7 @@ import PwaInstallPrompt from "@/components/PwaInstallPrompt";
 import { Analytics } from "@vercel/analytics/next";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import RetargetingPixels from "@/components/RetargetingPixels";
+import PostHogProvider from "@/components/analytics/PostHogProvider";
 
 // Self-hosted latin variable fonts (src/app/fonts, @fontsource-variable 5.3.0,
 // SIL OFL 1.1), so the build never depends on reaching Google Fonts.
@@ -150,6 +151,7 @@ export default function RootLayout({
         <Analytics />
         <GoogleAnalytics />
         <RetargetingPixels />
+        <PostHogProvider />
       </body>
     </html>
   );

@@ -17,6 +17,7 @@ import {
   type FormField,
 } from "@/lib/forms";
 import { formatCents } from "@/lib/pricing";
+import { track, useFormStarted } from "@/lib/track";
 
 /** What the intake route returns when a family form became a household with an invoice. */
 type Billing = {
@@ -57,6 +58,7 @@ export default function PublicFormClient({
   const [uploadLinks, setUploadLinks] = useState<UploadLink[]>([]);
   // One key per filled-in form: a double-click or a retry after a dropped
   // connection returns the household already created instead of a second one.
+  const markStarted = useFormStarted(audience);
   const [requestKey] = useState(() =>
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
@@ -90,6 +92,7 @@ export default function PublicFormClient({
     if (!result.ok) {
       setErrors(result.errors);
       setFormError("Please fix the highlighted answers.");
+      track("registration_form_error", { form_type: audience, reason: "validation", fields: Object.keys(result.errors).length });
       return;
     }
     setErrors({});
@@ -105,11 +108,18 @@ export default function PublicFormClient({
         if (body?.billing) setBilling(body.billing as Billing);
         if (Array.isArray(body?.upload_links)) setUploadLinks(body.upload_links as UploadLink[]);
         setSubmitted(true);
+        track("registration_form_submitted", {
+          form_type: audience,
+          billed: Boolean(body?.billing),
+          camper_count: typeof body?.billing?.camperCount === "number" ? body.billing.camperCount : null,
+        });
       } else {
+        track("registration_form_error", { form_type: audience, reason: "server", status: res.status });
         if (body?.errors) setErrors(body.errors as Record<string, string>);
         setFormError(body?.error ?? "We could not save that. Please try again.");
       }
     } catch {
+      track("registration_form_error", { form_type: audience, reason: "network" });
       setFormError("Network trouble — please try again.");
     } finally {
       setSubmitting(false);
@@ -153,7 +163,7 @@ export default function PublicFormClient({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} onInputCapture={markStarted} onChangeCapture={markStarted} className="space-y-6" noValidate>
       {groups.map((group, gi) => {
         const shown = group.fields.filter((f) => shownKeys.has(f.field_key));
         if (!shown.length) return null;
@@ -463,6 +473,7 @@ function PaymentChoice({ billing }: { billing: Billing }) {
 
   const payNow = async () => {
     if (!billing.uploadToken) return;
+    track("payment_started", { kind: "family_tuition", source: "form_confirmation", amount_usd: billing.totalDueCents / 100 });
     setLoading(true);
     setError(null);
     try {
