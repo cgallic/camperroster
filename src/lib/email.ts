@@ -18,7 +18,7 @@
 import { createHash, timingSafeEqual as nodeTimingSafeEqual } from "node:crypto";
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
-import { PROVISIONAL_HOLD_MESSAGE } from "./registration-status";
+import { PROVISIONAL_HOLD_MESSAGE } from "./registration-status.ts";
 
 export type Recipient = {
   email: string;
@@ -31,6 +31,12 @@ export type Recipient = {
    * director and the people copied can see each other.
    */
   cc?: boolean;
+  /**
+   * Replies go here instead of the sending address. Used on mail to one
+   * person, such as a volunteer acceptance, so their answer reaches the
+   * director rather than an unread mailbox.
+   */
+  replyTo?: boolean;
 };
 
 export type MessageStatus =
@@ -254,6 +260,47 @@ See you at camp,
 {{camp_name}}`,
   },
   {
+    code: "volunteer_accepted_adult",
+    name: "Volunteer accepted (adult)",
+    subject: "You're confirmed to serve at {{camp_name}}",
+    merge_keys: ["first_name", "camp_name"],
+    // {{requirements_list}} is never filled in automatically. The camp replaces
+    // it with its own steps, and until it does an acceptance cannot be sent.
+    body: `Hi {{first_name}},
+
+Thank you for applying to serve at {{camp_name}}. We're glad to confirm you as a volunteer.
+
+Before camp, adult volunteers (18+) need to finish a few steps:
+
+{{requirements_list}}
+
+Please complete them by July 1.
+
+Reply to this email with any questions.
+
+{{camp_name}}`,
+  },
+  {
+    code: "volunteer_accepted_teen",
+    name: "Volunteer accepted (teen)",
+    subject: "You're confirmed to serve at {{camp_name}}",
+    merge_keys: ["first_name", "camp_name"],
+    // As above: the camp replaces {{recommendation_form}} with its own link.
+    body: `Hi {{first_name}},
+
+Thank you for applying to serve at {{camp_name}}. We're glad to confirm you as a teen volunteer.
+
+Before camp, teen volunteers need a recommendation form on file. If we don't have yours yet, here is how to send it:
+
+{{recommendation_form}}
+
+Please complete it by July 1.
+
+Reply to this email with any questions.
+
+{{camp_name}}`,
+  },
+  {
     code: "payment_reminder",
     name: "Payment reminder",
     subject: "A payment for {{camp_name}} is due on {{due_on}}",
@@ -436,12 +483,14 @@ export async function sendMessage(db: any, message: OutgoingMessageRow): Promise
 export function addressing(
   recipients: Recipient[],
   from: string,
-): { to: string | string[]; cc?: string[]; bcc?: string[] } {
+): { to: string | string[]; cc?: string[]; bcc?: string[]; replyTo?: string[] } {
   const valid = recipients.filter((r) => r.email);
   const cc = valid.filter((r) => r.cc).map((r) => r.email);
   const main = valid.filter((r) => !r.cc).map((r) => r.email);
-  if (cc.length === 0) return { to: from, bcc: main };
-  return main.length > 0 ? { to: main, cc } : { to: from, cc };
+  const replyTo = valid.filter((r) => r.replyTo).map((r) => r.email);
+  const reply = replyTo.length > 0 ? { replyTo } : {};
+  if (cc.length === 0) return { to: from, bcc: main, ...reply };
+  return main.length > 0 ? { to: main, cc, ...reply } : { to: from, cc, ...reply };
 }
 
 async function markFailed(db: any, id: string, reason: string) {
