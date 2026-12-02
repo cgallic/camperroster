@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  camperIdentityKey,
+  emailKey,
+  pickSeasons,
+  registrationInSeason,
+  toCsv,
+  volunteerKindFor,
+} from "./returning.ts";
+
+const seasons = [
+  { id: "s2025", year: 2025, name: "Summer 2025", is_active: false },
+  { id: "s2026", year: 2026, name: "Summer 2026", is_active: false },
+  { id: "s2027", year: 2027, name: "Summer 2027", is_active: true },
+];
+
+test("the past season is the newest one before the active season that has history", () => {
+  const { active, past } = pickSeasons(seasons, ["s2025", "s2026"]);
+  assert.equal(active?.id, "s2027");
+  assert.equal(past?.id, "s2026");
+  assert.equal(pickSeasons(seasons, ["s2025"]).past?.id, "s2025");
+  assert.equal(pickSeasons(seasons, ["s2027"]).past, null);
+});
+
+test("with no active season the newest season with history is shown", () => {
+  const { active, past } = pickSeasons(seasons.map((s) => ({ ...s, is_active: false })), ["s2026"]);
+  assert.equal(active, null);
+  assert.equal(past?.id, "s2026");
+});
+
+test("a registration counts for the active season when its session starts that year", () => {
+  assert.equal(registrationInSeason("2027-06-14", 2027), true);
+  assert.equal(registrationInSeason("2026-06-15", 2027), false);
+  assert.equal(registrationInSeason(null, 2027), true);
+  assert.equal(registrationInSeason("2026-06-15", null), true);
+});
+
+test("camper identity ignores case and whitespace but needs all three parts", () => {
+  assert.equal(camperIdentityKey(" Ava ", "SMITH", "2015-03-02"), camperIdentityKey("ava", "smith", "2015-03-02T00:00:00"));
+  assert.equal(camperIdentityKey("Ava", "Smith", null), null);
+  assert.equal(emailKey(" Pat@Example.COM "), "pat@example.com");
+  assert.equal(emailKey(""), null);
+});
+
+test("teen and adult volunteers come from the participant type", () => {
+  assert.equal(volunteerKindFor("teen_volunteer"), "teen");
+  assert.equal(volunteerKindFor("adult_volunteer"), "adult");
+});
+
+test("csv cells with commas, quotes or newlines are quoted", () => {
+  assert.equal(toCsv([["Name", "Note"], ["Lee, Jo", 'said "hi"'], [null, 3]]), 'Name,Note\r\n"Lee, Jo","said ""hi"""\r\n,3');
+});

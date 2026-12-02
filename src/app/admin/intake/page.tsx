@@ -3,7 +3,7 @@ import StaffHeader from "@/components/StaffHeader";
 import { PageHeader, PageShell, StatCard, StatStrip } from "@/components/ui";
 import { requireArea } from "@/lib/auth";
 import { answerLabel } from "@/lib/form-family-intake";
-import { humanizeIntakeValue, type CustomIntakeRow, type RegistrationIntakeRow, type VolunteerIntakeRow } from "@/lib/intake";
+import { CURRENT_VOLUNTEER_FILTER, humanizeIntakeValue, type CustomIntakeRow, type RegistrationIntakeRow, type VolunteerIntakeRow } from "@/lib/intake";
 import { createClient } from "@/lib/supabase/server";
 import IntakeClient from "./IntakeClient";
 
@@ -51,6 +51,7 @@ export default async function AdminIntakePage() {
       .from("staff_applications")
       .select("id, first_name, last_name, email, phone, role_applied, status, background_status, created_at", { count: "exact" })
       .eq("camp_id", membership.campId)
+      .or(CURRENT_VOLUNTEER_FILTER)
       .order("created_at", { ascending: false })
       .limit(500),
     supabase

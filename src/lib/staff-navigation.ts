@@ -28,6 +28,7 @@ export const STAFF_NAVIGATION: readonly StaffNavigationItem[] = [
   { href: "/admin/intake", label: "Current intake", shortLabel: "Intake", group: "Registration", roles: ADMIN, description: "Registrations and volunteer applications as they come in." },
   { href: "/admin/forms", label: "Registration forms", shortLabel: "Forms", group: "Registration", roles: ADMIN, description: "Build the forms families and volunteers fill out, and set when they open." },
   { href: "/admin/cabins", label: "Cabins & waitlist", shortLabel: "Cabins", group: "Registration", roles: ADMIN, description: "Cabin caps, placements, moves and the waitlist." },
+  { href: "/admin/returning", label: "Returning people", shortLabel: "Returning", group: "Registration", roles: ADMIN, description: "Last season's campers and volunteers, and who has registered again." },
   { href: "/admin/history", label: "Historical records", shortLabel: "History", group: "Registration", roles: DIRECTOR, description: "Past years' registrations imported from your spreadsheets." },
   { href: "/admin/finance", label: "Finance", roles: ADMIN, description: "Who has paid, who owes, financial aid, refunds and cash or check payments." },
   { href: "/admin/documents", label: "Documents", group: "Documentation", roles: ADMIN, description: "Review uploaded medical forms, insurance cards and waivers." },
