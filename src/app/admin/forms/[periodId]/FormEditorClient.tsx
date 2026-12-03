@@ -35,6 +35,7 @@ import {
   type RegistrationPeriod,
   type VisibleWhen,
 } from "@/lib/forms";
+import { FLAGGABLE_TYPES, defaultFlagRule, normalizeFlagRule, type FlagRule } from "@/lib/form-flags";
 import { Badge, Button, Notice, Panel } from "@/components/ui";
 import { rotateAccessToken, savePeriodSettings, saveForm, unpublishForm, type FieldDraft } from "../actions";
 
@@ -104,6 +105,8 @@ export default function FormEditorClient({
       visible_when: (f.visible_when as VisibleWhen | null) ?? null,
       section: f.section,
       repeat_count_field: f.repeat_count_field ?? null,
+      flag_when: normalizeFlagRule(f.flag_when),
+      flag_label: f.flag_label ?? null,
     }))
   );
 
@@ -147,6 +150,8 @@ export default function FormEditorClient({
         visible_when: null,
         section: prev[prev.length - 1]?.section ?? null,
         repeat_count_field: null,
+        flag_when: null,
+        flag_label: null,
       },
     ]);
 
@@ -192,6 +197,8 @@ export default function FormEditorClient({
       visible_when: f.visible_when,
       section: f.section,
       repeat_count_field: f.repeat_count_field,
+      flag_when: FLAGGABLE_TYPES.includes(f.field_type) ? f.flag_when : null,
+      flag_label: f.flag_label,
     }));
     const result = await run(() =>
       saveForm({ periodId: period.id, title, introText: intro, successText: success, fields: payload, publish })
@@ -446,6 +453,7 @@ function FieldCard({
             {field.required && <Badge tone="overdue">required</Badge>}
             {field.visible_when && <Badge tone="pending">conditional</Badge>}
             {field.repeat_count_field && <Badge tone="pending">repeats</Badge>}
+            {field.flag_when && FLAGGABLE_TYPES.includes(field.field_type) && <Badge tone="overdue">flags for review</Badge>}
           </div>
           <p className="text-[11px] font-mono text-stone-500 mt-0.5 truncate">
             {field.field_key || "no key yet"}
@@ -491,7 +499,14 @@ function FieldCard({
               <label className={labelClass}>Type</label>
               <select
                 value={field.field_type}
-                onChange={(e) => onPatch({ field_type: e.target.value as FieldType })}
+                onChange={(e) => {
+                  const field_type = e.target.value as FieldType;
+                  // A flag rule is shaped by the type (options vs. any answer), so it restarts.
+                  onPatch({
+                    field_type,
+                    flag_when: field.flag_when && FLAGGABLE_TYPES.includes(field_type) ? defaultFlagRule(field_type) : null,
+                  });
+                }}
                 className={inputClass}
               >
                 {FIELD_TYPES.map((t) => (
@@ -553,6 +568,10 @@ function FieldCard({
             earlier={earlier}
             onChange={(visible_when) => onPatch({ visible_when })}
           />
+
+          {FLAGGABLE_TYPES.includes(field.field_type) && (
+            <FlagEditor field={field} onChange={(changes) => onPatch(changes)} />
+          )}
         </div>
       )}
     </div>
@@ -658,6 +677,83 @@ function ConditionEditor({
                 className={inputClass}
               />
             ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * "Flag for review": a matching answer puts the registration in front of
+ * leadership on Current Intake and Director Home. It never blocks acceptance.
+ */
+function FlagEditor({
+  field,
+  onChange,
+}: {
+  field: EditorField;
+  onChange: (changes: { flag_when?: FlagRule | null; flag_label?: string | null }) => void;
+}) {
+  const rule = field.flag_when;
+  const choices = OPTION_TYPES.includes(field.field_type);
+  const chosen = rule?.op === "in" ? rule.values : rule?.op === "eq" ? [rule.value] : [];
+  const toggle = (value: string, on: boolean) => {
+    const next = on ? [...chosen.filter((v) => v !== value), value] : chosen.filter((v) => v !== value);
+    onChange({ flag_when: { op: "in", values: next } });
+  };
+
+  return (
+    <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3">
+      <label className="flex items-center gap-2 text-sm font-semibold text-stone-800">
+        <input
+          type="checkbox"
+          checked={Boolean(rule)}
+          onChange={(e) => onChange({ flag_when: e.target.checked ? defaultFlagRule(field.field_type) : null })}
+          className="w-4 h-4 accent-forest-800"
+        />
+        Flag for review
+      </label>
+      {rule && (
+        <div className="space-y-3">
+          {choices ? (
+            field.options.length ? (
+              <div>
+                <p className={labelClass}>Flag when the answer is</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {field.options.map((o) => (
+                    <label key={optionValue(o)} className="flex items-center gap-1.5 text-sm text-stone-800">
+                      <input
+                        type="checkbox"
+                        checked={chosen.includes(optionValue(o))}
+                        onChange={(e) => toggle(optionValue(o), e.target.checked)}
+                        className="w-4 h-4 accent-forest-800"
+                      />
+                      {optionLabel(o)}
+                    </label>
+                  ))}
+                </div>
+                {chosen.length === 0 && <p className="mt-1 text-xs text-alert-red">Pick at least one answer, or nothing will flag.</p>}
+              </div>
+            ) : (
+              <p className="text-xs text-stone-500">Add the options first, then pick which answers flag.</p>
+            )
+          ) : (
+            <p className="text-xs text-stone-500">
+              {field.field_type === "checkbox"
+                ? "Flags when the box is checked."
+                : "Flags any answer. \"None\" or \"N/A\" does not count."}
+            </p>
+          )}
+          <div>
+            <label className={labelClass}>Reason staff see</label>
+            <input
+              value={field.flag_label ?? ""}
+              onChange={(e) => onChange({ flag_label: e.target.value || null })}
+              placeholder="e.g. Prescription medication"
+              maxLength={80}
+              className={inputClass}
+            />
+          </div>
         </div>
       )}
     </div>

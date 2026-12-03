@@ -200,6 +200,10 @@ export type FormField = {
    * Each copy stores its answer under `${field_key}__${n}`, n counting from 1.
    */
   repeat_count_field?: string | null;
+  /** When an answer needs leadership review; see form-flags.ts. Absent before the column exists. */
+  flag_when?: unknown;
+  /** Short reason staff see when the flag is raised. */
+  flag_label?: string | null;
 };
 
 export type FormSubmission = {
