@@ -22,6 +22,8 @@ import { placeNewRegistrations } from "@/lib/intake-placement";
 import { createUploadLinks, uploadLinkPath, uploadLinkUrl } from "@/lib/upload-links";
 import { siteOrigin } from "@/lib/staff-invitations";
 import { attachRegistrations, evaluateFlags, type RaisedFlag } from "@/lib/form-flags";
+import { readCampFeatures } from "@/lib/camp-features";
+import { heldRegistrationIds, registrationsToPlace } from "@/lib/camper-review";
 
 /**
  * Public intake for admin-built forms. There is no session here by definition,
@@ -197,6 +199,48 @@ async function storeFlags(supabase: Db, campId: string, submissionId: string | n
   }
 }
 
+/**
+ * Marks the campers whose answers raised a flag as waiting for leadership
+ * review, unless the camp switched that off. Returns the registrations to
+ * leave out of cabin placement (held now, or already decided by leadership on
+ * an earlier copy of this submission) and whether any is waiting for review,
+ * which changes the family's receipt. Before the review column
+ * is migrated (or on any error) nothing is held and every camper is placed as
+ * before, so no one is left unplaced with no sign of why.
+ */
+async function holdFlaggedCampers(
+  supabase: Db,
+  campId: string,
+  flags: RaisedFlag[],
+): Promise<{ skipPlacement: string[]; underReview: boolean }> {
+  const none = { skipPlacement: [] as string[], underReview: false };
+  if (heldRegistrationIds(flags, true).length === 0) return none;
+  try {
+    // Read on its own so a database without the features column still holds.
+    const { data: camp, error: featureError } = await supabase.from("camps").select("features").eq("id", campId).maybeSingle();
+    const features = readCampFeatures(featureError ? null : (camp as { features?: unknown } | null)?.features);
+    const held = heldRegistrationIds(flags, features.hold_flagged_campers);
+    if (held.length === 0) return none;
+
+    // A replayed submission keeps a decision already made.
+    const { data, error } = await supabase
+      .from("registrations")
+      .update({ review_status: "needs_review" })
+      .eq("camp_id", campId)
+      .in("id", held)
+      .or("review_status.is.null,review_status.eq.needs_review")
+      .select("id");
+    if (error) {
+      console.error("Flagged campers could not be held for review; placing them as usual:", error.message);
+      return none;
+    }
+    return { skipPlacement: held, underReview: (data ?? []).length > 0 };
+  } catch (holdError) {
+    console.error("Flagged campers could not be held for review; placing them as usual:", holdError);
+    return none;
+  }
+}
+
 /** Counts a submission against the invite that admitted it. Never fails the submission. */
 async function noteInviteUse(supabase: Db, inviteId: string | null) {
   if (!inviteId) return;
@@ -251,11 +295,20 @@ async function createHousehold(
     submission_id: string;
   };
 
+  const flags = attachRegistrations(evaluateFlags(fields, answers), created.registration_ids ?? []);
+  const held = await holdFlaggedCampers(supabase, definition.camp_id, flags);
+
   // New campers go straight into a matching cabin, or onto its waitlist, so
-  // the cabin board is right without anyone pressing a button. A placement
-  // failure must not undo a saved registration; the board can place them.
+  // the cabin board is right without anyone pressing a button. A camper held
+  // for review is placed when leadership accepts them. A placement failure
+  // must not undo a saved registration; the board can place them.
   try {
-    await placeNewRegistrations(supabase, definition.camp_id, created.season_id ?? null, created.registration_ids);
+    await placeNewRegistrations(
+      supabase,
+      definition.camp_id,
+      created.season_id ?? null,
+      registrationsToPlace(created.registration_ids ?? [], held.skipPlacement),
+    );
   } catch (placementError) {
     console.error("Family form intake saved but campers could not be placed:", placementError);
   }
@@ -318,13 +371,17 @@ async function createHousehold(
     console.error("Family form intake saved but upload links could not be created:", linkError);
   }
 
-  await storeFlags(
+  await storeFlags(supabase, definition.camp_id, created.submission_id, flags);
+  await queueConfirmationMessages(
     supabase,
     definition.camp_id,
-    created.submission_id,
-    attachRegistrations(evaluateFlags(fields, answers), created.registration_ids ?? []),
+    definition.id,
+    fields,
+    answers,
+    uploadLinks,
+    payment,
+    held.underReview,
   );
-  await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers, uploadLinks, payment);
   await noteInviteUse(supabase, inviteId);
 
   return NextResponse.json({

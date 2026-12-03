@@ -3,6 +3,7 @@ import type { FormAnswers, FormField } from "./forms.ts";
 import { renderTemplate, STANDARD_TEMPLATES, type EmailTemplate, type Recipient } from "./email.ts";
 import { formatCents } from "./pricing.ts";
 import { isAutomaticMessageOn, loadAutomaticMessageSettings } from "./automatic-messages.ts";
+import { UNDER_REVIEW_RECEIPT_LINE } from "./camper-review.ts";
 
 /**
  * What goes out after a public form is submitted: a receipt to the person who
@@ -39,6 +40,8 @@ export type ConfirmationInput = {
   /** False when switched off in Camp settings > Automatic messages. */
   sendReceipt?: boolean;
   sendDirectorAlert?: boolean;
+  /** A camper was held for leadership review: the receipt says so. */
+  underReview?: boolean;
 };
 
 export const FORM_RECEIVED_TEMPLATE_CODE = "form_received";
@@ -125,7 +128,11 @@ export function buildConfirmationMessages(input: ConfirmationInput): QueuedMessa
     const receipt = composeFormReceived(input.receiptTemplate, {
       campName: input.campName,
       formTitle: input.formTitle,
-      detailLines: [...paymentLines(input.payment), ...documentUploadLinkLines(input.uploadLinks)],
+      detailLines: [
+        ...(input.underReview ? ["", UNDER_REVIEW_RECEIPT_LINE] : []),
+        ...paymentLines(input.payment),
+        ...documentUploadLinkLines(input.uploadLinks),
+      ],
     });
     messages.push({
       subject: receipt.subject,
@@ -141,6 +148,7 @@ export function buildConfirmationMessages(input: ConfirmationInput): QueuedMessa
       subject: `New submission: ${input.formTitle}`,
       body: [
         `A new "${input.formTitle}" form was submitted${email ? ` by ${email}` : ""}.`,
+        ...(input.underReview ? ["", "It has flagged answers, so the camper is waiting for Accept in Current Intake."] : []),
         "",
         "Open the director portal to review it.",
       ].join("\n"),
@@ -191,7 +199,8 @@ export async function queueConfirmationMessages(
   fields: ConfirmationInput["fields"],
   answers: FormAnswers,
   uploadLinks?: DocumentUploadLink[],
-  payment: ConfirmationPayment | null = null
+  payment: ConfirmationPayment | null = null,
+  underReview = false
 ): Promise<void> {
   try {
     const [{ data: camp }, { data: form }, { data: cc }, { data: template }, switches] = await Promise.all([
@@ -222,6 +231,7 @@ export async function queueConfirmationMessages(
       receiptTemplate: template?.subject && template?.body ? template : null,
       sendReceipt: isAutomaticMessageOn(switches, "form_confirmation"),
       sendDirectorAlert: isAutomaticMessageOn(switches, "form_director_alert"),
+      underReview,
     });
     if (messages.length === 0) return;
 

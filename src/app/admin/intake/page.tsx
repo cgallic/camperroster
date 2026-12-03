@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import RegistrationStatusPanel from "@/components/RegistrationStatusPanel";
 import { loadFormStatus, type FormStatus } from "../home-status";
 import { readStoredFlags } from "@/lib/form-flags";
-import IntakeClient, { type Flagged, type IntakeFlags } from "./IntakeClient";
+import { readReviewStatus, type ReviewStatus } from "@/lib/camper-review";
+import IntakeClient, { type Flagged, type HeldCamper, type IntakeFlags } from "./IntakeClient";
 
 export const dynamic = "force-dynamic";
 
@@ -75,12 +76,32 @@ async function loadUnreviewedFlags(supabase: Awaited<ReturnType<typeof createCli
   return { byRegistration, byVolunteer, bySubmission };
 }
 
+/**
+ * Campers held for leadership review, and the decision on each. Read on its
+ * own so the page still loads before the review column is migrated.
+ */
+async function loadReviewStatuses(supabase: Awaited<ReturnType<typeof createClient>>, campId: string) {
+  const byRegistration = new Map<string, ReviewStatus>();
+  const { data, error } = await supabase
+    .from("registrations")
+    .select("id, review_status")
+    .eq("camp_id", campId)
+    .not("review_status", "is", null)
+    .limit(1000);
+  if (error) return byRegistration;
+  for (const row of (data ?? []) as DbRow[]) {
+    const status = readReviewStatus(row.review_status);
+    if (status) byRegistration.set(String(row.id), status);
+  }
+  return byRegistration;
+}
+
 export default async function AdminIntakePage({ searchParams }: { searchParams: Promise<{ flagged?: string }> }) {
   const membership = await requireArea("admin", "/admin/intake");
   const supabase = await createClient();
   const { flagged } = await searchParams;
 
-  const [forms, registrationResult, volunteerResult, customResult, reviewFlags] = await Promise.all([
+  const [forms, registrationResult, volunteerResult, customResult, reviewFlags, reviewStatuses] = await Promise.all([
     loadFormStatus(supabase, membership.campId),
     supabase
       .from("registrations")
@@ -104,6 +125,7 @@ export default async function AdminIntakePage({ searchParams }: { searchParams: 
       .order("submitted_at", { ascending: false, nullsFirst: false })
       .limit(500),
     loadUnreviewedFlags(supabase, membership.campId),
+    loadReviewStatuses(supabase, membership.campId),
   ]);
 
   for (const result of [registrationResult, volunteerResult, customResult]) {
@@ -145,7 +167,7 @@ export default async function AdminIntakePage({ searchParams }: { searchParams: 
   const definitionMap = byId(definitions);
   const periodMap = byId(periods);
 
-  const registrationRows: Flagged<RegistrationIntakeRow>[] = registrations.map((row) => {
+  const registrationRows: HeldCamper[] = registrations.map((row) => {
     const camper = camperMap.get(String(row.camper_id));
     const guardian = guardianMap.get(String(row.guardian_id));
     const session = sessionMap.get(String(row.session_id));
@@ -162,6 +184,7 @@ export default async function AdminIntakePage({ searchParams }: { searchParams: 
       paymentPlan: String(row.payment_plan ?? ""),
       submittedAt: String(row.created_at ?? ""),
       flags: reviewFlags.byRegistration.get(String(row.id)),
+      review: reviewStatuses.get(String(row.id)) ?? null,
     };
   });
 

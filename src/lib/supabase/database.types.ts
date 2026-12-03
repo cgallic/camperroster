@@ -2303,6 +2303,9 @@ export type Database = {
           payment_plan: string | null
           photo_release_tier: string | null
           progress_percentage: number | null
+          review_decided_at: string | null
+          review_decided_by: string | null
+          review_status: string | null
           session_id: string | null
           signed_at: string | null
           signed_by: string | null
@@ -2331,6 +2334,9 @@ export type Database = {
           payment_plan?: string | null
           photo_release_tier?: string | null
           progress_percentage?: number | null
+          review_decided_at?: string | null
+          review_decided_by?: string | null
+          review_status?: string | null
           session_id?: string | null
           signed_at?: string | null
           signed_by?: string | null
@@ -2359,6 +2365,9 @@ export type Database = {
           payment_plan?: string | null
           photo_release_tier?: string | null
           progress_percentage?: number | null
+          review_decided_at?: string | null
+          review_decided_by?: string | null
+          review_status?: string | null
           session_id?: string | null
           signed_at?: string | null
           signed_by?: string | null

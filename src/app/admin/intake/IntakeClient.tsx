@@ -22,11 +22,14 @@ import {
   type VolunteerIntakeRow,
 } from "@/lib/intake";
 import { describeFlag, type RaisedFlag } from "@/lib/form-flags";
-import { markFlagsReviewed } from "./actions";
+import { familyEmailDraftHref, type ReviewDecision, type ReviewStatus } from "@/lib/camper-review";
+import { decideHeldCamper, markFlagsReviewed } from "./actions";
 
 /** Flagged answers on a row, waiting for someone to review them. */
 export type IntakeFlags = { submissionId: string; flags: RaisedFlag[] };
 export type Flagged<T> = T & { flags?: IntakeFlags };
+/** A camper row, with leadership's review when the camper was held for flagged answers. */
+export type HeldCamper = Flagged<RegistrationIntakeRow> & { review?: ReviewStatus | null };
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -89,25 +92,110 @@ function FlagNote({ flags }: { flags?: IntakeFlags }) {
   );
 }
 
-const registrationColumns: Column<Flagged<RegistrationIntakeRow>>[] = [
-  {
-    key: "camper",
-    header: "Camper",
-    primary: true,
-    cell: (row) => (
-      <span>
-        <b className="block text-stone-900">{row.camperName}</b>
-        <span className="text-xs text-stone-500">Guardian: {row.guardianName}</span>
-        <FlagNote flags={row.flags} />
-      </span>
-    ),
-  },
-  { key: "contact", header: "Guardian contact", cell: (row) => contact(row.guardianEmail, row.guardianPhone) },
-  { key: "session", header: "Session", cell: (row) => row.sessionName || "No session" },
-  { key: "status", header: "Status", cell: (row) => <Badge tone={toneFor(row.status)}>{humanizeStatus(row.status || "unknown")}</Badge> },
-  { key: "plan", header: "Payment plan", cell: (row) => humanizeStatus(row.paymentPlan || "not selected") },
-  { key: "date", header: "Submitted", cell: (row) => submittedDate(row.submittedAt) },
-];
+function registrationColumns(onDecide: (row: HeldCamper, decision: ReviewDecision) => void): Column<HeldCamper>[] {
+  return [
+    {
+      key: "camper",
+      header: "Camper",
+      primary: true,
+      cell: (row) => (
+        <span>
+          <b className="block text-stone-900">{row.camperName}</b>
+          <span className="text-xs text-stone-500">Guardian: {row.guardianName}</span>
+          {row.review === "needs_review" && (
+            <span className="mt-1 block"><Badge tone="pending">Needs review</Badge></span>
+          )}
+          <FlagNote flags={row.flags} />
+        </span>
+      ),
+    },
+    { key: "contact", header: "Guardian contact", cell: (row) => contact(row.guardianEmail, row.guardianPhone) },
+    { key: "session", header: "Session", cell: (row) => row.sessionName || "No session" },
+    { key: "status", header: "Status", cell: (row) => <Badge tone={toneFor(row.status)}>{humanizeStatus(row.status || "unknown")}</Badge> },
+    { key: "plan", header: "Payment plan", cell: (row) => humanizeStatus(row.paymentPlan || "not selected") },
+    { key: "date", header: "Submitted", cell: (row) => submittedDate(row.submittedAt) },
+    {
+      key: "decision",
+      header: "Decision",
+      cell: (row) => {
+        if (row.review === "needs_review") {
+          return (
+            <span className="flex flex-wrap gap-1.5">
+              <Button size="sm" variant="primary" onClick={() => onDecide(row, "accepted")}>Accept</Button>
+              <Button size="sm" variant="secondary" onClick={() => onDecide(row, "not_accepted")}>Not accepted</Button>
+            </span>
+          );
+        }
+        if (row.review === "accepted" || row.review === "not_accepted") {
+          const draft = familyEmailDraftHref(row.guardianEmail, row.camperName);
+          return (
+            <span className="space-y-1">
+              <Badge tone={toneFor(row.review)}>{humanizeStatus(row.review)}</Badge>
+              {draft && <a href={draft} className="block text-xs font-semibold text-forest-900 underline underline-offset-2">Draft email to family</a>}
+            </span>
+          );
+        }
+        return null;
+      },
+    },
+  ];
+}
+
+/** The confirm step for a held camper. Nothing is emailed either way. */
+function CamperDecisionDrawer({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: { row: HeldCamper; decision: ReviewDecision } | null;
+  onClose: () => void;
+  onDone: (row: HeldCamper, decision: ReviewDecision, notice: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setError(null), [target]);
+  if (!target) return null;
+  const { row, decision } = target;
+  const accepting = decision === "accepted";
+
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await decideHeldCamper(row.id, decision);
+      if (!result.ok) throw new Error(result.message);
+      onDone(row, decision, `${row.camperName}: ${result.message}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't save. Reload the page and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={accepting ? `Accept ${row.camperName}?` : `Mark ${row.camperName} not accepted?`}
+      subtitle={`Guardian: ${row.guardianName}`}
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="quiet" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="primary" onClick={confirm} disabled={busy}>
+            {busy ? "Saving..." : accepting ? "Accept" : "Mark not accepted"}
+          </Button>
+        </div>
+      }
+    >
+      <p className="text-sm text-stone-700">
+        {accepting
+          ? "This places the camper in a matching cabin, or on the waitlist if no cabin has a bed. No email is sent."
+          : "This marks the registration not accepted. No email is sent and the invoice is not changed."}
+      </p>
+      {error && <p className="mt-3 text-sm font-semibold text-alert-red">{error}</p>}
+    </Drawer>
+  );
+}
 
 type Decision = "accepted" | "not_accepted";
 
@@ -311,7 +399,7 @@ export default function IntakeClient({
   totals,
   initialFlaggedOnly = false,
 }: {
-  registrations: Flagged<RegistrationIntakeRow>[];
+  registrations: HeldCamper[];
   volunteers: Flagged<VolunteerIntakeRow>[];
   custom: Flagged<CustomIntakeRow>[];
   totals: Record<IntakeKind, number>;
@@ -321,10 +409,21 @@ export default function IntakeClient({
   const [kind, setKind] = useState<IntakeKind>("registrations");
   const [query, setQuery] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(initialFlaggedOnly);
-  const flaggedCount = registrations.filter((r) => r.flags).length + volunteers.filter((r) => r.flags).length + custom.filter((r) => r.flags).length;
+  const needsLook = (row: HeldCamper) => Boolean(row.flags) || row.review === "needs_review";
+  const flaggedCount = registrations.filter(needsLook).length + volunteers.filter((r) => r.flags).length + custom.filter((r) => r.flags).length;
   const [deciding, setDeciding] = useState<{ row: VolunteerIntakeRow; decision: Decision } | null>(null);
   const [decided, setDecided] = useState<Record<string, Decision>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [decidingCamper, setDecidingCamper] = useState<{ row: HeldCamper; decision: ReviewDecision } | null>(null);
+  const [decidedCampers, setDecidedCampers] = useState<Record<string, ReviewDecision>>({});
+  const [camperNotice, setCamperNotice] = useState<{ text: string; draft: string | null } | null>(null);
+  const columnsForRegistrations = useMemo(
+    () => registrationColumns((row, decision) => {
+      setCamperNotice(null);
+      setDecidingCamper({ row, decision });
+    }),
+    [],
+  );
   const columnsForVolunteers = useMemo(
     () => volunteerColumns((row, decision) => {
       setNotice(null);
@@ -334,11 +433,13 @@ export default function IntakeClient({
   );
 
   const filteredRegistrations = useMemo(
-    () => registrations.filter((row) => (!flaggedOnly || row.flags) && matchesIntakeSearch([
-      row.camperName, row.guardianName, row.guardianEmail, row.guardianPhone,
-      row.sessionName, row.status, row.paymentPlan,
-    ], query)),
-    [registrations, query, flaggedOnly],
+    () => registrations
+      .map((row) => (decidedCampers[row.id] ? { ...row, review: decidedCampers[row.id] } : row))
+      .filter((row) => (!flaggedOnly || needsLook(row)) && matchesIntakeSearch([
+        row.camperName, row.guardianName, row.guardianEmail, row.guardianPhone,
+        row.sessionName, row.status, row.paymentPlan, row.review === "needs_review" ? "needs review" : "",
+      ], query)),
+    [registrations, decidedCampers, query, flaggedOnly],
   );
   const filteredVolunteers = useMemo(
     () => volunteers.map((row) => (decided[row.id] ? { ...row, status: decided[row.id] } : row)).filter((row) => (!flaggedOnly || row.flags) && matchesIntakeSearch([
@@ -417,9 +518,17 @@ export default function IntakeClient({
       </div>
       {(query || flaggedOnly) && <p className="text-xs text-stone-500">Showing {shown} matching record{shown === 1 ? "" : "s"}.</p>}
 
+      {kind === "registrations" && camperNotice && (
+        <p role="status" className="rounded-xl border border-forest-100 bg-forest-50 px-3 py-2 text-xs font-semibold text-forest-800">
+          {camperNotice.text}
+          {camperNotice.draft && (
+            <> <a href={camperNotice.draft} className="underline underline-offset-2">Draft email to family</a></>
+          )}
+        </p>
+      )}
       {kind === "registrations" && (
         <DataTable
-          columns={registrationColumns}
+          columns={columnsForRegistrations}
           rows={filteredRegistrations}
           rowKey={(row) => row.id}
           empty={query ? "No camper registrations match that search." : "No current camper registrations have been submitted."}
@@ -444,6 +553,17 @@ export default function IntakeClient({
           empty={query ? "No custom form responses match that search." : "No unlinked custom form responses are waiting."}
         />
       )}
+
+      <CamperDecisionDrawer
+        target={decidingCamper}
+        onClose={() => setDecidingCamper(null)}
+        onDone={(row, decision, message) => {
+          setDecidedCampers((current) => ({ ...current, [row.id]: decision }));
+          setDecidingCamper(null);
+          setCamperNotice({ text: message, draft: familyEmailDraftHref(row.guardianEmail, row.camperName) });
+          router.refresh();
+        }}
+      />
 
       <DecisionDrawer
         target={deciding}

@@ -154,7 +154,7 @@ export async function loadFormStatus(db: Db, campId: string, now: Date = new Dat
 /** Counts behind "Needs your action". Directors also see staff invites. */
 export async function loadActionItems(db: Db, campId: string, forms: FormStatus, isDirector: boolean): Promise<ActionItem[]> {
   const nowIso = new Date().toISOString();
-  const [registrations, volunteers, documents, mail, invitations, waitlist, flagged] = await Promise.all([
+  const [registrations, volunteers, documents, mail, invitations, waitlist, flagged, held] = await Promise.all([
     safeCount(
       db
         .from("registrations")
@@ -199,11 +199,19 @@ export async function loadActionItems(db: Db, campId: string, forms: FormStatus,
         .is("flags_reviewed_at", null)
         .neq("flags", "[]"),
     ),
+    // Campers held for flagged answers, until someone accepts them or not.
+    safeCount(
+      db
+        .from("registrations")
+        .select("id", { count: "exact", head: true })
+        .eq("camp_id", campId)
+        .eq("review_status", "needs_review"),
+    ),
   ]);
 
   const drafts = forms.rows.filter((r) => r.draftVersion !== null);
   return buildActionItems(
-    { flagged, registrations, volunteers, documents, mail, drafts: drafts.length, invitations, waitlist },
+    { held, flagged, registrations, volunteers, documents, mail, drafts: drafts.length, invitations, waitlist },
     { drafts: drafts.length === 1 ? drafts[0].builderPath : "/admin/forms" },
   );
 }

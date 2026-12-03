@@ -4,7 +4,7 @@
  * keep everything they have today.
  */
 
-export const CAMP_FEATURES = ["bunk_notes", "canteen", "camper_photos"] as const;
+export const CAMP_FEATURES = ["bunk_notes", "canteen", "camper_photos", "hold_flagged_campers"] as const;
 export type CampFeature = (typeof CAMP_FEATURES)[number];
 export type CampFeatures = Record<CampFeature, boolean>;
 
@@ -12,9 +12,13 @@ export const CAMP_FEATURE_LABELS: Record<CampFeature, { label: string; descripti
   bunk_notes: { label: "Bunk notes", description: "Parents write notes to their camper during the week." },
   canteen: { label: "Canteen", description: "The camp store register and camper spending accounts." },
   camper_photos: { label: "Camper photos", description: "Families upload a photo of their camper." },
+  hold_flagged_campers: {
+    label: "Review flagged campers",
+    description: "A camper with a flagged answer waits in Current Intake for Accept before getting a cabin.",
+  },
 };
 
-export const ALL_FEATURES_ON: CampFeatures = { bunk_notes: true, canteen: true, camper_photos: true };
+export const ALL_FEATURES_ON: CampFeatures = { bunk_notes: true, canteen: true, camper_photos: true, hold_flagged_campers: true };
 
 /** Reads the stored jsonb. Anything that is not an explicit `false` is on. */
 export function readCampFeatures(raw: unknown): CampFeatures {

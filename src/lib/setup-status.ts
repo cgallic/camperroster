@@ -114,6 +114,7 @@ export function formatDateTime(iso: string): string {
 // Needs your action -----------------------------------------------------------------
 
 export const ACTION_KEYS = [
+  "held",
   "flagged",
   "registrations",
   "volunteers",
@@ -138,6 +139,7 @@ export const UNREVIEWED_REGISTRATION_STATUSES = ["submitted"] as const;
 export const PENDING_VOLUNTEER_FILTER = "status.is.null,status.in.(submitted,application_submitted,pending)";
 
 const ACTION_COPY: Record<ActionKey, { one: string; many: string; href: string }> = {
+  held: { one: "camper held for review", many: "campers held for review", href: "/admin/intake?flagged=1" },
   flagged: { one: "flagged answer to review", many: "flagged answers to review", href: "/admin/intake?flagged=1" },
   registrations: { one: "new camper registration to review", many: "new camper registrations to review", href: "/admin/intake" },
   volunteers: { one: "volunteer application waiting", many: "volunteer applications waiting", href: "/admin/intake" },
