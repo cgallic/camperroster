@@ -95,14 +95,19 @@ function DocumentRow({ token, item, onSaved }: { token: string; item: FamilyChec
     }
   }
 
+  // Nothing on file and nothing for the family to do: say so instead of "Missing".
+  const waived = item.waived && item.status === "missing";
+  const officeHandled = !waived && !item.canUpload && item.status === "missing";
+  const badge = waived ? "Not needed" : officeHandled ? "Camp office" : item.statusLabel;
+
   return (
     <li className="bg-white rounded-3xl border-2 border-stone-200 p-5 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-bold text-stone-900">{item.name}{item.required ? "" : <span className="text-xs font-semibold text-stone-500"> (optional)</span>}</h2>
+          <h2 className="font-bold text-stone-900">{item.name}{item.required || waived ? "" : <span className="text-xs font-semibold text-stone-500"> (optional)</span>}</h2>
           {item.description && <p className="text-xs text-stone-600 mt-1 whitespace-pre-line">{item.description}</p>}
         </div>
-        <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${BADGE[item.status] ?? BADGE.missing}`}>{item.statusLabel}</span>
+        <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${BADGE[item.status] ?? BADGE.missing}`}>{badge}</span>
       </div>
 
       {item.status === "rejected" && (
@@ -111,7 +116,9 @@ function DocumentRow({ token, item, onSaved }: { token: string; item: FamilyChec
       {item.status === "approved" && <p className="text-xs text-emerald-900 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" />Approved by the camp office. Nothing more is needed.</p>}
       {item.status === "submitted" && <p className="text-xs text-sky-900 flex items-center gap-1.5"><Clock className="w-4 h-4" />Received and waiting for the office to review. Upload again only to replace it.</p>}
 
-      {item.canUpload && item.onFile && !replacing ? (
+      {waived ? (
+        <p className="text-xs text-stone-600">Not needed for this camper, based on the answers on your form.</p>
+      ) : item.canUpload && item.onFile && !replacing ? (
         <div className="space-y-2 rounded-xl border border-forest-200 bg-forest-50 p-3">
           <p className="text-xs text-forest-900">
             We have the one you sent {item.onFile.year ? `in ${item.onFile.year}` : "last year"}. Is it still valid?
@@ -144,7 +151,7 @@ function DocumentRow({ token, item, onSaved }: { token: string; item: FamilyChec
           {error && <p role="alert" className="text-xs font-semibold text-rose-800">{error}</p>}
         </div>
       ) : item.status !== "approved" ? (
-        <p className="text-xs text-stone-500">This one is signed or handled by the camp office, not uploaded here.</p>
+        <p className="text-xs text-stone-500">The camp office handles this. Nothing to upload here.</p>
       ) : null}
     </li>
   );

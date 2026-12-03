@@ -9,7 +9,7 @@ type Registration = { id: string; camp_id: string | null; camper_id: string; ses
 type Invoice = { id: string; camp_id: string; family_id: string; total_due_cents: number; amount_paid_cents: number; amount_refunded_cents: number; payment_plan: string };
 type Schedule = { id: string; invoice_id: string; due_on: string; amount_cents: number; status: string };
 
-export default function ParentPortalClient({ email, campers, registrations, camps, sessions, invoices, schedules, documents }: {
+export default function ParentPortalClient({ email, campers, registrations, camps, sessions, invoices, schedules, documents, onlinePayment = true }: {
   email: string;
   campers: Camper[];
   registrations: Registration[];
@@ -18,6 +18,8 @@ export default function ParentPortalClient({ email, campers, registrations, camp
   invoices: Invoice[];
   schedules: Schedule[];
   documents: { id: string; camper_id: string | null; status: string; name: string }[];
+  /** False when the site takes no card payments: the family pays by check. */
+  onlinePayment?: boolean;
 }) {
   const campById = new Map(camps.map((camp) => [camp.id, camp]));
   const sessionById = new Map(sessions.map((session) => [session.id, session]));
@@ -89,7 +91,7 @@ export default function ParentPortalClient({ email, campers, registrations, camp
               </div>
               <div className="rounded-2xl border border-stone-200 p-5 space-y-3">
                 <div className="flex items-center gap-2"><CreditCard className="w-5 h-5 text-forest-800" /><h3 className="font-black text-stone-900">Tuition</h3></div>
-                {invoice ? <><div className="grid grid-cols-2 gap-3 text-sm"><div><span className="text-stone-500 block">Total</span><b>{money(invoice.total_due_cents)}</b></div><div><span className="text-stone-500 block">Remaining</span><b>{money(due)}</b></div></div>{nextPayment && <p className="text-xs text-stone-600">Next payment: {money(nextPayment.amount_cents)} due {formatDate(nextPayment.due_on)}</p>}{due > 0 ? <button type="button" disabled={checkoutId === invoice.id} onClick={() => pay(invoice.id, nextPayment?.id)} className="w-full rounded-xl bg-forest-900 text-white px-4 py-3 text-sm font-black disabled:opacity-50">{checkoutId === invoice.id ? <><Loader2 className="w-4 h-4 inline animate-spin mr-2" />Opening checkout…</> : "Pay securely"}</button> : <p className="text-sm font-bold text-emerald-800 flex gap-2"><CheckCircle2 className="w-5 h-5" />Paid in full</p>}</> : <p className="text-sm text-stone-500">The camp has not issued an invoice for this registration.</p>}
+                {invoice ? <><div className="grid grid-cols-2 gap-3 text-sm"><div><span className="text-stone-500 block">Total</span><b>{money(invoice.total_due_cents)}</b></div><div><span className="text-stone-500 block">Remaining</span><b>{money(due)}</b></div></div>{nextPayment && <p className="text-xs text-stone-600">Next payment: {money(nextPayment.amount_cents)} due {formatDate(nextPayment.due_on)}</p>}{due > 0 && !onlinePayment ? <p className="text-xs text-stone-600">Pay by check. The camp office records it when it arrives.</p> : due > 0 ? <button type="button" disabled={checkoutId === invoice.id} onClick={() => pay(invoice.id, nextPayment?.id)} className="w-full rounded-xl bg-forest-900 text-white px-4 py-3 text-sm font-black disabled:opacity-50">{checkoutId === invoice.id ? <><Loader2 className="w-4 h-4 inline animate-spin mr-2" />Opening checkout…</> : "Pay securely"}</button> : <p className="text-sm font-bold text-emerald-800 flex gap-2"><CheckCircle2 className="w-5 h-5" />Paid in full</p>}</> : <p className="text-sm text-stone-500">The camp has not issued an invoice for this registration.</p>}
               </div>
             </div>
           </section>

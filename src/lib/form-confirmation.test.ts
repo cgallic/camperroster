@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildConfirmationMessages, composeFormReceived, documentUploadLinkLines, submitterEmail } from "./form-confirmation.ts";
+import { buildConfirmationMessages, composeFormReceived, documentUploadLinkLines, greet, submitterEmail, waitlistLines } from "./form-confirmation.ts";
 
 const fields = [
   { field_key: "second_parent_guardian_email", field_type: "email" as const, display_order: 20 },
@@ -202,4 +202,36 @@ test("switched-off messages are not queued", () => {
   const base = { campName: "Camp Hope", directorEmail: "director@example.com", formTitle: "New Families", fields, answers: { guardian_email: "parent@example.com" } };
   assert.deepEqual(buildConfirmationMessages({ ...base, sendReceipt: false }).map((m) => m.audience_label), ["New form submission"]);
   assert.deepEqual(buildConfirmationMessages({ ...base, sendDirectorAlert: false }).map((m) => m.audience_label), ["Form confirmation"]);
+});
+
+test("the greeting uses the guardian's first name when known", () => {
+  assert.equal(greet("Hello,\n\nThanks.", "Dana"), "Hello Dana,\n\nThanks.");
+  assert.equal(greet("Hello,\n\nThanks.", null), "Hello,\n\nThanks.");
+  assert.equal(greet("Dear friends of camp,\n\nThanks.", "Dana"), "Dear friends of camp,\n\nThanks.");
+});
+
+test("a fully waitlisted family is told no tuition is due yet, and gets no pay lines", () => {
+  const [receipt] = buildConfirmationMessages({
+    campName: "Camp Hope",
+    directorEmail: null,
+    formTitle: "New Families",
+    fields,
+    answers: { guardian_email: "parent@example.com" },
+    payment: { balanceCents: 59500, onlinePayment: true, payUrl: "https://example.test/pay/x", checkInstructions: "Checks to Camp Hope." },
+    greetingName: "Dana",
+    waitlistedCampers: ["Ava"],
+    everyoneWaitlisted: true,
+  });
+  assert.match(receipt.body, /^Hello Dana,/);
+  assert.match(receipt.body, /Ava is on the waitlist\./);
+  assert.match(receipt.body, /You don't need to pay anything yet/);
+  assert.doesNotMatch(receipt.body, /Tuition due/);
+  assert.doesNotMatch(receipt.body, /example\.test\/pay/);
+});
+
+test("a family with one camper waitlisted still sees tuition, with a note", () => {
+  const lines = waitlistLines(["Ava", "Ben"], false);
+  assert.match(lines.join("\n"), /Ava and Ben are on the waitlist/);
+  assert.match(lines.join("\n"), /Contact the camp office/);
+  assert.deepEqual(waitlistLines([], false), []);
 });

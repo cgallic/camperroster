@@ -10,3 +10,6 @@ dist/
 tsconfig.tsbuildinfo
 __pycache__/
 supabase/.temp/
+
+# Playwright e2e output (screenshots, results)
+e2e/.artifacts*/

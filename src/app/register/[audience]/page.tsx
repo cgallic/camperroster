@@ -129,7 +129,7 @@ export default async function PublicRegistrationFormPage({
           {campLookup.camp.name} &bull; {label}
         </span>
         <h1 className="font-display font-black text-3xl sm:text-4xl text-stone-900 mt-3">{definition.title}</h1>
-        {definition.intro_text && <p className="text-stone-600 mt-2 whitespace-pre-line">{definition.intro_text}</p>}
+        {definition.intro_text && <p className="text-stone-600 mt-2 whitespace-pre-line [overflow-wrap:anywhere]">{definition.intro_text}</p>}
         {/* Intake matches a returning household by parent email (and each child
             by name and birth date). Nothing on file is shown to a visitor. */}
         {audience === "returning_family" && (
@@ -147,6 +147,7 @@ export default async function PublicRegistrationFormPage({
         successText={definition.success_text}
         campId={campLookup.camp.id}
         formVersion={definition.version}
+        campSlug={campLookup.camp.slug}
       />
     </main>
     </>

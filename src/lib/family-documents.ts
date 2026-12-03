@@ -23,6 +23,8 @@ export type FamilyChecklistItem = {
   name: string;
   description: string | null;
   required: boolean;
+  /** Required by the camp, but this camper's form answers mean it is not needed. */
+  waived: boolean;
   status: DocumentStatus;
   statusLabel: string;
   canUpload: boolean;
@@ -125,6 +127,7 @@ export async function loadFamilyChecklist(db: SupabaseClient<any>, claims: Uploa
         name: type.name,
         description: type.description,
         required: isRequiredFor(type, answers),
+        waived: type.is_required && !isRequiredFor(type, answers),
         status,
         statusLabel: statusLabel(status),
         canUpload: familyCanUpload(type, status),

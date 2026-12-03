@@ -4,6 +4,7 @@ import ParentPortalClient from "./ParentPortalClient";
 import { CABIN_PLACEMENT_SELECT, placementOf } from "@/lib/cabin-placement";
 import CampBrandHeader from "@/components/CampBrandHeader";
 import { campBrand } from "@/lib/camp-brand";
+import { tuitionPaymentsEnabled } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -86,5 +87,5 @@ export default async function ParentPortalRoute() {
     />
   );
 
-  return <>{header}<ParentPortalClient email={user.email} campers={campers} registrations={placedRegistrations} camps={campRows.map(({ id, name, slug }) => ({ id, name, slug }))} sessions={sessions ?? []} invoices={invoices.map((invoice) => ({ ...invoice, total_due_cents: invoice.total_due_cents ?? 0 }))} schedules={schedules ?? []} documents={(documents ?? []).map((row) => ({ id: row.id, camper_id: row.camper_id, status: row.status, name: Array.isArray(row.document_types) ? row.document_types[0]?.name ?? "Document" : row.document_types?.name ?? "Document" }))} /></>;
+  return <>{header}<ParentPortalClient onlinePayment={tuitionPaymentsEnabled()} email={user.email} campers={campers} registrations={placedRegistrations} camps={campRows.map(({ id, name, slug }) => ({ id, name, slug }))} sessions={sessions ?? []} invoices={invoices.map((invoice) => ({ ...invoice, total_due_cents: invoice.total_due_cents ?? 0 }))} schedules={schedules ?? []} documents={(documents ?? []).map((row) => ({ id: row.id, camper_id: row.camper_id, status: row.status, name: Array.isArray(row.document_types) ? row.document_types[0]?.name ?? "Document" : row.document_types?.name ?? "Document" }))} /></>;
 }

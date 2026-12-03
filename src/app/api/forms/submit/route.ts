@@ -222,14 +222,16 @@ async function holdFlaggedCampers(
     const held = heldRegistrationIds(flags, features.hold_flagged_campers);
     if (held.length === 0) return none;
 
-    // A replayed submission keeps a decision already made.
+    // A replayed submission keeps a decision already made. review_status is
+    // selected on purpose: some PostgREST versions apply the or() filter again
+    // to the returned rows, and fail when the filtered column is not in them.
     const { data, error } = await supabase
       .from("registrations")
       .update({ review_status: "needs_review" })
       .eq("camp_id", campId)
       .in("id", held)
       .or("review_status.is.null,review_status.eq.needs_review")
-      .select("id");
+      .select("id, review_status");
     if (error) {
       console.error("Flagged campers could not be held for review; placing them as usual:", error.message);
       return none;
@@ -239,6 +241,37 @@ async function holdFlaggedCampers(
     console.error("Flagged campers could not be held for review; placing them as usual:", holdError);
     return none;
   }
+}
+
+/**
+ * The guardian's first name for the receipt greeting, and the first names of
+ * campers who went on the waitlist. Never fails the submission: without them
+ * the receipt reads as before.
+ */
+async function receiptFamilyDetails(
+  supabase: Db,
+  campId: string,
+  familyId: string,
+  waitlistedIds: string[],
+  registrationIds: string[],
+): Promise<{ greetingName: string | null; waitlistedCampers: string[]; everyoneWaitlisted: boolean }> {
+  const out = { greetingName: null as string | null, waitlistedCampers: [] as string[], everyoneWaitlisted: false };
+  try {
+    const [{ data: guardian }, { data: regs }] = await Promise.all([
+      supabase.from("guardians").select("first_name").eq("camp_id", campId).eq("family_id", familyId).order("created_at").limit(1).maybeSingle(),
+      waitlistedIds.length
+        ? supabase.from("registrations").select("id, campers(legal_first_name)").eq("camp_id", campId).in("id", waitlistedIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+    out.greetingName = (guardian as { first_name?: string | null } | null)?.first_name?.trim() || null;
+    out.waitlistedCampers = ((regs ?? []) as any[])
+      .map((r) => (Array.isArray(r.campers) ? r.campers[0] : r.campers)?.legal_first_name ?? "")
+      .filter(Boolean);
+    out.everyoneWaitlisted = waitlistedIds.length > 0 && registrationIds.every((id) => waitlistedIds.includes(id));
+  } catch (detailError) {
+    console.error("Receipt details could not be read; sending the plain receipt:", detailError);
+  }
+  return out;
 }
 
 /** Counts a submission against the invite that admitted it. Never fails the submission. */
@@ -302,13 +335,15 @@ async function createHousehold(
   // the cabin board is right without anyone pressing a button. A camper held
   // for review is placed when leadership accepts them. A placement failure
   // must not undo a saved registration; the board can place them.
+  let waitlistedIds: string[] = [];
   try {
-    await placeNewRegistrations(
+    const outcomes = await placeNewRegistrations(
       supabase,
       definition.camp_id,
       created.season_id ?? null,
       registrationsToPlace(created.registration_ids ?? [], held.skipPlacement),
     );
+    waitlistedIds = outcomes.filter((o) => o.waitlisted).map((o) => o.registrationId);
   } catch (placementError) {
     console.error("Family form intake saved but campers could not be placed:", placementError);
   }
@@ -371,6 +406,8 @@ async function createHousehold(
     console.error("Family form intake saved but upload links could not be created:", linkError);
   }
 
+  const family = await receiptFamilyDetails(supabase, definition.camp_id, created.family_id, waitlistedIds, created.registration_ids ?? []);
+
   await storeFlags(supabase, definition.camp_id, created.submission_id, flags);
   await queueConfirmationMessages(
     supabase,
@@ -381,6 +418,7 @@ async function createHousehold(
     uploadLinks,
     payment,
     held.underReview,
+    family,
   );
   await noteInviteUse(supabase, inviteId);
 
@@ -390,5 +428,7 @@ async function createHousehold(
     registration_ids: created.registration_ids,
     billing,
     upload_links: uploadLinks.map((l) => ({ camper_name: l.camperName, path: l.path })),
+    waitlisted_campers: family.waitlistedCampers,
+    everyone_waitlisted: family.everyoneWaitlisted,
   });
 }

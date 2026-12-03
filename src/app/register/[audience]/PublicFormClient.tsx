@@ -55,6 +55,7 @@ export default function PublicFormClient({
   successText,
   campId,
   formVersion,
+  campSlug,
   preview = false,
 }: {
   formId: string;
@@ -65,6 +66,8 @@ export default function PublicFormClient({
   /** With formVersion, keys the progress saved in this browser. Without them nothing is saved. */
   campId?: string;
   formVersion?: number;
+  /** "Back to camp home" goes to the camp's own page, /c/<slug>. */
+  campSlug?: string | null;
   /** Staff preview: fill it in to try it, but nothing is ever sent. */
   preview?: boolean;
 }) {
@@ -75,6 +78,8 @@ export default function PublicFormClient({
   const [submitted, setSubmitted] = useState(false);
   const [billing, setBilling] = useState<Billing | null>(null);
   const [uploadLinks, setUploadLinks] = useState<UploadLink[]>([]);
+  const [waitlist, setWaitlist] = useState<string[]>([]);
+  const [everyoneWaitlisted, setEveryoneWaitlisted] = useState(false);
   // One key per filled-in form: a double-click or a retry after a dropped
   // connection returns the household already created instead of a second one.
   const markStarted = useFormStarted(audience);
@@ -228,6 +233,8 @@ export default function PublicFormClient({
       if (res.ok) {
         if (body?.billing) setBilling(body.billing as Billing);
         if (Array.isArray(body?.upload_links)) setUploadLinks(body.upload_links as UploadLink[]);
+        if (Array.isArray(body?.waitlisted_campers)) setWaitlist(body.waitlisted_campers.map(String));
+        setEveryoneWaitlisted(body?.everyone_waitlisted === true);
         clearSaved();
         setSubmitted(true);
         track("registration_form_submitted", {
@@ -259,7 +266,7 @@ export default function PublicFormClient({
           <CheckCircle2 className="w-8 h-8" />
         </div>
         <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-900">Thank you — we got it!</h2>
-        <p className="text-stone-600 whitespace-pre-line text-left sm:text-center">
+        <p className="text-stone-600 whitespace-pre-line text-left sm:text-center [overflow-wrap:anywhere]">
           {successText || "The camp office has your answers. Watch your email for the next step."}
         </p>
         {uploadLinks.length > 0 && (
@@ -280,8 +287,17 @@ export default function PublicFormClient({
             </ul>
           </div>
         )}
-        {billing && <PaymentChoice billing={billing} />}
-        <Link href="/" className="inline-block px-5 py-2.5 rounded-full bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
+        {waitlist.length > 0 && (
+          <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 p-5 text-left space-y-1 text-sm text-stone-800">
+            <p className="font-bold text-stone-900">
+              {waitlist.length === 1 ? `${waitlist[0]} is on the waitlist.` : `${waitlist.join(", ")} are on the waitlist.`}
+            </p>
+            <p>The cabin is full right now. We will email you if a spot opens.</p>
+            {everyoneWaitlisted && <p>You don&apos;t need to pay anything yet. Tuition is due only once a spot opens.</p>}
+          </div>
+        )}
+        {billing && !everyoneWaitlisted && <PaymentChoice billing={billing} />}
+        <Link href={campSlug ? `/c/${encodeURIComponent(campSlug)}` : "/"} className="inline-block px-5 py-2.5 rounded-full bg-forest-800 text-white font-bold text-sm hover:bg-forest-900">
           Back to camp home
         </Link>
       </div>

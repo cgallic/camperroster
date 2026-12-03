@@ -14,7 +14,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const DecisionSchema = z.object({ decision: z.enum(VOLUNTEER_DECISIONS) });
+// sendEmail false accepts without the email, for a camp whose letter is not ready yet.
+const DecisionSchema = z.object({ decision: z.enum(VOLUNTEER_DECISIONS), sendEmail: z.boolean().optional() });
 
 type Guard = Extract<Awaited<ReturnType<typeof requireMailAdmin>>, { ok: true }>;
 
@@ -95,6 +96,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const parsed = DecisionSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fromZod(parsed.error);
   const { decision } = parsed.data;
+  const sendEmail = decision === "accepted" && parsed.data.sendEmail !== false;
 
   const loaded = await load(guard, id);
   if ("response" in loaded) return loaded.response;
@@ -103,7 +105,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const refusal = decisionError(app.status, decision);
   if (refusal) return badRequest(refusal);
 
-  if (decision === "accepted") {
+  if (sendEmail) {
     if (email.problems.length > 0) return badRequest(`Nothing was changed. ${email.problems.join(" ")}`);
     if (!smtpConfig()) {
       return NextResponse.json({ error: "Email delivery is not set up for this site yet. Nothing was changed." }, { status: 503 });
@@ -126,7 +128,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: "Someone else just changed this application. Reload and try again." }, { status: 409 });
   }
 
-  if (decision === "not_accepted") {
+  if (!sendEmail) {
     return NextResponse.json({ status: decision, emailSent: false });
   }
 
