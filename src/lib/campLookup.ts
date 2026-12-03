@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "./supabase";
 import { isSetupIncompleteError } from "./auth";
+import { campBrand, type CampBrand } from "./camp-brand";
 
 export interface PublicCamp {
   id: string;
@@ -78,6 +79,27 @@ export async function lookupCampBySlug(rawSlug: string): Promise<CampLookup> {
       return { status: "setup_incomplete", message: (err as Error).message };
     }
     return { status: "error", message: (err as Error)?.message || "Camp lookup failed." };
+  }
+}
+
+/**
+ * A camp's name, logo and brand colour for the pages families and volunteers
+ * see. Service role for the same reason as lookupCampBySlug, and only these
+ * three public columns. Any read failure falls back to the plain look rather
+ * than breaking the page.
+ */
+export async function getCampBrand(campId: string | null | undefined): Promise<CampBrand | null> {
+  if (!campId) return null;
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("camps")
+      .select("name, logo_url, primary_color")
+      .eq("id", campId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return campBrand(data);
+  } catch {
+    return null;
   }
 }
 

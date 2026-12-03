@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  ExternalLink,
   Eye,
   Link2,
   Plus,
@@ -36,7 +37,8 @@ import {
   type VisibleWhen,
 } from "@/lib/forms";
 import { FLAGGABLE_TYPES, defaultFlagRule, normalizeFlagRule, type FlagRule } from "@/lib/form-flags";
-import { Badge, Button, Notice, Panel } from "@/components/ui";
+import { formVersionStatus } from "@/lib/form-version-status";
+import { Badge, Button, Notice, Panel, buttonClass } from "@/components/ui";
 import { rotateAccessToken, savePeriodSettings, saveForm, unpublishForm, type FieldDraft } from "../actions";
 
 type EditorField = FieldDraft & { uid: string; open: boolean };
@@ -234,8 +236,60 @@ export default function FormEditorClient({
       if (result.ok) setToken(clear ? null : "generating…");
     });
 
+  const status = formVersionStatus(liveVersion, workingVersion, dirty);
+
   return (
     <div className="space-y-6">
+      {/* WHAT FAMILIES SEE: the one thing to get right before training night. */}
+      <section
+        aria-label="What families see"
+        className={`rounded-2xl border-2 p-4 sm:p-5 space-y-3 ${
+          status.tone === "draft"
+            ? "border-sun-500 bg-sun-50"
+            : status.tone === "live"
+            ? "border-forest-600 bg-forest-50"
+            : "border-stone-300 bg-white"
+        }`}
+      >
+        <div>
+          <p className="font-display text-base font-black text-stone-900 sm:text-lg">{status.headline}</p>
+          <p className="mt-1 text-sm text-stone-700">{status.detail}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {liveVersion ? (
+            <a href={publicPath} target="_blank" rel="noreferrer" className={buttonClass("primary")}>
+              <ExternalLink className="h-3.5 w-3.5" />
+              Open the live form
+            </a>
+          ) : (
+            <span className={buttonClass("secondary", "md", "opacity-50")} aria-disabled="true">
+              <ExternalLink className="h-3.5 w-3.5" />
+              No live form yet
+            </span>
+          )}
+          <Button type="button" variant="secondary" onClick={handlePreview} disabled={pending}>
+            <Eye className="h-3.5 w-3.5" />
+            {dirty ? "Save draft & preview it" : workingVersion?.isDraft ? "Preview the draft" : "Preview"}
+          </Button>
+          {liveVersion && workingVersion?.isDraft && (
+            <a
+              href={`/admin/forms/${period.id}/preview?v=live`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-semibold text-forest-700 underline"
+            >
+              Preview the live version
+            </a>
+          )}
+        </div>
+        {liveVersion && (
+          <p className="text-xs text-stone-600">
+            The live form only opens for families while registration is open. When it is closed, the link shows a
+            closed notice; use Preview to see the questions.
+          </p>
+        )}
+      </section>
+
       {notice && <Notice tone={notice.ok ? "ok" : "error"}>{notice.message}</Notice>}
 
       {/* WINDOW + VISIBILITY */}
