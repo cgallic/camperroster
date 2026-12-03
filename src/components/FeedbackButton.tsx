@@ -54,10 +54,11 @@ export default function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50"
+        aria-label="Feedback"
+        className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50 sm:px-3"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-        Feedback
+        <span className="hidden sm:inline">Feedback</span>
       </button>
       {open && (
         <div

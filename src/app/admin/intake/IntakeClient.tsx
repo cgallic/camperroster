@@ -22,11 +22,14 @@ import {
   type VolunteerIntakeRow,
 } from "@/lib/intake";
 import { describeFlag, type RaisedFlag } from "@/lib/form-flags";
-import { markFlagsReviewed } from "./actions";
+import { familyEmailDraftHref, type ReviewDecision, type ReviewStatus } from "@/lib/camper-review";
+import { decideHeldCamper, loadSubmissionDetail, markFlagsReviewed, type SubmissionDetail } from "./actions";
 
 /** Flagged answers on a row, waiting for someone to review them. */
 export type IntakeFlags = { submissionId: string; flags: RaisedFlag[] };
 export type Flagged<T> = T & { flags?: IntakeFlags };
+/** A camper row, with leadership's review when the camper was held for flagged answers. */
+export type HeldCamper = Flagged<RegistrationIntakeRow> & { review?: ReviewStatus | null };
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -89,25 +92,124 @@ function FlagNote({ flags }: { flags?: IntakeFlags }) {
   );
 }
 
-const registrationColumns: Column<Flagged<RegistrationIntakeRow>>[] = [
-  {
-    key: "camper",
-    header: "Camper",
-    primary: true,
-    cell: (row) => (
-      <span>
-        <b className="block text-stone-900">{row.camperName}</b>
-        <span className="text-xs text-stone-500">Guardian: {row.guardianName}</span>
-        <FlagNote flags={row.flags} />
-      </span>
-    ),
-  },
-  { key: "contact", header: "Guardian contact", cell: (row) => contact(row.guardianEmail, row.guardianPhone) },
-  { key: "session", header: "Session", cell: (row) => row.sessionName || "No session" },
-  { key: "status", header: "Status", cell: (row) => <Badge tone={toneFor(row.status)}>{humanizeStatus(row.status || "unknown")}</Badge> },
-  { key: "plan", header: "Payment plan", cell: (row) => humanizeStatus(row.paymentPlan || "not selected") },
-  { key: "date", header: "Submitted", cell: (row) => submittedDate(row.submittedAt) },
-];
+type Viewing = { kind: "registration" | "volunteer"; id: string; name: string };
+
+/** The row's name, as a button that opens every answer on the form. */
+function OpenAnswers({ name, onOpen }: { name: string; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} className="block text-left font-bold text-stone-900 underline decoration-stone-300 underline-offset-2 hover:decoration-forest-800">
+      {name}
+    </button>
+  );
+}
+
+function registrationColumns(
+  onDecide: (row: HeldCamper, decision: ReviewDecision) => void,
+  onOpen: (row: HeldCamper) => void,
+): Column<HeldCamper>[] {
+  return [
+    {
+      key: "camper",
+      header: "Camper",
+      primary: true,
+      cell: (row) => (
+        <span>
+          <OpenAnswers name={row.camperName} onOpen={() => onOpen(row)} />
+          <span className="text-xs text-stone-500">Guardian: {row.guardianName}</span>
+          {row.review === "needs_review" && (
+            <span className="mt-1 block"><Badge tone="pending">Needs review</Badge></span>
+          )}
+          <FlagNote flags={row.flags} />
+        </span>
+      ),
+    },
+    { key: "contact", header: "Guardian contact", cell: (row) => contact(row.guardianEmail, row.guardianPhone) },
+    { key: "session", header: "Session", cell: (row) => row.sessionName || "No session" },
+    { key: "status", header: "Status", cell: (row) => <Badge tone={toneFor(row.status)}>{humanizeStatus(row.status || "unknown")}</Badge> },
+    { key: "plan", header: "Payment plan", cell: (row) => humanizeStatus(row.paymentPlan || "not selected") },
+    { key: "date", header: "Submitted", cell: (row) => submittedDate(row.submittedAt) },
+    {
+      key: "decision",
+      header: "Decision",
+      cell: (row) => {
+        if (row.review === "needs_review") {
+          return (
+            <span className="flex flex-wrap gap-1.5">
+              <Button size="sm" variant="primary" onClick={() => onDecide(row, "accepted")}>Accept</Button>
+              <Button size="sm" variant="secondary" onClick={() => onDecide(row, "not_accepted")}>Not accepted</Button>
+            </span>
+          );
+        }
+        if (row.review === "accepted" || row.review === "not_accepted") {
+          const draft = familyEmailDraftHref(row.guardianEmail, row.camperName);
+          return (
+            <span className="space-y-1">
+              <Badge tone={toneFor(row.review)}>{humanizeStatus(row.review)}</Badge>
+              {draft && <a href={draft} className="block text-xs font-semibold text-forest-900 underline underline-offset-2">Draft email to family</a>}
+            </span>
+          );
+        }
+        return null;
+      },
+    },
+  ];
+}
+
+/** The confirm step for a held camper. Nothing is emailed either way. */
+function CamperDecisionDrawer({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: { row: HeldCamper; decision: ReviewDecision } | null;
+  onClose: () => void;
+  onDone: (row: HeldCamper, decision: ReviewDecision, notice: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setError(null), [target]);
+  if (!target) return null;
+  const { row, decision } = target;
+  const accepting = decision === "accepted";
+
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await decideHeldCamper(row.id, decision);
+      if (!result.ok) throw new Error(result.message);
+      onDone(row, decision, `${row.camperName}: ${result.message}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't save. Reload the page and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={accepting ? `Accept ${row.camperName}?` : `Mark ${row.camperName} not accepted?`}
+      subtitle={`Guardian: ${row.guardianName}`}
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="quiet" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="primary" onClick={confirm} disabled={busy}>
+            {busy ? "Saving..." : accepting ? "Accept" : "Mark not accepted"}
+          </Button>
+        </div>
+      }
+    >
+      <p className="text-sm text-stone-700">
+        {accepting
+          ? "This places the camper in a matching cabin, or on the waitlist if no cabin has a bed. No email is sent."
+          : "This marks the registration not accepted. No email is sent and the invoice is not changed."}
+      </p>
+      {error && <p className="mt-3 text-sm font-semibold text-alert-red">{error}</p>}
+    </Drawer>
+  );
+}
 
 type Decision = "accepted" | "not_accepted";
 
@@ -118,7 +220,10 @@ type AcceptancePreview = {
   problems: string[];
 };
 
-function volunteerColumns(onDecide: (row: VolunteerIntakeRow, decision: Decision) => void): Column<Flagged<VolunteerIntakeRow>>[] {
+function volunteerColumns(
+  onDecide: (row: VolunteerIntakeRow, decision: Decision) => void,
+  onOpen: (row: VolunteerIntakeRow) => void,
+): Column<Flagged<VolunteerIntakeRow>>[] {
   return [
     {
       key: "applicant",
@@ -126,7 +231,7 @@ function volunteerColumns(onDecide: (row: VolunteerIntakeRow, decision: Decision
       primary: true,
       cell: (row) => (
         <span>
-          <b className="text-stone-900">{row.applicantName}</b>
+          <OpenAnswers name={row.applicantName} onOpen={() => onOpen(row)} />
           <FlagNote flags={row.flags} />
         </span>
       ),
@@ -192,20 +297,22 @@ function DecisionDrawer({
   const cc = preview?.recipients.filter((r) => r.cc) ?? [];
   const blocked = accepting && (!preview || preview.problems.length > 0);
 
-  const confirm = async () => {
+  const confirm = async (sendEmail = true) => {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`/api/admin/volunteers/${row.id}/decision`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decision }),
+        body: JSON.stringify(sendEmail ? { decision } : { decision, sendEmail: false }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || "Could not save the decision.");
       const notice = !accepting
         ? `${row.applicantName} is marked not accepted. No email was sent.`
-        : json.emailSent
+        : !sendEmail
+          ? `${row.applicantName} is accepted. No email was sent.`
+          : json.emailSent
           ? `${row.applicantName} is accepted. The email went to ${row.email}.`
           : String(json.reason || `${row.applicantName} is accepted, but the email did not go out.`);
       onDone(row.id, decision, notice);
@@ -223,9 +330,14 @@ function DecisionDrawer({
       title={accepting ? `Accept ${row.applicantName}?` : `Mark ${row.applicantName} not accepted?`}
       subtitle={row.role}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="quiet" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button variant="primary" onClick={confirm} disabled={busy || blocked}>
+          {accepting && preview && preview.problems.length > 0 && (
+            <Button variant="secondary" onClick={() => confirm(false)} disabled={busy}>
+              Accept without email
+            </Button>
+          )}
+          <Button variant="primary" onClick={() => confirm()} disabled={busy || blocked}>
             {busy ? "Saving..." : accepting ? "Accept and send email" : "Mark not accepted"}
           </Button>
         </div>
@@ -259,7 +371,8 @@ function DecisionDrawer({
               <ul className="mt-1 list-disc pl-4">
                 {preview.problems.map((p) => <li key={p}>{p}</li>)}
               </ul>
-              <a href="/admin/mail/templates" className="mt-2 inline-block font-bold underline">Open Mail templates</a>
+              <a href="/admin/mail/templates" className="mt-2 inline-block font-bold underline">Fix the template</a>
+              <p className="mt-2 text-stone-700">Or accept now without the email and send it later from Mail.</p>
             </div>
           )}
         </div>
@@ -311,7 +424,7 @@ export default function IntakeClient({
   totals,
   initialFlaggedOnly = false,
 }: {
-  registrations: Flagged<RegistrationIntakeRow>[];
+  registrations: HeldCamper[];
   volunteers: Flagged<VolunteerIntakeRow>[];
   custom: Flagged<CustomIntakeRow>[];
   totals: Record<IntakeKind, number>;
@@ -321,24 +434,44 @@ export default function IntakeClient({
   const [kind, setKind] = useState<IntakeKind>("registrations");
   const [query, setQuery] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(initialFlaggedOnly);
-  const flaggedCount = registrations.filter((r) => r.flags).length + volunteers.filter((r) => r.flags).length + custom.filter((r) => r.flags).length;
+  const needsLook = (row: HeldCamper) => Boolean(row.flags) || row.review === "needs_review";
+  const flaggedCount = registrations.filter(needsLook).length + volunteers.filter((r) => r.flags).length + custom.filter((r) => r.flags).length;
   const [deciding, setDeciding] = useState<{ row: VolunteerIntakeRow; decision: Decision } | null>(null);
   const [decided, setDecided] = useState<Record<string, Decision>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [decidingCamper, setDecidingCamper] = useState<{ row: HeldCamper; decision: ReviewDecision } | null>(null);
+  const [decidedCampers, setDecidedCampers] = useState<Record<string, ReviewDecision>>({});
+  const [camperNotice, setCamperNotice] = useState<{ text: string; draft: string | null } | null>(null);
+  const [viewing, setViewing] = useState<Viewing | null>(null);
+  const columnsForRegistrations = useMemo(
+    () => registrationColumns(
+      (row, decision) => {
+        setCamperNotice(null);
+        setDecidingCamper({ row, decision });
+      },
+      (row) => setViewing({ kind: "registration", id: row.id, name: row.camperName }),
+    ),
+    [],
+  );
   const columnsForVolunteers = useMemo(
-    () => volunteerColumns((row, decision) => {
-      setNotice(null);
-      setDeciding({ row, decision });
-    }),
+    () => volunteerColumns(
+      (row, decision) => {
+        setNotice(null);
+        setDeciding({ row, decision });
+      },
+      (row) => setViewing({ kind: "volunteer", id: row.id, name: row.applicantName }),
+    ),
     [],
   );
 
   const filteredRegistrations = useMemo(
-    () => registrations.filter((row) => (!flaggedOnly || row.flags) && matchesIntakeSearch([
-      row.camperName, row.guardianName, row.guardianEmail, row.guardianPhone,
-      row.sessionName, row.status, row.paymentPlan,
-    ], query)),
-    [registrations, query, flaggedOnly],
+    () => registrations
+      .map((row) => (decidedCampers[row.id] ? { ...row, review: decidedCampers[row.id] } : row))
+      .filter((row) => (!flaggedOnly || needsLook(row)) && matchesIntakeSearch([
+        row.camperName, row.guardianName, row.guardianEmail, row.guardianPhone,
+        row.sessionName, row.status, row.paymentPlan, row.review === "needs_review" ? "needs review" : "",
+      ], query)),
+    [registrations, decidedCampers, query, flaggedOnly],
   );
   const filteredVolunteers = useMemo(
     () => volunteers.map((row) => (decided[row.id] ? { ...row, status: decided[row.id] } : row)).filter((row) => (!flaggedOnly || row.flags) && matchesIntakeSearch([
@@ -417,9 +550,17 @@ export default function IntakeClient({
       </div>
       {(query || flaggedOnly) && <p className="text-xs text-stone-500">Showing {shown} matching record{shown === 1 ? "" : "s"}.</p>}
 
+      {kind === "registrations" && camperNotice && (
+        <p role="status" className="rounded-xl border border-forest-100 bg-forest-50 px-3 py-2 text-xs font-semibold text-forest-800">
+          {camperNotice.text}
+          {camperNotice.draft && (
+            <> <a href={camperNotice.draft} className="underline underline-offset-2">Draft email to family</a></>
+          )}
+        </p>
+      )}
       {kind === "registrations" && (
         <DataTable
-          columns={registrationColumns}
+          columns={columnsForRegistrations}
           rows={filteredRegistrations}
           rowKey={(row) => row.id}
           empty={query ? "No camper registrations match that search." : "No current camper registrations have been submitted."}
@@ -445,6 +586,19 @@ export default function IntakeClient({
         />
       )}
 
+      <SubmissionDrawer target={viewing} onClose={() => setViewing(null)} />
+
+      <CamperDecisionDrawer
+        target={decidingCamper}
+        onClose={() => setDecidingCamper(null)}
+        onDone={(row, decision, message) => {
+          setDecidedCampers((current) => ({ ...current, [row.id]: decision }));
+          setDecidingCamper(null);
+          setCamperNotice({ text: message, draft: familyEmailDraftHref(row.guardianEmail, row.camperName) });
+          router.refresh();
+        }}
+      />
+
       <DecisionDrawer
         target={deciding}
         onClose={() => setDeciding(null)}
@@ -463,3 +617,72 @@ export default function IntakeClient({
   );
 }
 
+
+/** Every answer on the form behind a Current Intake row, with flags and documents. */
+function SubmissionDrawer({ target, onClose }: { target: Viewing | null; onClose: () => void }) {
+  const [detail, setDetail] = useState<SubmissionDetail | null>(null);
+  useEffect(() => {
+    setDetail(null);
+    if (!target) return;
+    let live = true;
+    loadSubmissionDetail(target.kind, target.id)
+      .then((result) => live && setDetail(result))
+      .catch(() => live && setDetail({ ok: false, message: "Could not load the answers. Reload and try again." }));
+    return () => {
+      live = false;
+    };
+  }, [target]);
+  if (!target) return null;
+
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={target.name}
+      subtitle={detail?.ok ? `${detail.formTitle}${detail.submittedAt ? `, ${submittedDate(detail.submittedAt)}` : ""}` : undefined}
+    >
+      {!detail && <p className="text-sm text-stone-500">Loading the answers...</p>}
+      {detail && !detail.ok && <p className="text-sm font-semibold text-alert-red">{detail.message}</p>}
+      {detail?.ok && (
+        <div className="space-y-5 text-sm">
+          {detail.flags.length > 0 && (
+            <section className="rounded-xl border border-alert-red-border bg-alert-red-bg p-3">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-alert-red">Flagged answers</h3>
+              <ul className="mt-1 space-y-1 text-stone-800">
+                {detail.flags.map((f, i) => (
+                  <li key={i}>
+                    <b>{f.label}</b>{f.camperName ? ` (${f.camperName})` : ""}: {f.answer}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {detail.documents.length > 0 && (
+            <section>
+              <h3 className="text-xs font-bold uppercase tracking-wide text-stone-500">Documents</h3>
+              <ul className="mt-1 space-y-1">
+                {detail.documents.map((d, i) => (
+                  <li key={i} className="flex items-center justify-between gap-2">
+                    <span className="text-stone-800">{d.name}</span>
+                    <Badge tone={toneFor(d.status)}>{humanizeStatus(d.status)}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section>
+            <h3 className="text-xs font-bold uppercase tracking-wide text-stone-500">Answers</h3>
+            <dl className="mt-1 divide-y divide-stone-100">
+              {detail.answers.map((a, i) => (
+                <div key={i} className="py-2">
+                  <dt className="text-xs font-semibold text-stone-500">{a.label}</dt>
+                  <dd className="whitespace-pre-wrap text-stone-900 [overflow-wrap:anywhere]">{a.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+      )}
+    </Drawer>
+  );
+}

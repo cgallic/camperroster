@@ -22,6 +22,8 @@ import { placeNewRegistrations } from "@/lib/intake-placement";
 import { createUploadLinks, uploadLinkPath, uploadLinkUrl } from "@/lib/upload-links";
 import { siteOrigin } from "@/lib/staff-invitations";
 import { attachRegistrations, evaluateFlags, type RaisedFlag } from "@/lib/form-flags";
+import { readCampFeatures } from "@/lib/camp-features";
+import { heldRegistrationIds, registrationsToPlace } from "@/lib/camper-review";
 
 /**
  * Public intake for admin-built forms. There is no session here by definition,
@@ -197,6 +199,81 @@ async function storeFlags(supabase: Db, campId: string, submissionId: string | n
   }
 }
 
+/**
+ * Marks the campers whose answers raised a flag as waiting for leadership
+ * review, unless the camp switched that off. Returns the registrations to
+ * leave out of cabin placement (held now, or already decided by leadership on
+ * an earlier copy of this submission) and whether any is waiting for review,
+ * which changes the family's receipt. Before the review column
+ * is migrated (or on any error) nothing is held and every camper is placed as
+ * before, so no one is left unplaced with no sign of why.
+ */
+async function holdFlaggedCampers(
+  supabase: Db,
+  campId: string,
+  flags: RaisedFlag[],
+): Promise<{ skipPlacement: string[]; underReview: boolean }> {
+  const none = { skipPlacement: [] as string[], underReview: false };
+  if (heldRegistrationIds(flags, true).length === 0) return none;
+  try {
+    // Read on its own so a database without the features column still holds.
+    const { data: camp, error: featureError } = await supabase.from("camps").select("features").eq("id", campId).maybeSingle();
+    const features = readCampFeatures(featureError ? null : (camp as { features?: unknown } | null)?.features);
+    const held = heldRegistrationIds(flags, features.hold_flagged_campers);
+    if (held.length === 0) return none;
+
+    // A replayed submission keeps a decision already made. review_status is
+    // selected on purpose: some PostgREST versions apply the or() filter again
+    // to the returned rows, and fail when the filtered column is not in them.
+    const { data, error } = await supabase
+      .from("registrations")
+      .update({ review_status: "needs_review" })
+      .eq("camp_id", campId)
+      .in("id", held)
+      .or("review_status.is.null,review_status.eq.needs_review")
+      .select("id, review_status");
+    if (error) {
+      console.error("Flagged campers could not be held for review; placing them as usual:", error.message);
+      return none;
+    }
+    return { skipPlacement: held, underReview: (data ?? []).length > 0 };
+  } catch (holdError) {
+    console.error("Flagged campers could not be held for review; placing them as usual:", holdError);
+    return none;
+  }
+}
+
+/**
+ * The guardian's first name for the receipt greeting, and the first names of
+ * campers who went on the waitlist. Never fails the submission: without them
+ * the receipt reads as before.
+ */
+async function receiptFamilyDetails(
+  supabase: Db,
+  campId: string,
+  familyId: string,
+  waitlistedIds: string[],
+  registrationIds: string[],
+): Promise<{ greetingName: string | null; waitlistedCampers: string[]; everyoneWaitlisted: boolean }> {
+  const out = { greetingName: null as string | null, waitlistedCampers: [] as string[], everyoneWaitlisted: false };
+  try {
+    const [{ data: guardian }, { data: regs }] = await Promise.all([
+      supabase.from("guardians").select("first_name").eq("camp_id", campId).eq("family_id", familyId).order("created_at").limit(1).maybeSingle(),
+      waitlistedIds.length
+        ? supabase.from("registrations").select("id, campers(legal_first_name)").eq("camp_id", campId).in("id", waitlistedIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+    out.greetingName = (guardian as { first_name?: string | null } | null)?.first_name?.trim() || null;
+    out.waitlistedCampers = ((regs ?? []) as any[])
+      .map((r) => (Array.isArray(r.campers) ? r.campers[0] : r.campers)?.legal_first_name ?? "")
+      .filter(Boolean);
+    out.everyoneWaitlisted = waitlistedIds.length > 0 && registrationIds.every((id) => waitlistedIds.includes(id));
+  } catch (detailError) {
+    console.error("Receipt details could not be read; sending the plain receipt:", detailError);
+  }
+  return out;
+}
+
 /** Counts a submission against the invite that admitted it. Never fails the submission. */
 async function noteInviteUse(supabase: Db, inviteId: string | null) {
   if (!inviteId) return;
@@ -251,11 +328,22 @@ async function createHousehold(
     submission_id: string;
   };
 
+  const flags = attachRegistrations(evaluateFlags(fields, answers), created.registration_ids ?? []);
+  const held = await holdFlaggedCampers(supabase, definition.camp_id, flags);
+
   // New campers go straight into a matching cabin, or onto its waitlist, so
-  // the cabin board is right without anyone pressing a button. A placement
-  // failure must not undo a saved registration; the board can place them.
+  // the cabin board is right without anyone pressing a button. A camper held
+  // for review is placed when leadership accepts them. A placement failure
+  // must not undo a saved registration; the board can place them.
+  let waitlistedIds: string[] = [];
   try {
-    await placeNewRegistrations(supabase, definition.camp_id, created.season_id ?? null, created.registration_ids);
+    const outcomes = await placeNewRegistrations(
+      supabase,
+      definition.camp_id,
+      created.season_id ?? null,
+      registrationsToPlace(created.registration_ids ?? [], held.skipPlacement),
+    );
+    waitlistedIds = outcomes.filter((o) => o.waitlisted).map((o) => o.registrationId);
   } catch (placementError) {
     console.error("Family form intake saved but campers could not be placed:", placementError);
   }
@@ -318,13 +406,20 @@ async function createHousehold(
     console.error("Family form intake saved but upload links could not be created:", linkError);
   }
 
-  await storeFlags(
+  const family = await receiptFamilyDetails(supabase, definition.camp_id, created.family_id, waitlistedIds, created.registration_ids ?? []);
+
+  await storeFlags(supabase, definition.camp_id, created.submission_id, flags);
+  await queueConfirmationMessages(
     supabase,
     definition.camp_id,
-    created.submission_id,
-    attachRegistrations(evaluateFlags(fields, answers), created.registration_ids ?? []),
+    definition.id,
+    fields,
+    answers,
+    uploadLinks,
+    payment,
+    held.underReview,
+    family,
   );
-  await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers, uploadLinks, payment);
   await noteInviteUse(supabase, inviteId);
 
   return NextResponse.json({
@@ -333,5 +428,7 @@ async function createHousehold(
     registration_ids: created.registration_ids,
     billing,
     upload_links: uploadLinks.map((l) => ({ camper_name: l.camperName, path: l.path })),
+    waitlisted_campers: family.waitlistedCampers,
+    everyone_waitlisted: family.everyoneWaitlisted,
   });
 }

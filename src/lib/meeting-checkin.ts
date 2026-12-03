@@ -109,32 +109,11 @@ function shortDate(iso: string): string {
 }
 
 /**
- * Each application's records, plus the records on any other application in the
- * same camp with the same email. Clearances last five years, so a volunteer's
- * 2027 application still sees the PGC and background check filed on their 2026
- * one. The caller passes only this camp's applications and records.
+ * Each application's records plus those on any other application in the camp
+ * with the same email (clearances last five years). Shared with the documents
+ * page and the missing-documents mail list; see document-carry-over.ts.
  */
-export function recordsByApplication(
-  applications: { id: string; email: string | null }[],
-  records: MeetingDocRecord[],
-): Map<string, MeetingDocRecord[]> {
-  const personKey = new Map<string, string>();
-  for (const app of applications) {
-    const email = (app.email ?? "").trim().toLowerCase();
-    personKey.set(app.id, email ? `email:${email}` : `id:${app.id}`);
-  }
-  const byPerson = new Map<string, MeetingDocRecord[]>();
-  for (const record of records) {
-    if (!record.staff_application_id) continue;
-    const key = personKey.get(record.staff_application_id) ?? `id:${record.staff_application_id}`;
-    const list = byPerson.get(key) ?? [];
-    list.push(record);
-    byPerson.set(key, list);
-  }
-  const result = new Map<string, MeetingDocRecord[]>();
-  for (const app of applications) result.set(app.id, byPerson.get(personKey.get(app.id)!) ?? []);
-  return result;
-}
+export { recordsByApplication } from "./document-carry-over.ts";
 
 export function filterRoster(rows: MeetingRosterRow[], filter: MeetingFilter): MeetingRosterRow[] {
   if (filter === "missing_docs") return rows.filter((r) => !r.docsComplete);

@@ -95,6 +95,7 @@ export default function ReviewQueueClient({ initialRows }: { initialRows: Review
         <div>
           <span className="text-stone-800">{row.typeName}</span>
           {!row.hasFile && <div className="mt-0.5 text-[11px] text-stone-500">signed, no scan</div>}
+          {row.carriedOver && <div className="mt-0.5 text-[11px] text-forest-800">{row.carriedOver}, family says still valid</div>}
         </div>
       ),
     },

@@ -12,7 +12,8 @@ import {
   type RegistrationPeriod,
 } from "@/lib/forms";
 import PublicFormClient from "./PublicFormClient";
-import { lookupCampBySlug } from "@/lib/campLookup";
+import { getCampBrand, lookupCampBySlug } from "@/lib/campLookup";
+import CampBrandHeader from "@/components/CampBrandHeader";
 import { normalizeSlug } from "@/lib/formContracts";
 import { loadPeriodAccess } from "@/lib/registration-invites";
 
@@ -32,8 +33,20 @@ export default async function PublicRegistrationFormPage({
   const campSlug = normalizeSlug(rawCamp ?? "");
   const campLookup = await lookupCampBySlug(campSlug);
   if (campLookup.status !== "found") {
-    return <ClosedNotice name="Registration" noCamp />;
+    return (
+      <>
+        <CampBrandHeader brand={null} />
+        <ClosedNotice name="Registration" noCamp />
+      </>
+    );
   }
+
+  const header = (
+    <CampBrandHeader
+      brand={await getCampBrand(campLookup.camp.id)}
+      homeHref={`/c/${encodeURIComponent(campLookup.camp.slug)}`}
+    />
+  );
 
   // Public intake has no session, so RLS has no user to evaluate; the service
   // client reads the published form and the window is enforced here.
@@ -71,7 +84,10 @@ export default async function PublicRegistrationFormPage({
         ? period.opens_at
         : null;
     return (
-      <ClosedNotice label={label} name={period?.name ?? label} opensAt={opensAt} campSlug={campLookup.camp.slug} />
+      <>
+        {header}
+        <ClosedNotice label={label} name={period?.name ?? label} opensAt={opensAt} campSlug={campLookup.camp.slug} />
+      </>
     );
   }
 
@@ -83,7 +99,14 @@ export default async function PublicRegistrationFormPage({
     .not("published_at", "is", null)
     .maybeSingle();
 
-  if (!definition) return <ClosedNotice label={label} name={period.name} noForm campSlug={campLookup.camp.slug} />;
+  if (!definition) {
+    return (
+      <>
+        {header}
+        <ClosedNotice label={label} name={period.name} noForm campSlug={campLookup.camp.slug} />
+      </>
+    );
+  }
 
   const { data: fieldRows } = await supabase
     .from("form_fields")
@@ -98,13 +121,15 @@ export default async function PublicRegistrationFormPage({
   }));
 
   return (
+    <>
+    {header}
     <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
       <div className="mb-6">
         <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-3 py-1 rounded-full uppercase">
           {campLookup.camp.name} &bull; {label}
         </span>
         <h1 className="font-display font-black text-3xl sm:text-4xl text-stone-900 mt-3">{definition.title}</h1>
-        {definition.intro_text && <p className="text-stone-600 mt-2 whitespace-pre-line">{definition.intro_text}</p>}
+        {definition.intro_text && <p className="text-stone-600 mt-2 whitespace-pre-line [overflow-wrap:anywhere]">{definition.intro_text}</p>}
         {/* Intake matches a returning household by parent email (and each child
             by name and birth date). Nothing on file is shown to a visitor. */}
         {audience === "returning_family" && (
@@ -122,8 +147,10 @@ export default async function PublicRegistrationFormPage({
         successText={definition.success_text}
         campId={campLookup.camp.id}
         formVersion={definition.version}
+        campSlug={campLookup.camp.slug}
       />
     </main>
+    </>
   );
 }
 

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Loader2, Pill, Stethoscope } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Loader2, Pill, Stethoscope } from "lucide-react";
 import { medicationWindow, safeApiMessage, type MedicationWindow } from "@/lib/operations";
 import MedicationOrders from "./MedicationOrders";
 
@@ -85,7 +84,6 @@ export default function NurseEmarPage() {
       <div className="max-w-6xl mx-auto space-y-7">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1">
-            <Link href="/admin" className="inline-flex items-center gap-2 text-xs font-bold text-stone-500 hover:text-stone-900"><ArrowLeft className="w-4 h-4" />Director hub</Link>
             <h1 className="font-display font-black text-3xl text-stone-900 flex items-center gap-3"><Stethoscope className="w-8 h-8 text-forest-800" />Medication administration</h1>
             <p className="text-sm text-stone-600">{campName} · Scheduled records from the live medical ledger.</p>
           </div>

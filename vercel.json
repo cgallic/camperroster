@@ -7,6 +7,10 @@
       "schedule": "*/5 * * * *"
     },
     {
+      "path": "/api/mail/document-reminders",
+      "schedule": "0 14 * * *"
+    },
+    {
       "path": "/api/demo/reset",
       "schedule": "0 8 * * *"
     }

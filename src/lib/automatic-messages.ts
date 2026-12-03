@@ -70,44 +70,94 @@ export type AutomaticMessage = {
   name: string;
   /** Who receives it. */
   to: string;
-  /** When it goes out. */
+  /** What makes it go out. */
+  trigger: string;
+  /** When it goes out, once triggered. */
   when: string;
   channel: MessageChannel;
   /** Sends at once, or waits for a person. */
   approval: string;
-  /** Editable wording in Mail > Templates. */
+  /** Wording the camp can edit and preview on the page (email_templates code). */
   templateCode?: string;
+  /** For a per-group receipt: the code used when this one is not saved. */
+  fallbackCode?: string;
+  /** Uses the wording of another message on the list, edited there. */
+  sameWordingAs?: string;
   /** Where the wording lives when it cannot be edited here. */
   textSource?: string;
   switchKey?: AutomaticMessageSwitch;
+  /** Timing comes from the camp's reminder days (set on the page). */
+  scheduled?: boolean;
 };
+
+const AT_ONCE = "Right away";
+const FORM_SUBMITTED = "Someone submits a registration or volunteer form";
 
 export const AUTOMATIC_MESSAGES: readonly AutomaticMessage[] = [
   {
     id: "form_confirmation",
-    name: "Form received",
+    name: "Form received (all forms)",
     to: "The person who filled in the form (the first email address on it)",
-    when: "Right after someone submits a registration or volunteer form",
+    trigger: FORM_SUBMITTED,
+    when: AT_ONCE,
     channel: "Email",
     approval: "Sends right away, no approval",
     templateCode: "form_received",
     switchKey: "form_confirmation",
   },
   {
+    id: "form_confirmation_family",
+    name: "Form received: families",
+    to: "The parent or guardian who filled in a family registration form",
+    trigger: "A family submits a New or Returning Family form",
+    when: AT_ONCE,
+    channel: "Email",
+    approval: "Sends right away, no approval",
+    templateCode: "form_received_family",
+    fallbackCode: "form_received",
+    switchKey: "form_confirmation",
+  },
+  {
+    id: "form_confirmation_adult",
+    name: "Form received: adult volunteers",
+    to: "The adult who filled in a volunteer application",
+    trigger: "An adult submits a New or Returning Adult Volunteer form",
+    when: AT_ONCE,
+    channel: "Email",
+    approval: "Sends right away, no approval",
+    templateCode: "form_received_adult",
+    fallbackCode: "form_received",
+    switchKey: "form_confirmation",
+  },
+  {
+    id: "form_confirmation_teen",
+    name: "Form received: teen volunteers",
+    to: "The teen who filled in a teen volunteer application",
+    trigger: "A teen submits a Teen Volunteer form",
+    when: AT_ONCE,
+    channel: "Email",
+    approval: "Sends right away, no approval",
+    templateCode: "form_received_teen",
+    fallbackCode: "form_received",
+    switchKey: "form_confirmation",
+  },
+  {
     id: "form_director_alert",
     name: "New submission alert",
     to: "The camp director email, plus the CC addresses",
-    when: "Right after someone submits a registration or volunteer form",
+    trigger: FORM_SUBMITTED,
+    when: AT_ONCE,
     channel: "Email",
     approval: "Sends right away, no approval",
-    textSource: "Written into the app. Ask Camper Roster to change it.",
+    textSource: "Goes to your team only. Written into the app. Ask Camper Roster to change it.",
     switchKey: "form_director_alert",
   },
   {
     id: "volunteer_accepted_adult",
     name: "Volunteer accepted (adult)",
     to: "The accepted volunteer, with the director copied",
-    when: "When a director or registrar clicks Accept on an adult application",
+    trigger: "A director or registrar clicks Accept on an adult application",
+    when: AT_ONCE,
     channel: "Email",
     approval: "The Accept click is the approval. Sends right away",
     templateCode: "volunteer_accepted_adult",
@@ -116,7 +166,8 @@ export const AUTOMATIC_MESSAGES: readonly AutomaticMessage[] = [
     id: "volunteer_accepted_teen",
     name: "Volunteer accepted (teen)",
     to: "The accepted volunteer, with the director copied",
-    when: "When a director or registrar clicks Accept on a teen application",
+    trigger: "A director or registrar clicks Accept on a teen application",
+    when: AT_ONCE,
     channel: "Email",
     approval: "The Accept click is the approval. Sends right away",
     templateCode: "volunteer_accepted_teen",
@@ -125,36 +176,52 @@ export const AUTOMATIC_MESSAGES: readonly AutomaticMessage[] = [
     id: "balance_reminder",
     name: "Balance reminder",
     to: "Guardians of each household that still owes tuition",
-    when: "When staff press Send reminder on the Finance page and confirm",
+    trigger: "Staff press Send reminder on the Finance page and confirm",
+    when: AT_ONCE,
     channel: "Email",
     approval: "Staff confirm the list, then it sends right away",
-    textSource: "Written into the app. Ask Camper Roster to change it.",
+    templateCode: "balance_reminder",
     switchKey: "balance_reminder",
   },
   {
     id: "documents_reminder",
     name: "Missing documents reminder",
     to: "Guardians of each household with required paperwork missing",
-    when: "When staff press Send reminder on the Documents page and confirm",
+    trigger: "Staff press Send reminder on the Documents page and confirm",
+    when: AT_ONCE,
     channel: "Email",
     approval: "Staff confirm the list, then it sends right away",
-    textSource: "Written into the app. Ask Camper Roster to change it.",
+    templateCode: "documents_reminder",
     switchKey: "documents_reminder",
+  },
+  {
+    id: "documents_reminder_scheduled",
+    name: "Missing documents reminder (scheduled)",
+    to: "Guardians of each household with required paperwork missing",
+    trigger: "The forms due date of the active season comes near, then passes",
+    when: "Set below",
+    channel: "Email",
+    approval: "Sends on its own, no approval. Each household gets each reminder once",
+    sameWordingAs: "documents_reminder",
+    switchKey: "documents_reminder",
+    scheduled: true,
   },
   {
     id: "payment_receipt",
     name: "Payment receipt",
     to: "The person who paid (or the household's guardians)",
-    when: "Right after an online card payment goes through",
+    trigger: "An online card payment goes through",
+    when: AT_ONCE,
     channel: "Email",
     approval: "Sends right away, no approval",
-    textSource: "Written into the app. Ask Camper Roster to change it.",
+    templateCode: "payment_receipt",
   },
   {
     id: "staff_invitation",
     name: "Team invitation",
     to: "The person being invited to the team",
-    when: "When a director invites someone in Team access, or a new camp is set up",
+    trigger: "A director invites someone in Team access, or a new camp is set up",
+    when: AT_ONCE,
     channel: "Email",
     approval: "Sends right away, no approval",
     textSource: "Sign-in email. Its wording is set in the Camper Roster login service, not in this app.",
@@ -163,7 +230,8 @@ export const AUTOMATIC_MESSAGES: readonly AutomaticMessage[] = [
     id: "family_portal_access",
     name: "Family portal sign-in link",
     to: "The guardian on the registration",
-    when: "When a family asks for portal access after registering",
+    trigger: "A family asks for portal access after registering",
+    when: AT_ONCE,
     channel: "Email",
     approval: "Sends right away, no approval",
     textSource: "Sign-in email. Its wording is set in the Camper Roster login service, not in this app.",
@@ -172,7 +240,8 @@ export const AUTOMATIC_MESSAGES: readonly AutomaticMessage[] = [
     id: "password_reset",
     name: "Password reset",
     to: "Whoever asks for it on the sign-in page",
-    when: "When someone clicks Forgot password",
+    trigger: "Someone clicks Forgot password",
+    when: AT_ONCE,
     channel: "Email",
     approval: "Sends right away, no approval",
     textSource: "Sign-in email. Its wording is set in the Camper Roster login service, not in this app.",

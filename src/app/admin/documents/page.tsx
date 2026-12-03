@@ -3,7 +3,8 @@ import StaffHeader from "@/components/StaffHeader";
 import UploadSlotsClient from "./UploadSlotsClient";
 import ReviewQueueClient from "./ReviewQueueClient";
 import ReminderButton from "@/components/ReminderButton";
-import { loadDocumentsDashboard, type ExpiringRow, type OutstandingRow } from "./data";
+import Link from "next/link";
+import { loadDocumentsDashboard, type CarriedRow, type ExpiringRow, type OutstandingRow } from "./data";
 import {
   Badge,
   DataTable,
@@ -14,6 +15,7 @@ import {
   StatCard,
   StatStrip,
   StatusDot,
+  buttonClass,
   type Column,
 } from "@/components/ui";
 
@@ -61,6 +63,22 @@ export default async function DocumentsPage() {
         />
       ),
     },
+  ];
+
+  const carriedColumns: Column<CarriedRow>[] = [
+    {
+      key: "person",
+      header: "Person",
+      primary: true,
+      cell: (row) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-stone-900">{row.personName}</span>
+          <Badge>{KIND_LABEL[row.kind] ?? row.kind}</Badge>
+        </div>
+      ),
+    },
+    { key: "type", header: "Document", cell: (row) => row.typeName },
+    { key: "from", header: "On file", cell: (row) => <StatusDot tone="complete" label={row.label} /> },
   ];
 
   const outstandingColumns: Column<OutstandingRow>[] = [
@@ -130,6 +148,14 @@ export default async function DocumentsPage() {
           description={`Every required form, card and credential${
             dashboard.seasonName ? ` for ${dashboard.seasonName}` : ""
           }. Credentials lapsing on or before ${dashboard.cutoff} need renewing before camp.`}
+          actions={
+            <Link
+              href="/admin/documents/types"
+              className={buttonClass("secondary", "md")}
+            >
+              Document types
+            </Link>
+          }
         />
 
         <StatStrip>
@@ -188,6 +214,16 @@ export default async function DocumentsPage() {
             empty={`Nothing lapses before ${dashboard.cutoff}.`}
           />
         </div>
+
+        {dashboard.carried.length > 0 && (
+          <div className="space-y-3">
+            <SectionHeader
+              title="Carried over"
+              description="Counted this season because it was filed in an earlier one: a volunteer's clearance on file, or a file a family kept."
+            />
+            <DataTable columns={carriedColumns} rows={dashboard.carried} rowKey={(row) => row.key} empty="Nothing carried over." />
+          </div>
+        )}
 
         <div className="space-y-3">
           <SectionHeader

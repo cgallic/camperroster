@@ -16,11 +16,16 @@ import { siteUrlOrNull } from "@/lib/family-payments-server";
 import type { Recipient } from "@/lib/email";
 import { createUploadLinks, uploadLinkUrl } from "@/lib/upload-links";
 import { isAutomaticMessageOn, loadAutomaticMessageSettings, switchedOffMessage } from "@/lib/automatic-messages";
+import { isRequiredFor } from "@/lib/document-carry-over";
+import { hasCamperConditions, loadCamperAnswers } from "@/lib/document-carry-over-server";
+import { loadCampTemplate, type TemplateText } from "@/lib/message-templates";
 
 /**
- * Staff-triggered reminders. Nothing here runs on a schedule: the finance and
- * documents pages call it when a person presses the button, first to preview
- * who would get it, then again to queue it once they confirm.
+ * Reminders to families. The finance and documents pages call these when a
+ * person presses the button, first to preview who would get it, then again to
+ * queue it once they confirm. The documents plan is also used by the daily
+ * scheduled run (document-reminder-schedule-server.ts) when a camp sets days
+ * before and after its forms due date.
  */
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -39,18 +44,21 @@ export type ReminderPlan = {
   unreachable: string[];
 };
 
-type CampInfo = { name: string; contactEmail: string | null; checkInstructions: string };
+type CampInfo = { name: string; contactEmail: string | null; checkInstructions: string; template: TemplateText | null };
 
-async function campInfo(db: Db, campId: string): Promise<CampInfo> {
-  const [{ data: camp }, { data: check }] = await Promise.all([
+async function campInfo(db: Db, campId: string, kind: ReminderKind): Promise<CampInfo> {
+  const [{ data: camp }, { data: check }, template] = await Promise.all([
     db.from("camps").select("name, director_email").eq("id", campId).maybeSingle(),
     db.from("camps").select("check_payment_instructions").eq("id", campId).maybeSingle(),
+    // The camp's own wording from Camp settings > Automatic messages, if saved.
+    loadCampTemplate(db, campId, [kind === "balance" ? "balance_reminder" : "documents_reminder"]),
   ]);
   const name = camp?.name ?? "Camp";
   return {
     name,
     contactEmail: camp?.director_email ?? null,
     checkInstructions: checkPaymentText(name, check?.check_payment_instructions),
+    template,
   };
 }
 
@@ -94,7 +102,7 @@ function groupBy<T>(rows: T[], key: (row: T) => string | null | undefined): Map<
  */
 export async function planBalanceReminders(db: Db, campId: string, invoiceId?: string): Promise<ReminderPlan> {
   await requireSwitchedOn(db, campId, "balance");
-  const camp = await campInfo(db, campId);
+  const camp = await campInfo(db, campId, "balance");
 
   let query = db
     .from("family_invoices")
@@ -171,6 +179,7 @@ export async function planBalanceReminders(db: Db, campId: string, invoiceId?: s
           payUrl: base && isPayToken(token) ? payPageUrl(base, token) : null,
           checkInstructions: camp.checkInstructions,
           contactEmail: camp.contactEmail,
+          template: camp.template,
         }),
       };
     }),
@@ -187,10 +196,16 @@ const INACTIVE_REGISTRATION = /cancel|withdraw|declin/i;
 export async function planDocumentReminders(
   db: Db,
   campId: string,
-  opts: { withUploadLinks?: boolean } = {},
+  opts: {
+    withUploadLinks?: boolean;
+    /** Households already sent this reminder (the scheduled run), left out before any link is made. */
+    skipHouseholds?: ReadonlySet<string>;
+    /** YYYY-MM-DD; after the forms due date the reminder says the forms were due. Defaults to today (UTC). */
+    today?: string;
+  } = {},
 ): Promise<ReminderPlan> {
   await requireSwitchedOn(db, campId, "documents");
-  const camp = await campInfo(db, campId);
+  const camp = await campInfo(db, campId, "documents");
 
   const { data: status, error } = await db
     .from("registration_document_status")
@@ -216,9 +231,10 @@ export async function planDocumentReminders(
       .from("campers")
       .select("id, family_id, guardian_id, preferred_name, legal_first_name, legal_last_name")
       .in("id", camperIds),
+    // "*" so required_when comes along once it is migrated, and nothing breaks before.
     db
       .from("document_types")
-      .select("id, name, display_order")
+      .select("*")
       .eq("camp_id", campId)
       .eq("applies_to", "camper")
       .eq("is_required", true)
@@ -230,13 +246,18 @@ export async function planDocumentReminders(
   const approved = new Set(
     (records ?? []).filter((r) => r.status === "approved").map((r) => `${r.camper_id}:${r.document_type_id}`),
   );
+  // A type required only when an answer matches is owed by the campers whose answer does.
+  const camperTypes = (types ?? []) as { id: string; name: string; is_required: boolean; applies_to: string; required_when?: unknown }[];
+  const answersByCamper = hasCamperConditions(camperTypes) ? await loadCamperAnswers(db, campId, camperIds) : null;
 
   // A camper normally belongs to a family; one without falls back to its guardian.
   const householdKey = (c: { family_id: string | null; guardian_id: string }) => c.family_id ?? `guardian:${c.guardian_id}`;
   const byHousehold = new Map<string, { name: string; missing: string[]; registrationId: string | null }[]>();
   for (const c of campers ?? []) {
-    const missing = (types ?? []).filter((t) => !approved.has(`${c.id}:${t.id}`)).map((t) => t.name);
-    if (missing.length === 0) continue;
+    const missing = camperTypes
+      .filter((t) => isRequiredFor(t, answersByCamper?.get(c.id) ?? null) && !approved.has(`${c.id}:${t.id}`))
+      .map((t) => t.name);
+    if (missing.length === 0 || opts.skipHouseholds?.has(householdKey(c))) continue;
     const list = byHousehold.get(householdKey(c)) ?? [];
     list.push({ name: camperDisplayName(c) || "Your camper", missing, registrationId: registrationByCamper.get(c.id) ?? null });
     byHousehold.set(householdKey(c), list);
@@ -285,6 +306,7 @@ export async function planDocumentReminders(
   );
 
   const selection = selectReminderRecipients(candidates);
+  const today = opts.today ?? new Date().toISOString().slice(0, 10);
 
   // Only when actually sending: each link is a fresh token (only its hash is
   // stored), so a preview must never mint one. Without a site origin, or if
@@ -319,7 +341,9 @@ export async function planDocumentReminders(
           uploadUrl: c.registrationId ? uploadUrlByRegistration.get(c.registrationId) ?? null : null,
         })),
         formsDueOn: season?.forms_due_on ?? null,
+        overdue: Boolean(season?.forms_due_on && season.forms_due_on < today),
         contactEmail: camp.contactEmail,
+        template: camp.template,
       }),
     })),
   };

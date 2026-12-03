@@ -4,6 +4,8 @@ import { requireArea } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import StaffHeader from "@/components/StaffHeader";
 import PublicFormClient from "@/app/register/[audience]/PublicFormClient";
+import CampBrandHeader from "@/components/CampBrandHeader";
+import { campBrand } from "@/lib/camp-brand";
 import {
   AUDIENCE_LABELS,
   normalizeOptions,
@@ -39,7 +41,7 @@ export default async function FormPreviewPage({
   if (!period) notFound();
 
   const [{ data: camp }, { data: definitions }] = await Promise.all([
-    supabase.from("camps").select("name").eq("id", campId).maybeSingle(),
+    supabase.from("camps").select("name, logo_url, primary_color").eq("id", campId).maybeSingle(),
     supabase
       .from("form_definitions")
       .select("id, version, title, intro_text, success_text, published_at")
@@ -88,6 +90,7 @@ export default async function FormPreviewPage({
           </span>
         </div>
       </div>
+      {shown && <CampBrandHeader brand={camp ? campBrand(camp) : null} />}
       {shown && (
         <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
           <div className="mb-6">

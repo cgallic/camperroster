@@ -7,6 +7,8 @@ import { stripeClient, tuitionPaymentsEnabled } from "@/lib/stripe";
 import { formatCents } from "@/lib/pricing";
 import { camperDisplayName, checkPaymentText, isPayToken, joinNames } from "@/lib/family-payments";
 import PayButton from "./PayButton";
+import CampBrandHeader from "@/components/CampBrandHeader";
+import { campBrand } from "@/lib/camp-brand";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +48,7 @@ export default async function PayPage({
   if (!invoice) notFound();
 
   const [{ data: camp }, { data: campCheck }, { data: family }, { data: campers }, { data: nextItem }] = await Promise.all([
-    db.from("camps").select("name").eq("id", invoice.camp_id).maybeSingle(),
+    db.from("camps").select("name, logo_url, primary_color").eq("id", invoice.camp_id).maybeSingle(),
     db.from("camps").select("check_payment_instructions").eq("id", invoice.camp_id).maybeSingle(),
     db.from("families").select("household_name").eq("id", invoice.family_id).maybeSingle(),
     db
@@ -83,6 +85,8 @@ export default async function PayPage({
   }
 
   return (
+    <>
+    <CampBrandHeader brand={camp ? campBrand(camp) : null} showSignIn={false} />
     <main className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
       <div>
         <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-3 py-1 rounded-full uppercase">
@@ -141,6 +145,7 @@ export default async function PayPage({
         </div>
       )}
     </main>
+    </>
   );
 }
 

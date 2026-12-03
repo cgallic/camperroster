@@ -6,6 +6,7 @@ import { stripeClient, webhookSecret } from "@/lib/stripe";
 import { recomputeInvoiceTotals } from "@/lib/invoicing";
 import { buildPaymentReceipt, camperDisplayName, selectReminderRecipients } from "@/lib/family-payments";
 import { loadPaymentContext } from "@/lib/family-payments-server";
+import { loadCampTemplate } from "@/lib/message-templates";
 import { captureServerEvent } from "@/lib/posthog-server";
 
 export const runtime = "nodejs";
@@ -250,7 +251,7 @@ async function queueReceipt(db: Db, payment: PaymentRow, amountCents: number, st
       .maybeSingle();
     if (!invoice) throw new Error("invoice not found");
 
-    const [{ data: camp }, { data: family }, { data: campers }, { data: guardians }, pay] = await Promise.all([
+    const [{ data: camp }, { data: family }, { data: campers }, { data: guardians }, pay, template] = await Promise.all([
       db.from("camps").select("name").eq("id", invoice.camp_id).maybeSingle(),
       db.from("families").select("household_name").eq("id", invoice.family_id).maybeSingle(),
       db
@@ -260,6 +261,7 @@ async function queueReceipt(db: Db, payment: PaymentRow, amountCents: number, st
         .eq("camp_id", invoice.camp_id),
       db.from("guardians").select("email, first_name, last_name").eq("family_id", invoice.family_id).eq("camp_id", invoice.camp_id),
       loadPaymentContext(db, invoice.id, invoice.camp_id),
+      loadCampTemplate(db, invoice.camp_id, ["payment_receipt"]),
     ]);
 
     const householdName = family?.household_name ?? "Camp family";
@@ -282,6 +284,7 @@ async function queueReceipt(db: Db, payment: PaymentRow, amountCents: number, st
       camperNames: (campers ?? []).map((c) => camperDisplayName(c)),
       balanceCents,
       payUrl: pay.onlinePayment ? pay.payUrl : null,
+      template,
     });
 
     const now = new Date().toISOString();

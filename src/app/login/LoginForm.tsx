@@ -21,6 +21,8 @@ export default function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
   const [sendingReset, setSendingReset] = useState(false);
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  const [sendingLink, setSendingLink] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +66,31 @@ export default function LoginForm() {
       setError(resetError instanceof Error ? resetError.message : "Could not request a password reset.");
     } finally {
       setSendingReset(false);
+    }
+  };
+
+  // Parents who registered on a public form never set a password.
+  const requestParentLink = async () => {
+    if (!email) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setSendingLink(true);
+    setError(null);
+    setLinkNotice(null);
+    try {
+      const res = await fetch("/api/auth/parent-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || "We could not send a sign-in link.");
+      setLinkNotice(String(data.message));
+    } catch (linkError) {
+      setError(linkError instanceof Error ? linkError.message : "We could not send a sign-in link.");
+    } finally {
+      setSendingLink(false);
     }
   };
 
@@ -150,6 +177,22 @@ export default function LoginForm() {
             </>
           )}
         </button>
+
+        {linkNotice && <div role="status" className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-xs font-semibold text-emerald-900">{linkNotice} Check your spam folder if it isn&apos;t in your inbox.</div>}
+
+        <div className="rounded-xl border-2 border-stone-200 p-4 space-y-2">
+          <p className="text-xs text-stone-700">
+            <b className="text-stone-900">Parents:</b> registered online and never set a password? Enter your email above and we will email you a link to sign in.
+          </p>
+          <button
+            type="button"
+            onClick={requestParentLink}
+            disabled={sendingLink}
+            className="w-full py-3 rounded-xl border-2 border-forest-900 text-forest-900 font-bold text-sm disabled:opacity-50"
+          >
+            {sendingLink ? "Sending..." : "Email me a sign-in link"}
+          </button>
+        </div>
 
         <p className="text-center text-xs text-stone-500">
           No account yet?{" "}

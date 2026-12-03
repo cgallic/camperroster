@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { isSetupIncompleteError, resolveCampWithRolesOrRespond, setupIncompleteResponse } from "@/lib/auth";
+import { campFeatureOn } from "@/lib/camp-features-server";
+
+/** Postgres "relation does not exist", or PostgREST's "not in the schema cache". */
+function isMissingTable(error: { code?: string | null }): boolean {
+  return error.code === "42P01" || error.code === "PGRST205";
+}
 
 /**
  * Bunk notes. Staff-only, tenant-scoped.
@@ -18,6 +24,9 @@ export async function GET(req: Request) {
   const resolved = await resolveCampWithRolesOrRespond(["registrar"]);
   if (resolved.response) return resolved.response;
   const { camp } = resolved;
+  if (!(await campFeatureOn(camp.campId, "bunk_notes"))) {
+    return NextResponse.json({ success: true, notes: [], available: false });
+  }
 
   try {
     const { searchParams } = new URL(req.url);
@@ -36,6 +45,8 @@ export async function GET(req: Request) {
 
     const { data, error } = await query;
     if (error) {
+      // A database built before bunk notes existed has no table: nothing to show.
+      if (isMissingTable(error)) return NextResponse.json({ success: true, notes: [], available: false });
       if (isSetupIncompleteError(error)) return setupIncompleteResponse(error);
       throw error;
     }

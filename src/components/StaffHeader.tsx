@@ -7,6 +7,7 @@ import { navigationForRole } from "@/lib/staff-navigation";
 import { readCampFeatures } from "@/lib/camp-features";
 import SignOutButton from "./SignOutButton";
 import Link from "next/link";
+import { CircleHelp, KeyRound } from "lucide-react";
 import { isDemoEmail } from "@/lib/demo/constants";
 import StaffNavigation from "./StaffNavigation";
 import StaffIdentify from "./analytics/StaffIdentify";
@@ -50,11 +51,11 @@ export default async function StaffHeader() {
       )}
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex items-center justify-between gap-3 border-b border-stone-100 py-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="font-display text-sm font-black tracking-tight text-forest-950">CamperRoster</span>
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+            <span className="hidden font-display text-sm font-black tracking-tight text-forest-950 sm:inline">CamperRoster</span>
             {current && (
               <>
-                <span className="h-4 w-px bg-stone-200" aria-hidden="true" />
+                <span className="hidden h-4 w-px bg-stone-200 sm:block" aria-hidden="true" />
                 <CampSwitcher
                   current={{ campId: current.campId, campName: current.campName, role: current.role }}
                   camps={camps.map((c) => ({ campId: c.campId, campName: c.campName, role: c.role }))}
@@ -64,15 +65,32 @@ export default async function StaffHeader() {
             <span className="hidden h-4 w-px bg-stone-200 sm:block" aria-hidden="true" />
             <span className="hidden max-w-64 truncate text-xs font-semibold text-stone-500 sm:block">{user.email}</span>
             {membership && (
-              <span className="shrink-0 rounded-full border border-forest-100 bg-forest-50 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-forest-800">
-                {membership.role === "director" ? "super admin" : membership.role.replace("_", " ")}
+              <span className="hidden shrink-0 rounded-full border border-forest-100 bg-forest-50 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-forest-800 sm:inline">
+                {membership.role.replace("_", " ")}
               </span>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {membership && (
+              <Link
+                href="/admin/help"
+                aria-label="Help"
+                className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50 sm:px-3"
+              >
+                <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Help</span>
+              </Link>
+            )}
             {membership && !isDemoEmail(user.email) && <FeedbackButton />}
             {!isDemoEmail(user.email) && (
-              <Link href="/reset-password" className="rounded-xl px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50">Change password</Link>
+              <Link
+                href="/reset-password"
+                aria-label="Change password"
+                className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50 sm:px-3"
+              >
+                <KeyRound className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
+                <span className="hidden sm:inline">Change password</span>
+              </Link>
             )}
             <SignOutButton />
           </div>

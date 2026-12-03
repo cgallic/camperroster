@@ -3,6 +3,8 @@ import type { FormAnswers, FormField } from "./forms.ts";
 import { renderTemplate, STANDARD_TEMPLATES, type EmailTemplate, type Recipient } from "./email.ts";
 import { formatCents } from "./pricing.ts";
 import { isAutomaticMessageOn, loadAutomaticMessageSettings } from "./automatic-messages.ts";
+import { UNDER_REVIEW_RECEIPT_LINE } from "./camper-review.ts";
+import { formReceivedCodes, loadCampTemplate } from "./message-templates.ts";
 
 /**
  * What goes out after a public form is submitted: a receipt to the person who
@@ -39,6 +41,14 @@ export type ConfirmationInput = {
   /** False when switched off in Camp settings > Automatic messages. */
   sendReceipt?: boolean;
   sendDirectorAlert?: boolean;
+  /** A camper was held for leadership review: the receipt says so. */
+  underReview?: boolean;
+  /** First name for the greeting ("Hello Dana,"); the plain "Hello," without one. */
+  greetingName?: string | null;
+  /** First names of campers who went on the waitlist because their cabin is full. */
+  waitlistedCampers?: string[];
+  /** True when every camper on the form is on the waitlist: no tuition is asked for yet. */
+  everyoneWaitlisted?: boolean;
 };
 
 export const FORM_RECEIVED_TEMPLATE_CODE = "form_received";
@@ -57,12 +67,12 @@ export function defaultFormReceivedTemplate(): EmailTemplate {
  */
 export function composeFormReceived(
   template: Pick<EmailTemplate, "subject" | "body"> | null | undefined,
-  values: { campName: string; formTitle: string; detailLines: string[] },
+  values: { campName: string; formTitle: string; detailLines: string[]; greetingName?: string | null },
 ): { subject: string; body: string } {
   const t = template ?? defaultFormReceivedTemplate();
   const merge = { camp_name: values.campName, form_title: values.formTitle };
   // Merge first, so nothing in the inserted lines is ever read as a placeholder.
-  let body = renderTemplate(t.body, merge);
+  let body = greet(renderTemplate(t.body, merge), values.greetingName);
   const details = values.detailLines.join("\n");
   const slot = /\n*\{\{\s*form_details\s*\}\}/;
   if (slot.test(body)) {
@@ -71,6 +81,34 @@ export function composeFormReceived(
     body = `${body}\n${details}`;
   }
   return { subject: renderTemplate(t.subject, merge), body };
+}
+
+/**
+ * Puts the name into a bare opening greeting: "Hello," becomes "Hello Dana,".
+ * Any other opening line is the camp's own wording and is left alone.
+ */
+export function greet(body: string, name: string | null | undefined): string {
+  const first = (name ?? "").trim();
+  if (!first) return body;
+  return body.replace(/^(Hello|Hi|Dear)\s*,/, (_m, word: string) => `${word} ${first},`);
+}
+
+/** The receipt lines for campers placed on the waitlist. Empty when there are none. */
+export function waitlistLines(names: string[] | undefined, everyoneWaitlisted: boolean): string[] {
+  const list = (names ?? []).map((n) => n.trim()).filter(Boolean);
+  if (list.length === 0) return [];
+  const who =
+    list.length === 1
+      ? `${list[0]} is on the waitlist. The cabin for that grade is full right now.`
+      : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]} are on the waitlist. The cabins for their grades are full right now.`;
+  return [
+    "",
+    who,
+    "We will email you if a spot opens.",
+    everyoneWaitlisted
+      ? "You don't need to pay anything yet. Tuition is due only once a spot opens."
+      : "The tuition below counts every camper on this form. Contact the camp office about tuition for a camper on the waitlist.",
+  ];
 }
 
 export type DocumentUploadLink = { camperName: string; url: string };
@@ -125,7 +163,13 @@ export function buildConfirmationMessages(input: ConfirmationInput): QueuedMessa
     const receipt = composeFormReceived(input.receiptTemplate, {
       campName: input.campName,
       formTitle: input.formTitle,
-      detailLines: [...paymentLines(input.payment), ...documentUploadLinkLines(input.uploadLinks)],
+      greetingName: input.greetingName,
+      detailLines: [
+        ...(input.underReview ? ["", UNDER_REVIEW_RECEIPT_LINE] : []),
+        ...waitlistLines(input.waitlistedCampers, input.everyoneWaitlisted === true),
+        ...(input.everyoneWaitlisted ? [] : paymentLines(input.payment)),
+        ...documentUploadLinkLines(input.uploadLinks),
+      ],
     });
     messages.push({
       subject: receipt.subject,
@@ -141,6 +185,7 @@ export function buildConfirmationMessages(input: ConfirmationInput): QueuedMessa
       subject: `New submission: ${input.formTitle}`,
       body: [
         `A new "${input.formTitle}" form was submitted${email ? ` by ${email}` : ""}.`,
+        ...(input.underReview ? ["", "It has flagged answers, so the camper is waiting for Accept in Current Intake."] : []),
         "",
         "Open the director portal to review it.",
       ].join("\n"),
@@ -191,24 +236,27 @@ export async function queueConfirmationMessages(
   fields: ConfirmationInput["fields"],
   answers: FormAnswers,
   uploadLinks?: DocumentUploadLink[],
-  payment: ConfirmationPayment | null = null
+  payment: ConfirmationPayment | null = null,
+  underReview = false,
+  family: Pick<ConfirmationInput, "greetingName" | "waitlistedCampers" | "everyoneWaitlisted"> = {},
 ): Promise<void> {
   try {
-    const [{ data: camp }, { data: form }, { data: cc }, { data: template }, switches] = await Promise.all([
+    const [{ data: camp }, { data: form }, { data: cc }, switches] = await Promise.all([
       db.from("camps").select("name, director_email").eq("id", campId).maybeSingle(),
-      db.from("form_definitions").select("title").eq("id", formId).maybeSingle(),
+      db.from("form_definitions").select("title, period_id").eq("id", formId).maybeSingle(),
       // Read on its own so a database without the CC column still sends the
       // confirmation and the alert, just without the copies.
       db.from("camps").select("director_cc_emails").eq("id", campId).maybeSingle(),
-      db
-        .from("email_templates")
-        .select("subject, body")
-        .eq("camp_id", campId)
-        .eq("code", FORM_RECEIVED_TEMPLATE_CODE)
-        .maybeSingle(),
       loadAutomaticMessageSettings(db, campId),
     ]);
     if (!camp) return;
+
+    // Families, adult volunteers and teen volunteers can each have their own
+    // receipt; without one, the camp-wide "form_received", then the default.
+    const { data: period } = form?.period_id
+      ? await db.from("registration_periods").select("audience").eq("id", form.period_id).maybeSingle()
+      : { data: null };
+    const template = await loadCampTemplate(db, campId, formReceivedCodes(period?.audience));
 
     const messages = buildConfirmationMessages({
       campName: camp.name,
@@ -219,9 +267,11 @@ export async function queueConfirmationMessages(
       fields,
       answers,
       uploadLinks,
-      receiptTemplate: template?.subject && template?.body ? template : null,
+      receiptTemplate: template,
       sendReceipt: isAutomaticMessageOn(switches, "form_confirmation"),
       sendDirectorAlert: isAutomaticMessageOn(switches, "form_director_alert"),
+      underReview,
+      ...family,
     });
     if (messages.length === 0) return;
 

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { AlertTriangle, ArrowLeft, CheckCircle2, CreditCard, Loader2, Search, ShoppingBag } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CreditCard, Loader2, Search, ShoppingBag } from "lucide-react";
 import { formatMoney, safeApiMessage } from "@/lib/operations";
 
 type Wallet = { id: string; name: string; balanceCents: number };
@@ -84,7 +83,6 @@ export default function CanteenPosPage() {
       <div className="max-w-6xl mx-auto space-y-7">
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <Link href="/admin" className="inline-flex items-center gap-2 text-xs font-bold text-stone-500 hover:text-stone-900"><ArrowLeft className="w-4 h-4" />Director hub</Link>
             <h1 className="font-display font-black text-3xl text-stone-900 flex items-center gap-3 mt-2"><ShoppingBag className="w-8 h-8 text-forest-800" />Canteen wallet register</h1>
             <p className="text-sm text-stone-600 mt-1">{campName} · Charges post to the audited wallet ledger.</p>
           </div>
