@@ -48,6 +48,7 @@ const expectedFiles = [
   "20261203120300_report_templates.sql",
   "20261203120400_feedback_and_automatic_messages.sql",
   "20261203120500_camp_feature_switches.sql",
+  "20261203150200_scheduled_document_reminders.sql",
 ];
 
 assert.deepEqual(

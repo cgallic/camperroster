@@ -1,6 +1,7 @@
 import { isValidEmail } from "./formContracts.ts";
 import { formatCents } from "./pricing.ts";
 import type { Recipient } from "./email.ts";
+import { composeAutomaticMessage, type TemplateText } from "./message-templates.ts";
 
 /**
  * What a family without a portal login sees and receives about money: the
@@ -80,11 +81,28 @@ export type ReceiptInput = {
   balanceCents: number;
   /** Absolute pay-page link, included only while a balance remains. */
   payUrl: string | null;
+  /** The camp's own "payment_receipt" wording; null keeps the standard text. */
+  template?: TemplateText | null;
 };
 
 export function buildPaymentReceipt(input: ReceiptInput): ComposedEmail {
   const campers = joinNames(input.camperNames);
   const balance = Math.max(0, input.balanceCents);
+  if (input.template) {
+    const details = [balance > 0 ? `Remaining balance: ${formatCents(balance)}` : "Your balance is now paid in full."];
+    if (balance > 0 && input.payUrl) details.push("", `You can pay the rest at ${input.payUrl}`);
+    return composeAutomaticMessage(
+      input.template,
+      {
+        camp_name: input.campName,
+        household_name: input.householdName,
+        amount: formatCents(input.amountCents),
+        camper_names: campers || "your campers",
+        balance_details: details.join("\n"),
+      },
+      ["balance_details"],
+    );
+  }
   const lines = [
     `Dear ${input.householdName},`,
     "",
@@ -109,10 +127,32 @@ export type BalanceReminderInput = {
   payUrl: string | null;
   checkInstructions: string;
   contactEmail: string | null;
+  /** The camp's own "balance_reminder" wording; null keeps the standard text. */
+  template?: TemplateText | null;
 };
 
 export function buildBalanceReminder(input: BalanceReminderInput): ComposedEmail {
   const campers = joinNames(input.camperNames);
+  if (input.template) {
+    const payment =
+      input.onlinePayment && input.payUrl
+        ? [`You can see your invoice and pay online at ${input.payUrl}`, "", input.checkInstructions]
+        : [input.checkInstructions];
+    return composeAutomaticMessage(
+      input.template,
+      {
+        camp_name: input.campName,
+        household_name: input.householdName,
+        camper_names: campers || "your campers",
+        balance: formatCents(input.balanceCents),
+        next_due_on: input.nextDueOn ?? "",
+        next_payment_line: input.nextDueOn ? `The next payment is due on ${input.nextDueOn}.` : "",
+        payment_details: payment.join("\n"),
+        contact_email: input.contactEmail || "the camp office",
+      },
+      ["payment_details"],
+    );
+  }
   const lines = [
     `Dear ${input.householdName},`,
     "",
@@ -141,20 +181,53 @@ export type DocumentsReminderInput = {
   campers: { name: string; missing: string[]; uploadUrl?: string | null }[];
   formsDueOn: string | null;
   contactEmail: string | null;
+  /** True once the forms due date has passed: the due line says "were due". */
+  overdue?: boolean;
+  /** The camp's own "documents_reminder" wording; null keeps the standard text. */
+  template?: TemplateText | null;
 };
 
-export function buildDocumentsReminder(input: DocumentsReminderInput): ComposedEmail {
-  const lines = [`Dear ${input.householdName},`, "", `${input.campName} is still waiting on some paperwork:`, ""];
-  for (const camper of input.campers) {
+/** The sentence about the forms due date, or "" when the season has none. */
+export function documentsDueLine(formsDueOn: string | null, overdue = false): string {
+  if (!formsDueOn) return "";
+  return overdue
+    ? `These were due on ${formsDueOn}. Please send them as soon as you can.`
+    : `Everything is due by ${formsDueOn}.`;
+}
+
+function missingListLines(campers: DocumentsReminderInput["campers"]): string[] {
+  const lines: string[] = [];
+  for (const camper of campers) {
     lines.push(`${camper.name}:`);
     for (const item of camper.missing) lines.push(`  - ${item}`);
     if (camper.uploadUrl) lines.push(`  Upload ${camper.name}'s documents here: ${camper.uploadUrl}`);
     lines.push("");
   }
-  if (input.formsDueOn) lines.push(`Everything is due by ${input.formsDueOn}.`, "");
-  if (input.campers.some((c) => c.uploadUrl)) {
-    lines.push("Upload links are private to your family. Please don't share them.", "");
+  return lines;
+}
+
+export function buildDocumentsReminder(input: DocumentsReminderInput): ComposedEmail {
+  const privateNote = input.campers.some((c) => c.uploadUrl)
+    ? "Upload links are private to your family. Please don't share them."
+    : "";
+  if (input.template) {
+    return composeAutomaticMessage(
+      input.template,
+      {
+        camp_name: input.campName,
+        household_name: input.householdName,
+        missing_list: [...missingListLines(input.campers), privateNote].join("\n").trim(),
+        forms_due_on: input.formsDueOn ?? "",
+        due_line: documentsDueLine(input.formsDueOn, input.overdue),
+        contact_email: input.contactEmail || "the camp office",
+      },
+      ["missing_list"],
+    );
   }
+  const lines = [`Dear ${input.householdName},`, "", `${input.campName} is still waiting on some paperwork:`, ""];
+  lines.push(...missingListLines(input.campers));
+  if (input.formsDueOn) lines.push(documentsDueLine(input.formsDueOn, input.overdue), "");
+  if (privateNote) lines.push(privateNote, "");
   lines.push(
     input.contactEmail
       ? `If you have questions or need the forms again, write to ${input.contactEmail}.`
