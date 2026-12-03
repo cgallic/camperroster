@@ -21,6 +21,12 @@ import {
   type RegistrationIntakeRow,
   type VolunteerIntakeRow,
 } from "@/lib/intake";
+import { describeFlag, type RaisedFlag } from "@/lib/form-flags";
+import { markFlagsReviewed } from "./actions";
+
+/** Flagged answers on a row, waiting for someone to review them. */
+export type IntakeFlags = { submissionId: string; flags: RaisedFlag[] };
+export type Flagged<T> = T & { flags?: IntakeFlags };
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -43,7 +49,47 @@ function contact(email: string, phone: string) {
   );
 }
 
-const registrationColumns: Column<RegistrationIntakeRow>[] = [
+/**
+ * The "Flagged" badge with its reasons. Mark reviewed records who looked and
+ * when; it does not accept or decline anyone.
+ */
+function FlagNote({ flags }: { flags?: IntakeFlags }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!flags || flags.flags.length === 0) return null;
+  const review = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await markFlagsReviewed(flags.submissionId);
+      if (!result.ok) setError(result.message);
+      router.refresh();
+    } catch {
+      setError("That didn't save. Reload the page and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span className="mt-2 block rounded-xl border border-alert-red-border bg-alert-red-bg p-2 text-xs text-alert-red">
+      <span className="flex flex-wrap items-center gap-2">
+        <Badge tone="overdue">Flagged</Badge>
+        <Button size="sm" variant="secondary" onClick={review} disabled={busy}>
+          {busy ? "Saving..." : "Mark reviewed"}
+        </Button>
+      </span>
+      <span className="mt-1 block space-y-0.5">
+        {flags.flags.map((flag, index) => (
+          <span key={`${flag.field_key}-${index}`} className="block whitespace-pre-wrap">{describeFlag(flag)}</span>
+        ))}
+      </span>
+      {error && <span className="mt-1 block font-semibold">{error}</span>}
+    </span>
+  );
+}
+
+const registrationColumns: Column<Flagged<RegistrationIntakeRow>>[] = [
   {
     key: "camper",
     header: "Camper",
@@ -52,6 +98,7 @@ const registrationColumns: Column<RegistrationIntakeRow>[] = [
       <span>
         <b className="block text-stone-900">{row.camperName}</b>
         <span className="text-xs text-stone-500">Guardian: {row.guardianName}</span>
+        <FlagNote flags={row.flags} />
       </span>
     ),
   },
@@ -71,9 +118,19 @@ type AcceptancePreview = {
   problems: string[];
 };
 
-function volunteerColumns(onDecide: (row: VolunteerIntakeRow, decision: Decision) => void): Column<VolunteerIntakeRow>[] {
+function volunteerColumns(onDecide: (row: VolunteerIntakeRow, decision: Decision) => void): Column<Flagged<VolunteerIntakeRow>>[] {
   return [
-    { key: "applicant", header: "Applicant", primary: true, cell: (row) => <b className="text-stone-900">{row.applicantName}</b> },
+    {
+      key: "applicant",
+      header: "Applicant",
+      primary: true,
+      cell: (row) => (
+        <span>
+          <b className="text-stone-900">{row.applicantName}</b>
+          <FlagNote flags={row.flags} />
+        </span>
+      ),
+    },
     { key: "contact", header: "Contact", cell: (row) => contact(row.email, row.phone) },
     { key: "role", header: "Role", cell: (row) => row.role },
     { key: "status", header: "Application", cell: (row) => <Badge tone={toneFor(row.status)}>{humanizeStatus(row.status || "unknown")}</Badge> },
@@ -212,7 +269,7 @@ function DecisionDrawer({
   );
 }
 
-const customColumns: Column<CustomIntakeRow>[] = [
+const customColumns: Column<Flagged<CustomIntakeRow>>[] = [
   {
     key: "form",
     header: "Form",
@@ -221,6 +278,7 @@ const customColumns: Column<CustomIntakeRow>[] = [
       <span>
         <b className="block text-stone-900">{row.formTitle}</b>
         <span className="text-xs text-stone-500">{humanizeStatus(row.audience || "custom response")}</span>
+        <FlagNote flags={row.flags} />
       </span>
     ),
   },
@@ -251,15 +309,19 @@ export default function IntakeClient({
   volunteers,
   custom,
   totals,
+  initialFlaggedOnly = false,
 }: {
-  registrations: RegistrationIntakeRow[];
-  volunteers: VolunteerIntakeRow[];
-  custom: CustomIntakeRow[];
+  registrations: Flagged<RegistrationIntakeRow>[];
+  volunteers: Flagged<VolunteerIntakeRow>[];
+  custom: Flagged<CustomIntakeRow>[];
   totals: Record<IntakeKind, number>;
+  initialFlaggedOnly?: boolean;
 }) {
   const router = useRouter();
   const [kind, setKind] = useState<IntakeKind>("registrations");
   const [query, setQuery] = useState("");
+  const [flaggedOnly, setFlaggedOnly] = useState(initialFlaggedOnly);
+  const flaggedCount = registrations.filter((r) => r.flags).length + volunteers.filter((r) => r.flags).length + custom.filter((r) => r.flags).length;
   const [deciding, setDeciding] = useState<{ row: VolunteerIntakeRow; decision: Decision } | null>(null);
   const [decided, setDecided] = useState<Record<string, Decision>>({});
   const [notice, setNotice] = useState<string | null>(null);
@@ -272,23 +334,23 @@ export default function IntakeClient({
   );
 
   const filteredRegistrations = useMemo(
-    () => registrations.filter((row) => matchesIntakeSearch([
+    () => registrations.filter((row) => (!flaggedOnly || row.flags) && matchesIntakeSearch([
       row.camperName, row.guardianName, row.guardianEmail, row.guardianPhone,
       row.sessionName, row.status, row.paymentPlan,
     ], query)),
-    [registrations, query],
+    [registrations, query, flaggedOnly],
   );
   const filteredVolunteers = useMemo(
-    () => volunteers.map((row) => (decided[row.id] ? { ...row, status: decided[row.id] } : row)).filter((row) => matchesIntakeSearch([
+    () => volunteers.map((row) => (decided[row.id] ? { ...row, status: decided[row.id] } : row)).filter((row) => (!flaggedOnly || row.flags) && matchesIntakeSearch([
       row.applicantName, row.email, row.phone, row.role, row.status, row.backgroundStatus,
     ], query)),
-    [volunteers, decided, query],
+    [volunteers, decided, query, flaggedOnly],
   );
   const filteredCustom = useMemo(
-    () => custom.filter((row) => matchesIntakeSearch([
+    () => custom.filter((row) => (!flaggedOnly || row.flags) && matchesIntakeSearch([
       row.formTitle, row.audience, searchableAnswerText(row.answers),
     ], query)),
-    [custom, query],
+    [custom, query, flaggedOnly],
   );
 
   const tabs: Array<{ kind: IntakeKind; label: string }> = [
@@ -327,6 +389,20 @@ export default function IntakeClient({
               {tab.label} ({totals[tab.kind]})
             </button>
           ))}
+          {(flaggedCount > 0 || flaggedOnly) && (
+            <button
+              type="button"
+              aria-pressed={flaggedOnly}
+              onClick={() => setFlaggedOnly((on) => !on)}
+              className={`rounded-full border px-3 py-2 text-xs font-bold transition ${
+                flaggedOnly
+                  ? "border-alert-red bg-alert-red text-white"
+                  : "border-alert-red-border bg-alert-red-bg text-alert-red hover:border-alert-red"
+              }`}
+            >
+              Flagged only ({flaggedCount})
+            </button>
+          )}
         </div>
         <label className="min-w-0 sm:w-80">
           <span className="sr-only">Search intake</span>
@@ -339,7 +415,7 @@ export default function IntakeClient({
           />
         </label>
       </div>
-      {query && <p className="text-xs text-stone-500">Showing {shown} matching record{shown === 1 ? "" : "s"}.</p>}
+      {(query || flaggedOnly) && <p className="text-xs text-stone-500">Showing {shown} matching record{shown === 1 ? "" : "s"}.</p>}
 
       {kind === "registrations" && (
         <DataTable

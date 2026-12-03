@@ -1224,6 +1224,8 @@ export type Database = {
           display_order: number
           field_key: string
           field_type: string
+          flag_label: string | null
+          flag_when: Json | null
           form_id: string
           help_text: string | null
           id: string
@@ -1240,6 +1242,8 @@ export type Database = {
           display_order?: number
           field_key: string
           field_type: string
+          flag_label?: string | null
+          flag_when?: Json | null
           form_id: string
           help_text?: string | null
           id?: string
@@ -1256,6 +1260,8 @@ export type Database = {
           display_order?: number
           field_key?: string
           field_type?: string
+          flag_label?: string | null
+          flag_when?: Json | null
           form_id?: string
           help_text?: string | null
           id?: string
@@ -1288,6 +1294,9 @@ export type Database = {
           answers: Json
           camp_id: string
           created_at: string
+          flags: Json
+          flags_reviewed_at: string | null
+          flags_reviewed_by: string | null
           form_id: string
           id: string
           registration_id: string | null
@@ -1299,6 +1308,9 @@ export type Database = {
           answers?: Json
           camp_id: string
           created_at?: string
+          flags?: Json
+          flags_reviewed_at?: string | null
+          flags_reviewed_by?: string | null
           form_id: string
           id?: string
           registration_id?: string | null
@@ -1310,6 +1322,9 @@ export type Database = {
           answers?: Json
           camp_id?: string
           created_at?: string
+          flags?: Json
+          flags_reviewed_at?: string | null
+          flags_reviewed_by?: string | null
           form_id?: string
           id?: string
           registration_id?: string | null
