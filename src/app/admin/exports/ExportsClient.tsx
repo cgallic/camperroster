@@ -101,7 +101,10 @@ export default function ExportsClient({
   seasonYear,
   formsDueOn,
   templates,
+  children,
 }: {
+  /** The custom reports panel, rendered under the four workbooks. */
+  children?: React.ReactNode;
   role: string;
   cabins: Option[];
   serviceAreas: Option[];
@@ -319,6 +322,8 @@ export default function ExportsClient({
           );
         })}
       </section>
+
+      {children}
 
       <Panel
         title="Email this group"

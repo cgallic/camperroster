@@ -6,6 +6,8 @@ import { badRequest, fromZod, requireMailAdmin } from "../_guard";
 import { composeMessage, defaultScheduleTime, renderTemplate, type Recipient } from "@/lib/email";
 import { applyFilters, loadExportData, parseFilters, type PersonRow } from "@/lib/exports";
 import { WHO_LABELS } from "@/lib/registration-status";
+import { describeFilters, parseDefinition, runReport } from "@/lib/custom-reports";
+import { loadReportData } from "@/lib/custom-reports-data";
 import {
   allFamilyRecipients,
   appendFormLinks,
@@ -50,6 +52,16 @@ async function resolve(db: any, campId: string, params: URLSearchParams) {
   }
   if (params.get("unpaidOnly")) people = people.filter((p) => p.balanceCents > 0);
 
+  return {
+    people,
+    recipients: recipientsFor(people),
+    audienceLabel: describe(params, people.length),
+    sourceView: `/admin/exports?${params.toString()}`,
+  };
+}
+
+/** One recipient per address: a camper's guardian, or the volunteer themselves. */
+function recipientsFor(people: PersonRow[]): Recipient[] {
   const recipients: Recipient[] = [];
   const seen = new Set<string>();
   for (const p of people) {
@@ -65,12 +77,41 @@ async function resolve(db: any, campId: string, params: URLSearchParams) {
       context: contextFor(p),
     });
   }
+  return recipients;
+}
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A custom report from /admin/exports: `report` carries its definition as
+ * JSON. The list is the guardians of the campers it shows, or the volunteers
+ * it shows, resolved now and stored on the draft like any other filter.
+ */
+async function resolveReport(db: any, campId: string, params: URLSearchParams) {
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(params.get("report") ?? "null");
+  } catch {
+    raw = null;
+  }
+  const definition = parseDefinition(raw);
+  const data = await loadReportData(db, campId);
+  const fields = data.catalog[definition.population];
+  const ids = runReport(data.rows[definition.population], definition).map((r) => r.id);
+  const people = ids.map((id) => data.people.get(id)).filter((p): p is PersonRow => Boolean(p));
+  const recipients = recipientsFor(people);
+
+  const name = (params.get("reportName") ?? "").trim().slice(0, 120) || "Custom report";
+  const filters = describeFilters(definition.filters, fields);
+  const who = definition.population === "campers" ? "guardians of" : "";
+  const reportId = params.get("reportId");
   return {
     people,
     recipients,
-    audienceLabel: describe(params, people.length),
-    sourceView: `/admin/exports?${params.toString()}`,
+    audienceLabel: `${name}${filters ? `: ${filters}` : ""}, ${who ? `${who} ` : ""}${people.length} ${
+      definition.population === "campers" ? "camper" : "volunteer"
+    }${people.length === 1 ? "" : "s"} (${recipients.length} recipient${recipients.length === 1 ? "" : "s"})`,
+    sourceView: reportId && UUID_RE.test(reportId) ? `/admin/exports?reportId=${reportId}` : "/admin/exports",
   };
 }
 
@@ -105,7 +146,9 @@ async function resolveOnFile(db: any, campId: string, audience: OnFileAudience) 
 
 async function resolveAny(db: any, campId: string, params: URLSearchParams) {
   const audience = params.get("audience");
-  return isOnFileAudience(audience) ? resolveOnFile(db, campId, audience) : resolve(db, campId, params);
+  if (isOnFileAudience(audience)) return resolveOnFile(db, campId, audience);
+  if (params.get("report")) return resolveReport(db, campId, params);
+  return resolve(db, campId, params);
 }
 
 /** Absolute public form links for an on-file audience, when the sender asked for them. */

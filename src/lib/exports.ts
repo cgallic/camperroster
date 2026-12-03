@@ -130,6 +130,8 @@ export function filtersToQuery(filters: Partial<ExportFilters>): string {
 
 export type PersonRow = {
   id: string;
+  /** The camper behind a camper row (its id is the registration's); null for volunteers. */
+  camperId: string | null;
   population: Population;
   who: WhoCategory;
   firstName: string;
@@ -465,6 +467,7 @@ export async function loadExportData(db: Db, campId: string, today = new Date())
 
     people.push({
       id: reg.id,
+      camperId: camper.id ?? null,
       population: "camper",
       who: whoCategory({
         population: "camper",
@@ -552,6 +555,7 @@ export async function loadExportData(db: Db, campId: string, today = new Date())
 
     people.push({
       id: app.id,
+      camperId: null,
       population,
       who: whoCategory({ population, isReturning: returningStaff.has(app.id), isWaitlisted: Boolean(wl) }),
       firstName: app.first_name ?? "",
