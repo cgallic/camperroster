@@ -94,7 +94,12 @@ function same(answer: string | number, expected: string): boolean {
   return String(answer).trim().toLowerCase() === expected.trim().toLowerCase();
 }
 
-function matches(rule: FlagRule, value: AnswerValue): boolean {
+/**
+ * Whether one answer meets a rule. Also used by document_types.required_when,
+ * so "required only when this answer matches" reads answers the same way a
+ * flag does.
+ */
+export function matches(rule: FlagRule, value: AnswerValue): boolean {
   if (isBlank(value)) return false;
   if (rule.op === "any") {
     return typeof value === "string" ? !NOTHING_WORDS.has(value.trim().toLowerCase().replace(/\.$/, "")) : true;
