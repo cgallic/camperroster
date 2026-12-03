@@ -4,6 +4,7 @@ import { renderTemplate, STANDARD_TEMPLATES, type EmailTemplate, type Recipient 
 import { formatCents } from "./pricing.ts";
 import { isAutomaticMessageOn, loadAutomaticMessageSettings } from "./automatic-messages.ts";
 import { UNDER_REVIEW_RECEIPT_LINE } from "./camper-review.ts";
+import { formReceivedCodes, loadCampTemplate } from "./message-templates.ts";
 
 /**
  * What goes out after a public form is submitted: a receipt to the person who
@@ -203,21 +204,22 @@ export async function queueConfirmationMessages(
   underReview = false
 ): Promise<void> {
   try {
-    const [{ data: camp }, { data: form }, { data: cc }, { data: template }, switches] = await Promise.all([
+    const [{ data: camp }, { data: form }, { data: cc }, switches] = await Promise.all([
       db.from("camps").select("name, director_email").eq("id", campId).maybeSingle(),
-      db.from("form_definitions").select("title").eq("id", formId).maybeSingle(),
+      db.from("form_definitions").select("title, period_id").eq("id", formId).maybeSingle(),
       // Read on its own so a database without the CC column still sends the
       // confirmation and the alert, just without the copies.
       db.from("camps").select("director_cc_emails").eq("id", campId).maybeSingle(),
-      db
-        .from("email_templates")
-        .select("subject, body")
-        .eq("camp_id", campId)
-        .eq("code", FORM_RECEIVED_TEMPLATE_CODE)
-        .maybeSingle(),
       loadAutomaticMessageSettings(db, campId),
     ]);
     if (!camp) return;
+
+    // Families, adult volunteers and teen volunteers can each have their own
+    // receipt; without one, the camp-wide "form_received", then the default.
+    const { data: period } = form?.period_id
+      ? await db.from("registration_periods").select("audience").eq("id", form.period_id).maybeSingle()
+      : { data: null };
+    const template = await loadCampTemplate(db, campId, formReceivedCodes(period?.audience));
 
     const messages = buildConfirmationMessages({
       campName: camp.name,
@@ -228,7 +230,7 @@ export async function queueConfirmationMessages(
       fields,
       answers,
       uploadLinks,
-      receiptTemplate: template?.subject && template?.body ? template : null,
+      receiptTemplate: template,
       sendReceipt: isAutomaticMessageOn(switches, "form_confirmation"),
       sendDirectorAlert: isAutomaticMessageOn(switches, "form_director_alert"),
       underReview,

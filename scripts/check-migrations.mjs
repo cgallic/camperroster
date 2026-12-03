@@ -49,6 +49,7 @@ const expectedFiles = [
   "20261203120400_feedback_and_automatic_messages.sql",
   "20261203120500_camp_feature_switches.sql",
   "20261203150100_camper_review_hold.sql",
+  "20261203150200_scheduled_document_reminders.sql",
   "20261203150300_documents_carry_over.sql",
 ];
 

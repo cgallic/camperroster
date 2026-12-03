@@ -12,47 +12,92 @@ import {
   type AutomaticMessage,
 } from "@/lib/automatic-messages";
 import { buildConfirmationMessages } from "@/lib/form-confirmation";
-import { buildBalanceReminder, buildDocumentsReminder, buildPaymentReceipt, checkPaymentText } from "@/lib/family-payments";
+import { TEMPLATE_SPECS, templateSpec, type TemplateText } from "@/lib/message-templates";
+import { previewMessage } from "@/lib/message-previews";
+import { describeSchedule } from "@/lib/document-reminder-schedule";
+import { loadDocumentReminderSchedule } from "@/lib/document-reminder-schedule-server";
 import MessagesClient, { type MessageView } from "./MessagesClient";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Every message the system sends on its own, so leadership can see who gets
- * what and when, edit the wording that lives in templates, and switch some off.
+ * what, what sets it off and when, read it as a family would, edit the
+ * wording, and switch some off.
  */
 export default async function AutomaticMessagesPage() {
   const membership = await requireArea("admin", "/admin/settings/messages");
   const supabase = (await createClient()) as any;
 
-  const [{ data: camp }, { data: templates }, settings] = await Promise.all([
+  const [{ data: camp }, { data: templates }, settings, schedule, { data: season }] = await Promise.all([
     supabase.from("camps").select("name, director_email").eq("id", membership.campId).maybeSingle(),
     supabase
       .from("email_templates")
       .select("code, subject, body")
       .eq("camp_id", membership.campId)
-      .in("code", AUTOMATIC_MESSAGES.map((m) => m.templateCode).filter(Boolean)),
+      .in("code", TEMPLATE_SPECS.map((s) => s.code)),
     loadAutomaticMessageSettings(supabase, membership.campId),
+    loadDocumentReminderSchedule(supabase, membership.campId),
+    supabase
+      .from("seasons")
+      .select("forms_due_on")
+      .eq("camp_id", membership.campId)
+      .eq("is_active", true)
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const campName: string = camp?.name ?? "Your camp";
   const contactEmail: string | null = camp?.director_email ?? null;
-  const stored = new Map<string, { subject: string; body: string }>(
-    ((templates ?? []) as { code: string; subject: string; body: string }[]).map((t) => [t.code, t]),
+  const ctx = { campName, contactEmail };
+  const stored = new Map<string, TemplateText>(
+    ((templates ?? []) as { code: string; subject: string; body: string }[])
+      .filter((t) => t.subject?.trim() && t.body?.trim())
+      .map((t) => [t.code, { subject: t.subject, body: t.body }]),
   );
-  const samples = sampleTexts(campName, contactEmail);
+  const standard = (code: string): TemplateText | null => STANDARD_TEMPLATES.find((t) => t.code === code) ?? null;
+  const formsDueOn: string | null = season?.forms_due_on ?? null;
+  const nameOf = (id: string) => AUTOMATIC_MESSAGES.find((m) => m.id === id || m.templateCode === id)?.name ?? id;
 
   const messages: MessageView[] = AUTOMATIC_MESSAGES.map((m) => {
-    const own = m.templateCode ? stored.get(m.templateCode) : undefined;
-    const standard = m.templateCode ? STANDARD_TEMPLATES.find((t) => t.code === m.templateCode) : undefined;
-    const text = own ?? standard ?? samples[m.id] ?? null;
+    const spec = m.templateCode ? templateSpec(m.templateCode) : undefined;
+    const own = m.templateCode ? stored.get(m.templateCode) ?? null : null;
+    const fallback = m.fallbackCode ? stored.get(m.fallbackCode) ?? null : null;
+    // What actually goes out today: the camp's own, then the camp-wide one, then the standard text.
+    const live = own ?? fallback;
+    const preview = spec ? previewMessage(spec.code, live, ctx) : directorAlertPreview(m, campName);
+    const starter = own ?? spec?.starter ?? (m.templateCode ? standard(m.templateCode) : null) ?? fallback ?? (m.fallbackCode ? standard(m.fallbackCode) : null);
+
+    let wordingNote: string | null = null;
+    if (spec && !own) {
+      wordingNote = m.fallbackCode
+        ? `Not saved for this group yet. It sends the ${nameOf(m.fallbackCode)} wording until you save one.`
+        : "Not changed yet. It sends the standard wording until you save your own.";
+    }
+
     return {
-      ...pick(m),
-      subject: text?.subject ?? null,
-      body: text?.body ?? null,
-      editHref: m.templateCode ? `/admin/mail/templates?code=${encodeURIComponent(m.templateCode)}#template-${m.templateCode}` : null,
-      usingDefault: Boolean(m.templateCode && !own),
+      id: m.id,
+      name: m.name,
+      to: m.to,
+      trigger: m.trigger,
+      when: m.scheduled ? describeSchedule(schedule, formsDueOn) : m.when,
+      channel: m.channel,
+      approval: m.approval,
+      textSource: m.sameWordingAs ? `Uses the same wording as ${nameOf(m.sameWordingAs)}. Edit it there.` : m.textSource ?? null,
+      switchKey: m.switchKey ?? null,
       on: m.switchKey ? isAutomaticMessageOn(settings, m.switchKey) : null,
+      preview,
+      editor:
+        spec && starter
+          ? {
+              code: spec.code,
+              placeholders: [...spec.placeholders],
+              draft: starter,
+              standard: spec.starter ?? standard(spec.code) ?? (m.fallbackCode ? standard(m.fallbackCode) : null) ?? starter,
+            }
+          : null,
+      wordingNote,
+      schedule: m.scheduled ? { daysBefore: schedule.daysBefore, daysAfter: schedule.daysAfter, formsDueOn } : null,
     };
   });
 
@@ -63,7 +108,7 @@ export default async function AutomaticMessagesPage() {
         <PageHeader
           eyebrow="Camp settings"
           title="Automatic messages"
-          description="Every email the system sends on its own: who gets it, when, and what it says. Edit the wording, or turn a message off."
+          description="Every email the system sends on its own: who gets it, what sets it off, when it goes out, and what it says. Preview a message, edit the wording, or turn it off."
           actions={
             <Link
               href={membership.role === "director" ? "/admin/settings" : "/admin"}
@@ -89,16 +134,9 @@ export default async function AutomaticMessagesPage() {
   );
 }
 
-function pick(m: AutomaticMessage) {
-  return { id: m.id, name: m.name, to: m.to, when: m.when, channel: m.channel, approval: m.approval, textSource: m.textSource ?? null, switchKey: m.switchKey ?? null };
-}
-
-/**
- * The wording written into the app, shown with example names so leadership
- * can read it as a family would.
- */
-function sampleTexts(campName: string, contactEmail: string | null): Record<string, { subject: string; body: string }> {
-  const out: Record<string, { subject: string; body: string }> = {};
+/** The staff alert's built-in wording, shown with an example form. */
+function directorAlertPreview(m: AutomaticMessage, campName: string) {
+  if (m.id !== "form_director_alert") return null;
   const [alert] = buildConfirmationMessages({
     campName,
     directorEmail: "director@example.com",
@@ -107,32 +145,5 @@ function sampleTexts(campName: string, contactEmail: string | null): Record<stri
     answers: { email: "parent@example.com" },
     sendReceipt: false,
   });
-  if (alert) out.form_director_alert = { subject: alert.subject, body: alert.body };
-  out.balance_reminder = buildBalanceReminder({
-    campName,
-    householdName: "Smith Family",
-    camperNames: ["Sam Smith"],
-    balanceCents: 25000,
-    nextDueOn: null,
-    onlinePayment: true,
-    payUrl: "(their private pay link)",
-    checkInstructions: checkPaymentText(campName, null),
-    contactEmail,
-  });
-  out.documents_reminder = buildDocumentsReminder({
-    campName,
-    householdName: "Smith Family",
-    campers: [{ name: "Sam Smith", missing: ["Medical form"], uploadUrl: "(their private upload link)" }],
-    formsDueOn: null,
-    contactEmail,
-  });
-  out.payment_receipt = buildPaymentReceipt({
-    campName,
-    householdName: "Smith Family",
-    amountCents: 10000,
-    camperNames: ["Sam Smith"],
-    balanceCents: 15000,
-    payUrl: "(their private pay link)",
-  });
-  return out;
+  return alert ? { subject: alert.subject, body: alert.body, unfilled: [] } : null;
 }

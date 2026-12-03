@@ -9,6 +9,7 @@ import {
   withAutomaticMessage,
 } from "./automatic-messages.ts";
 import { STANDARD_TEMPLATES } from "./email.ts";
+import { TEMPLATE_SPECS } from "./message-templates.ts";
 
 test("every message is on until a camp switches it off", () => {
   for (const key of AUTOMATIC_MESSAGE_SWITCHES) {
@@ -41,11 +42,20 @@ test("a database without the column reads as everything on", async () => {
   assert.deepEqual(await loadAutomaticMessageSettings(throwing, "camp"), {});
 });
 
-test("every editable message points at a template the app ships, and every switch is listed", () => {
-  const codes = new Set(STANDARD_TEMPLATES.map((t) => t.code));
+test("every editable message points at a template the page can edit, and every switch is listed", () => {
+  const codes = new Set(TEMPLATE_SPECS.map((t) => t.code));
+  const standard = new Set(STANDARD_TEMPLATES.map((t) => t.code));
+  const ids = new Set(AUTOMATIC_MESSAGES.map((m) => m.id));
   for (const m of AUTOMATIC_MESSAGES) {
     if (m.templateCode) assert.ok(codes.has(m.templateCode), `${m.id} -> ${m.templateCode}`);
+    else if (m.sameWordingAs) assert.ok(ids.has(m.sameWordingAs), `${m.id} -> ${m.sameWordingAs}`);
     else assert.ok(m.textSource, `${m.id} needs a template or a text source`);
+    if (m.fallbackCode) assert.ok(codes.has(m.fallbackCode), `${m.id} falls back to ${m.fallbackCode}`);
+    assert.ok(m.trigger && m.when && m.to, `${m.id} says who, what triggers it and when`);
+  }
+  // An editable message either ships a starting text or is a standard letter.
+  for (const spec of TEMPLATE_SPECS) {
+    assert.ok(spec.starter || standard.has(spec.code) || spec.code.startsWith("form_received_"), spec.code);
   }
   const listed = new Set(AUTOMATIC_MESSAGES.map((m) => m.switchKey).filter(Boolean));
   for (const key of AUTOMATIC_MESSAGE_SWITCHES) assert.ok(listed.has(key), key);
