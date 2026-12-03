@@ -10,6 +10,7 @@ import {
   parseSession,
   parseTiers,
 } from "@/lib/camp-settings";
+import { parseCampFeatures } from "@/lib/camp-features";
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -58,6 +59,29 @@ export async function saveCampDetails(input: unknown): Promise<ActionResult> {
 
   revalidatePath(PATH);
   return { ok: true, message: "Camp details saved." };
+}
+
+// Features ---------------------------------------------------------------------------
+
+export async function saveCampFeatures(input: unknown): Promise<ActionResult> {
+  const guard = await directorCamp();
+  if ("error" in guard) return guard.error;
+  const parsed = parseCampFeatures(input);
+  if (!parsed.ok) return parsed;
+
+  const supabase = await createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from("camps")
+    .update({ features: parsed.data })
+    .eq("id", guard.campId)
+    .select("id")
+    .maybeSingle();
+  if (error) return { ok: false, message: friendlyDbError(error) };
+  if (!data) return NOTHING_SAVED;
+
+  revalidatePath(PATH);
+  return { ok: true, message: "Features saved." };
 }
 
 // Seasons ----------------------------------------------------------------------------

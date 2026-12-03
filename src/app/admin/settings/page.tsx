@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { readCampFeatures } from "@/lib/camp-features";
 import StaffHeader from "@/components/StaffHeader";
 import { PageHeader, PageShell } from "@/components/ui";
 import CampSettingsClient, { type SettingsData } from "./CampSettingsClient";
@@ -28,6 +29,14 @@ export default async function CampSettingsPage() {
       .eq("camp_id", membership.campId)
       .order("start_date"),
   ]);
+
+  // Separate read so the page still loads before the features column exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: featureRow, error: featureError } = await (supabase as any)
+    .from("camps")
+    .select("features")
+    .eq("id", membership.campId)
+    .maybeSingle();
 
   const activeSeason = (seasons ?? []).find((s) => s.is_active) ?? null;
 
@@ -70,6 +79,7 @@ export default async function CampSettingsPage() {
         sessions: (sessions ?? []).map((s) => ({ ...s, is_active: s.is_active !== false, registrations: counts[s.id] ?? 0 })),
         activeSeasonId: activeSeason?.id ?? null,
         tiers: tiers ?? [],
+        features: featureError ? null : readCampFeatures(featureRow?.features),
       }
     : null;
 
@@ -82,12 +92,20 @@ export default async function CampSettingsPage() {
           title="Camp settings"
           description="Your camp's details, seasons, sessions and family pricing. Changes take effect right away."
           actions={
-            <Link
-              href="/admin"
-              className="inline-flex items-center rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
-            >
-              ← Back to Director Hub
-            </Link>
+            <>
+              <Link
+                href="/admin/settings/messages"
+                className="inline-flex items-center rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+              >
+                Automatic messages
+              </Link>
+              <Link
+                href="/admin"
+                className="inline-flex items-center rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+              >
+                ← Back to Director Hub
+              </Link>
+            </>
           }
         />
         {data ? (

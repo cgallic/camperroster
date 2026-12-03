@@ -19,16 +19,21 @@ type Draft = { name: string; subject: string; body: string; mergeKeys: string };
 export default function TemplatesClient({
   templates,
   missingStandard,
+  openCode = null,
 }: {
   templates: TemplateRow[];
   missingStandard: { code: string; name: string }[];
+  /** Opens this template first, for links from Camp settings > Automatic messages. */
+  openCode?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(templates[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(
+    (openCode ? templates.find((t) => t.code === openCode)?.id : undefined) ?? templates[0]?.id ?? null,
+  );
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
 
   const draftOf = (t: TemplateRow): Draft =>
@@ -140,7 +145,7 @@ export default function TemplatesClient({
             const draft = draftOf(t);
             const open = openId === t.id;
             return (
-              <article key={t.id} className="rounded-2xl border border-stone-200 bg-white p-5 space-y-3">
+              <article key={t.id} id={`template-${t.code}`} className="scroll-mt-32 rounded-2xl border border-stone-200 bg-white p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="font-display font-bold text-base text-stone-900">{t.name}</h2>

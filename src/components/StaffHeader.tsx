@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import CampSwitcher from "./CampSwitcher";
 import { createClient } from "@/lib/supabase/server";
 import { navigationForRole } from "@/lib/staff-navigation";
+import { readCampFeatures } from "@/lib/camp-features";
 import SignOutButton from "./SignOutButton";
 import Link from "next/link";
 import { isDemoEmail } from "@/lib/demo/constants";
 import StaffNavigation from "./StaffNavigation";
 import StaffIdentify from "./analytics/StaffIdentify";
+import FeedbackButton from "./FeedbackButton";
 
 /**
  * Shared strip on every guarded staff page: who is signed in, what role they
@@ -30,7 +32,12 @@ export default async function StaffHeader() {
   }
   const membership = current ? { campId: current.campId, role: current.role as Role } : null;
 
-  const navigation = membership ? navigationForRole(membership.role) : [];
+  // Before the features column exists this query errors and everything stays on.
+  const { data: campRow } = membership
+    ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase as any).from("camps").select("features").eq("id", membership.campId).maybeSingle()
+    : { data: null };
+  const navigation = membership ? navigationForRole(membership.role, readCampFeatures(campRow?.features)) : [];
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/95 shadow-[0_1px_0_rgba(28,59,47,0.04)] backdrop-blur-md">
@@ -63,6 +70,7 @@ export default async function StaffHeader() {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {membership && !isDemoEmail(user.email) && <FeedbackButton />}
             {!isDemoEmail(user.email) && (
               <Link href="/reset-password" className="rounded-xl px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50">Change password</Link>
             )}

@@ -7,7 +7,8 @@ import { CURRENT_VOLUNTEER_FILTER, humanizeIntakeValue, type CustomIntakeRow, ty
 import { createClient } from "@/lib/supabase/server";
 import RegistrationStatusPanel from "@/components/RegistrationStatusPanel";
 import { loadFormStatus, type FormStatus } from "../home-status";
-import IntakeClient from "./IntakeClient";
+import { readStoredFlags } from "@/lib/form-flags";
+import IntakeClient, { type Flagged, type IntakeFlags } from "./IntakeClient";
 
 export const dynamic = "force-dynamic";
 
@@ -38,11 +39,48 @@ async function rowsByIds(
   return (data ?? []) as DbRow[];
 }
 
-export default async function AdminIntakePage() {
+/**
+ * Submissions with flagged answers nobody has reviewed yet. Before the flags
+ * columns are migrated this is simply empty.
+ */
+async function loadUnreviewedFlags(supabase: Awaited<ReturnType<typeof createClient>>, campId: string) {
+  const { data, error } = await supabase
+    .from("form_submissions")
+    .select("id, registration_id, staff_application_id, flags")
+    .eq("camp_id", campId)
+    .is("flags_reviewed_at", null)
+    .neq("flags", "[]")
+    .limit(500);
+  const byRegistration = new Map<string, IntakeFlags>();
+  const byVolunteer = new Map<string, IntakeFlags>();
+  const bySubmission = new Map<string, IntakeFlags>();
+  if (error) return { byRegistration, byVolunteer, bySubmission };
+
+  for (const row of (data ?? []) as DbRow[]) {
+    const flags = readStoredFlags(row.flags);
+    if (flags.length === 0) continue;
+    const submissionId = String(row.id);
+    bySubmission.set(submissionId, { submissionId, flags });
+    if (row.staff_application_id) byVolunteer.set(String(row.staff_application_id), { submissionId, flags });
+    // A family submission covers every camper in it; each flag says whose
+    // registration it belongs to, and household questions go on the first.
+    for (const flag of flags) {
+      const registrationId = flag.registration_id ?? row.registration_id;
+      if (!registrationId) continue;
+      const entry = byRegistration.get(String(registrationId)) ?? { submissionId, flags: [] };
+      entry.flags.push(flag);
+      byRegistration.set(String(registrationId), entry);
+    }
+  }
+  return { byRegistration, byVolunteer, bySubmission };
+}
+
+export default async function AdminIntakePage({ searchParams }: { searchParams: Promise<{ flagged?: string }> }) {
   const membership = await requireArea("admin", "/admin/intake");
   const supabase = await createClient();
+  const { flagged } = await searchParams;
 
-  const [forms, registrationResult, volunteerResult, customResult] = await Promise.all([
+  const [forms, registrationResult, volunteerResult, customResult, reviewFlags] = await Promise.all([
     loadFormStatus(supabase, membership.campId),
     supabase
       .from("registrations")
@@ -65,6 +103,7 @@ export default async function AdminIntakePage() {
       .is("staff_application_id", null)
       .order("submitted_at", { ascending: false, nullsFirst: false })
       .limit(500),
+    loadUnreviewedFlags(supabase, membership.campId),
   ]);
 
   for (const result of [registrationResult, volunteerResult, customResult]) {
@@ -106,7 +145,7 @@ export default async function AdminIntakePage() {
   const definitionMap = byId(definitions);
   const periodMap = byId(periods);
 
-  const registrationRows: RegistrationIntakeRow[] = registrations.map((row) => {
+  const registrationRows: Flagged<RegistrationIntakeRow>[] = registrations.map((row) => {
     const camper = camperMap.get(String(row.camper_id));
     const guardian = guardianMap.get(String(row.guardian_id));
     const session = sessionMap.get(String(row.session_id));
@@ -122,10 +161,11 @@ export default async function AdminIntakePage() {
       status: String(row.status ?? "submitted"),
       paymentPlan: String(row.payment_plan ?? ""),
       submittedAt: String(row.created_at ?? ""),
+      flags: reviewFlags.byRegistration.get(String(row.id)),
     };
   });
 
-  const volunteerRows: VolunteerIntakeRow[] = volunteers.map((row) => ({
+  const volunteerRows: Flagged<VolunteerIntakeRow>[] = volunteers.map((row) => ({
     id: String(row.id),
     applicantName: `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || "Applicant name unavailable",
     email: String(row.email ?? ""),
@@ -134,6 +174,7 @@ export default async function AdminIntakePage() {
     status: String(row.status ?? "submitted"),
     backgroundStatus: String(row.background_status ?? ""),
     submittedAt: String(row.created_at ?? ""),
+    flags: reviewFlags.byVolunteer.get(String(row.id)),
   }));
 
   const labelsByForm = new Map<string, Map<string, string>>();
@@ -144,7 +185,7 @@ export default async function AdminIntakePage() {
     labelsByForm.set(formId, labels);
   }
 
-  const customRows: CustomIntakeRow[] = customSubmissions.map((row) => {
+  const customRows: Flagged<CustomIntakeRow>[] = customSubmissions.map((row) => {
     const formId = String(row.form_id);
     const definition = definitionMap.get(formId);
     const period = definition ? periodMap.get(String(definition.period_id)) : undefined;
@@ -161,6 +202,7 @@ export default async function AdminIntakePage() {
       audience: String(period?.audience ?? "custom response"),
       submittedAt: String(row.submitted_at ?? row.created_at ?? ""),
       answers,
+      flags: reviewFlags.bySubmission.get(String(row.id)),
     };
   });
 
@@ -191,7 +233,7 @@ export default async function AdminIntakePage() {
         </StatStrip>
         {totals.registrations + totals.volunteers + totals.custom === 0 && <NothingYet forms={forms} />}
         <RegistrationStatusPanel forms={forms} title="Your registration forms" />
-        <IntakeClient registrations={registrationRows} volunteers={volunteerRows} custom={customRows} totals={totals} />
+        <IntakeClient registrations={registrationRows} volunteers={volunteerRows} custom={customRows} totals={totals} initialFlaggedOnly={flagged === "1"} />
       </PageShell>
     </>
   );

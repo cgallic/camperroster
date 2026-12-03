@@ -15,6 +15,7 @@ import {
 import { siteUrlOrNull } from "@/lib/family-payments-server";
 import type { Recipient } from "@/lib/email";
 import { createUploadLinks, uploadLinkUrl } from "@/lib/upload-links";
+import { isAutomaticMessageOn, loadAutomaticMessageSettings, switchedOffMessage } from "@/lib/automatic-messages";
 
 /**
  * Staff-triggered reminders. Nothing here runs on a schedule: the finance and
@@ -53,6 +54,17 @@ async function campInfo(db: Db, campId: string): Promise<CampInfo> {
   };
 }
 
+/** Stops a reminder the camp switched off in Camp settings > Automatic messages. */
+async function requireSwitchedOn(db: Db, campId: string, kind: ReminderKind) {
+  const settings = await loadAutomaticMessageSettings(db, campId);
+  if (kind === "balance" && !isAutomaticMessageOn(settings, "balance_reminder")) {
+    throw new Error(switchedOffMessage("Balance reminders"));
+  }
+  if (kind === "documents" && !isAutomaticMessageOn(settings, "documents_reminder")) {
+    throw new Error(switchedOffMessage("Missing documents reminders"));
+  }
+}
+
 async function activeSeason(db: Db, campId: string) {
   const { data } = await db
     .from("seasons")
@@ -81,6 +93,7 @@ function groupBy<T>(rows: T[], key: (row: T) => string | null | undefined): Map<
  * `invoiceId`, just that one household (any season, still only this camp).
  */
 export async function planBalanceReminders(db: Db, campId: string, invoiceId?: string): Promise<ReminderPlan> {
+  await requireSwitchedOn(db, campId, "balance");
   const camp = await campInfo(db, campId);
 
   let query = db
@@ -176,6 +189,7 @@ export async function planDocumentReminders(
   campId: string,
   opts: { withUploadLinks?: boolean } = {},
 ): Promise<ReminderPlan> {
+  await requireSwitchedOn(db, campId, "documents");
   const camp = await campInfo(db, campId);
 
   const { data: status, error } = await db

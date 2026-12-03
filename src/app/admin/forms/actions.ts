@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { pickFormVersions, serializeVisibleWhen } from "@/lib/forms";
 import type { FieldOption, FieldType, PeriodVisibility, VisibleWhen } from "@/lib/forms";
 import { hashInviteToken, invitePath, newInviteToken } from "@/lib/registration-invites";
+import { FLAGGABLE_TYPES, normalizeFlagRule, type FlagRule } from "@/lib/form-flags";
+import type { Json } from "@/lib/supabase/database.types";
 
 export type FieldDraft = {
   field_key: string;
@@ -17,6 +19,9 @@ export type FieldDraft = {
   visible_when: VisibleWhen | null;
   section: string | null;
   repeat_count_field: string | null;
+  /** Raise a flag for review when the answer matches. Null means never. */
+  flag_when: FlagRule | null;
+  flag_label: string | null;
 };
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
@@ -191,6 +196,7 @@ export async function saveForm(input: {
     targetId = created.id;
   }
 
+  let flagsDropped = false;
   // Fields are keyed by field_key in the answers jsonb, so replacing the rows
   // wholesale is safe and keeps ordering honest.
   const { error: deleteError } = await supabase.from("form_fields").delete().eq("form_id", targetId).eq("camp_id", campId);
@@ -211,8 +217,17 @@ export async function saveForm(input: {
       section: f.section?.trim() || null,
       repeat_count_field: f.repeat_count_field?.trim() || null,
       display_order: index,
+      ...flagColumns(f),
     }));
-    const { error: insertError } = await supabase.from("form_fields").insert(rows);
+    let { error: insertError } = await supabase.from("form_fields").insert(rows);
+    // Until the flag columns are migrated, save the questions without them
+    // rather than failing the whole save.
+    if (insertError && isMissingFlagColumn(insertError)) {
+      flagsDropped = rows.some((r) => r.flag_when !== null);
+      ({ error: insertError } = await supabase
+        .from("form_fields")
+        .insert(rows.map(({ flag_when: _w, flag_label: _l, ...rest }) => rest)));
+    }
     if (insertError) return { ok: false, message: insertError.message };
   }
 
@@ -235,10 +250,24 @@ export async function saveForm(input: {
 
   revalidatePath("/admin/forms");
   revalidatePath(`/admin/forms/${input.periodId}`);
+  const saved = input.publish ? "Published. Families now see this version." : "Draft saved.";
   return {
     ok: true,
-    message: input.publish ? "Published. Families now see this version." : "Draft saved.",
+    message: flagsDropped ? `${saved} The "Flag for review" settings could not be saved yet; the database update is still pending.` : saved,
   };
+}
+
+/** The flag settings as stored; only answerable question types can flag. */
+function flagColumns(f: FieldDraft): { flag_when: Json | null; flag_label: string | null } {
+  const rule = FLAGGABLE_TYPES.includes(f.field_type) ? normalizeFlagRule(f.flag_when) : null;
+  return {
+    flag_when: rule ? ({ ...rule } as Json) : null,
+    flag_label: rule ? f.flag_label?.trim().slice(0, 80) || null : null,
+  };
+}
+
+function isMissingFlagColumn(error: { code?: string; message?: string }): boolean {
+  return (error.code === "PGRST204" || error.code === "42703") && /flag_(when|label)/.test(error.message ?? "");
 }
 
 /** Pulls a live form down without deleting it, so intake stops immediately. */

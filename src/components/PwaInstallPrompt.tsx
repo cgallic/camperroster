@@ -70,7 +70,7 @@ export default function PwaInstallPrompt() {
           </div>
           <div className="space-y-0.5">
             <b className="text-xs sm:text-sm font-black text-white block">Install CamperRoster App</b>
-            <p className="text-[11px] text-stone-300">Add to home screen for 1-tap offline access.</p>
+            <p className="text-[11px] text-stone-300">Add to home screen for 1-tap access.</p>
           </div>
         </div>
 

@@ -86,6 +86,8 @@ test("needs-your-action lists only non-zero items, in order, with plurals", () =
   );
   assert.deepEqual(buildActionItems({}), []);
   assert.equal(buildActionItems({ drafts: 1 }, { drafts: "/admin/forms/p1" })[0].href, "/admin/forms/p1");
+  const flagged = buildActionItems({ registrations: 3, flagged: 2 });
+  assert.deepEqual(flagged.map((i) => [i.key, i.label, i.href])[0], ["flagged", "flagged answers to review", "/admin/intake?flagged=1"]);
 });
 
 test("family discounts count only when a multi-camper tier is below full price", () => {

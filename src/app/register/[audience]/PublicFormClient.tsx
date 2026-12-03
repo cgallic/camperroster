@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
 import {
   emptyAnswers,
   expandRepeats,
   groupFieldsBySection,
+  isBlank,
   optionLabel,
   optionValue,
   validateSubmission,
@@ -16,6 +17,16 @@ import {
   type FormAudience,
   type FormField,
 } from "@/lib/forms";
+import {
+  firstStepWithError,
+  progressStorageKey,
+  progressToSave,
+  restoreProgress,
+  splitIntoSteps,
+  stepHasQuestions,
+  stepLayout,
+  validateStep,
+} from "@/lib/form-steps";
 import { formatCents } from "@/lib/pricing";
 import { track, useFormStarted } from "@/lib/track";
 
@@ -42,6 +53,8 @@ export default function PublicFormClient({
   token,
   fields,
   successText,
+  campId,
+  formVersion,
   preview = false,
 }: {
   formId: string;
@@ -49,6 +62,9 @@ export default function PublicFormClient({
   token: string | null;
   fields: FormField[];
   successText?: string | null;
+  /** With formVersion, keys the progress saved in this browser. Without them nothing is saved. */
+  campId?: string;
+  formVersion?: number;
   /** Staff preview: fill it in to try it, but nothing is ever sent. */
   preview?: boolean;
 }) {
@@ -75,7 +91,86 @@ export default function PublicFormClient({
     () => new Set(visibleFields(laidOut, answers).map((f) => f.field_key)),
     [laidOut, answers]
   );
-  const groups = useMemo(() => groupFieldsBySection(laidOut), [laidOut]);
+
+  // The form in steps at its section boundaries. One step means one page, as before.
+  const steps = useMemo(() => splitIntoSteps(fields), [fields]);
+  const multiStep = steps.length > 1;
+  const [step, setStep] = useState(0);
+  const stepGroups = useMemo(
+    () => steps.map((_, i) => groupFieldsBySection(stepLayout(laidOut, steps, i))),
+    [steps, laidOut]
+  );
+  // Steps with nothing to answer right now (a camper step before any campers are chosen) are skipped.
+  const activeSteps = useMemo(
+    () => steps.map((_, i) => i).filter((i) => i === step || stepHasQuestions(fields, steps, i, answers)),
+    [steps, fields, answers, step]
+  );
+  const position = Math.max(activeSteps.indexOf(step), 0);
+  const nextStep = activeSteps.find((i) => i > step);
+  const prevStep = [...activeSteps].reverse().find((i) => i < step);
+  const isLastStep = !multiStep || nextStep === undefined;
+
+  // Each new step starts at its top, not halfway down the last one.
+  const topRef = useRef<HTMLDivElement | null>(null);
+  const scrollPending = useRef(false);
+  const goToStep = (index: number) => {
+    scrollPending.current = index !== step;
+    setStep(index);
+  };
+  useEffect(() => {
+    if (!scrollPending.current) return;
+    scrollPending.current = false;
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [step]);
+
+  // Progress lives only in this browser. Files and signatures are never kept.
+  const storageKey = !preview && campId && formVersion != null ? progressStorageKey(campId, formId, formVersion) : null;
+  const [loaded, setLoaded] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
+  useEffect(() => {
+    if (storageKey) {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        const saved = raw ? restoreProgress(fields, steps, JSON.parse(raw)) : null;
+        if (saved && Object.values(saved.answers).some((v) => !isBlank(v))) {
+          setAnswers(saved.answers);
+          setStep(saved.step);
+          setRestored(true);
+        }
+      } catch {}
+    }
+    setLoaded(true);
+    // Only on first load: later changes are saved by the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
+  useEffect(() => {
+    if (!storageKey || !loaded || submitted) return;
+    try {
+      if (Object.values(answers).some((v) => !isBlank(v))) {
+        window.localStorage.setItem(storageKey, JSON.stringify(progressToSave(fields, answers, step)));
+      } else {
+        window.localStorage.removeItem(storageKey);
+      }
+    } catch {}
+  }, [storageKey, loaded, submitted, fields, answers, step]);
+  const clearSaved = () => {
+    if (!storageKey) return;
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch {}
+  };
+  const startOver = () => {
+    if (!window.confirm("Start over? This clears the answers saved on this device.")) return;
+    clearSaved();
+    setAnswers(emptyAnswers(fields));
+    setErrors({});
+    setFormError(null);
+    setRestored(false);
+    setResetKey((k) => k + 1);
+    scrollPending.current = true;
+    setStep(0);
+  };
 
   const set = (key: string, value: AnswerValue) => {
     setAnswers((prev) => ({ ...prev, [key]: value }));
@@ -87,14 +182,33 @@ export default function PublicFormClient({
     });
   };
 
+  const saveAndContinue = () => {
+    const result = validateStep(fields, steps, step, answers);
+    if (!result.ok) {
+      setErrors(result.errors);
+      setFormError("Please fix the highlighted answers.");
+      track("registration_form_error", { form_type: audience, reason: "validation", fields: Object.keys(result.errors).length });
+      return;
+    }
+    setErrors({});
+    if (nextStep !== undefined) goToStep(nextStep);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    // Enter in a text box on an early step moves on rather than submitting.
+    if (!isLastStep) {
+      saveAndContinue();
+      return;
+    }
 
     const result = validateSubmission(fields, answers);
     if (!result.ok) {
       setErrors(result.errors);
       setFormError("Please fix the highlighted answers.");
+      const errorStep = firstStepWithError(steps, result.errors);
+      if (multiStep && errorStep !== -1) goToStep(errorStep);
       track("registration_form_error", { form_type: audience, reason: "validation", fields: Object.keys(result.errors).length });
       return;
     }
@@ -114,6 +228,7 @@ export default function PublicFormClient({
       if (res.ok) {
         if (body?.billing) setBilling(body.billing as Billing);
         if (Array.isArray(body?.upload_links)) setUploadLinks(body.upload_links as UploadLink[]);
+        clearSaved();
         setSubmitted(true);
         track("registration_form_submitted", {
           form_type: audience,
@@ -122,7 +237,11 @@ export default function PublicFormClient({
         });
       } else {
         track("registration_form_error", { form_type: audience, reason: "server", status: res.status });
-        if (body?.errors) setErrors(body.errors as Record<string, string>);
+        if (body?.errors) {
+          setErrors(body.errors as Record<string, string>);
+          const errorStep = firstStepWithError(steps, body.errors as Record<string, string>);
+          if (multiStep && errorStep !== -1) goToStep(errorStep);
+        }
         setFormError(body?.error ?? "We could not save that. Please try again.");
       }
     } catch {
@@ -171,28 +290,64 @@ export default function PublicFormClient({
 
   return (
     <form onSubmit={handleSubmit} onInputCapture={markStarted} onChangeCapture={markStarted} className="space-y-6" noValidate>
-      {groups.map((group, gi) => {
-        const shown = group.fields.filter((f) => shownKeys.has(f.field_key));
-        if (!shown.length) return null;
-        return (
-          <section key={`${group.section ?? "ungrouped"}-${gi}`} className="bg-white rounded-3xl border-2 border-stone-200 p-5 sm:p-7 space-y-5">
-            {group.section && (
-              <h2 className="font-display font-black text-xl text-stone-900 border-b border-stone-200 pb-2">
-                {group.section}
+      {(multiStep || storageKey) && (
+        <div ref={topRef} className="scroll-mt-4 bg-white rounded-3xl border-2 border-stone-200 p-5 sm:p-6 space-y-3">
+          {multiStep && (
+            <>
+              <h2 aria-live="polite" className="font-display font-black text-lg sm:text-xl text-stone-900">
+                Step {position + 1} of {activeSteps.length}: {steps[step]?.title}
               </h2>
-            )}
-            {shown.map((field) => (
-              <FieldInput
-                key={field.id}
-                field={field}
-                value={answers[field.field_key]}
-                error={errors[field.field_key]}
-                onChange={(v) => set(field.field_key, v)}
-              />
-            ))}
-          </section>
-        );
-      })}
+              <div className="h-2 rounded-full bg-stone-100 overflow-hidden" aria-hidden="true">
+                <div
+                  className="h-full rounded-full bg-forest-700 transition-all"
+                  style={{ width: `${((position + 1) / activeSteps.length) * 100}%` }}
+                />
+              </div>
+            </>
+          )}
+          {storageKey && (
+            <p className="text-xs text-stone-600">
+              {restored ? "Welcome back. We kept your answers from last time. " : ""}
+              Your progress is saved on this device, so you can close this page and come back later.{" "}
+              <button type="button" onClick={startOver} className="font-bold text-forest-800 underline hover:text-forest-900">
+                Start over
+              </button>
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Every step stays mounted, so a chosen file or a drawn signature survives Back. */}
+      <div key={resetKey} className="space-y-6">
+        {stepGroups.map((groups, si) => (
+          <div key={si} hidden={multiStep && si !== step} className="space-y-6">
+            {groups.map((group, gi) => {
+              const shown = group.fields.filter((f) => shownKeys.has(f.field_key));
+              if (!shown.length) return null;
+              // The step title already names a section that fills the step.
+              const heading = group.section && !(multiStep && group.section === steps[si]?.title) ? group.section : null;
+              return (
+                <section key={`${group.section ?? "ungrouped"}-${gi}`} className="bg-white rounded-3xl border-2 border-stone-200 p-5 sm:p-7 space-y-5">
+                  {heading && (
+                    <h2 className="font-display font-black text-xl text-stone-900 border-b border-stone-200 pb-2">
+                      {heading}
+                    </h2>
+                  )}
+                  {shown.map((field) => (
+                    <FieldInput
+                      key={field.id}
+                      field={field}
+                      value={answers[field.field_key]}
+                      error={errors[field.field_key]}
+                      onChange={(v) => set(field.field_key, v)}
+                    />
+                  ))}
+                </section>
+              );
+            })}
+          </div>
+        ))}
+      </div>
 
       {formError && (
         <div className="flex items-start gap-2 rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
@@ -201,13 +356,27 @@ export default function PublicFormClient({
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-forest-800 text-white font-bold hover:bg-forest-900 disabled:opacity-50"
-      >
-        {submitting ? "Submitting…" : "Submit registration"}
-      </button>
+      <div className="flex flex-col-reverse sm:flex-row gap-3">
+        {multiStep && prevStep !== undefined && (
+          <button
+            type="button"
+            onClick={() => {
+              setFormError(null);
+              goToStep(prevStep);
+            }}
+            className="w-full sm:w-auto px-8 py-3.5 rounded-full border-2 border-stone-300 bg-white text-stone-800 font-bold hover:bg-stone-50"
+          >
+            Back
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-forest-800 text-white font-bold hover:bg-forest-900 disabled:opacity-50"
+        >
+          {!isLastStep ? "Save and continue" : submitting ? "Submitting…" : "Submit registration"}
+        </button>
+      </div>
     </form>
   );
 }

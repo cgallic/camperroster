@@ -21,6 +21,7 @@ import { buildVolunteerApplication, buildVolunteerReference, isVolunteerAudience
 import { placeNewRegistrations } from "@/lib/intake-placement";
 import { createUploadLinks, uploadLinkPath, uploadLinkUrl } from "@/lib/upload-links";
 import { siteOrigin } from "@/lib/staff-invitations";
+import { attachRegistrations, evaluateFlags, type RaisedFlag } from "@/lib/form-flags";
 
 /**
  * Public intake for admin-built forms. There is no session here by definition,
@@ -169,12 +170,32 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "We could not save that submission." }, { status: 500 });
   }
 
+  await storeFlags(supabase, definition.camp_id, inserted.id, evaluateFlags(fields, answers));
   await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers);
   await noteInviteUse(supabase, access.inviteId);
   return NextResponse.json({ ok: true, submission_id: inserted.id });
 }
 
 type Db = ReturnType<typeof createAdminClient>;
+
+/**
+ * Records the answers that need leadership review on the submission. Written
+ * after the save so it can never block or undo one, and tolerant of the
+ * flags column not being migrated yet. Acceptance is not changed.
+ */
+async function storeFlags(supabase: Db, campId: string, submissionId: string | null | undefined, flags: RaisedFlag[]) {
+  if (!submissionId || flags.length === 0) return;
+  try {
+    const { error } = await supabase
+      .from("form_submissions")
+      .update({ flags })
+      .eq("id", submissionId)
+      .eq("camp_id", campId);
+    if (error) console.error("Submission saved but its review flags could not be stored:", error.message);
+  } catch (flagError) {
+    console.error("Submission saved but its review flags could not be stored:", flagError);
+  }
+}
 
 /** Counts a submission against the invite that admitted it. Never fails the submission. */
 async function noteInviteUse(supabase: Db, inviteId: string | null) {
@@ -297,6 +318,12 @@ async function createHousehold(
     console.error("Family form intake saved but upload links could not be created:", linkError);
   }
 
+  await storeFlags(
+    supabase,
+    definition.camp_id,
+    created.submission_id,
+    attachRegistrations(evaluateFlags(fields, answers), created.registration_ids ?? []),
+  );
   await queueConfirmationMessages(supabase, definition.camp_id, definition.id, fields, answers, uploadLinks, payment);
   await noteInviteUse(supabase, inviteId);
 

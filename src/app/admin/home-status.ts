@@ -154,7 +154,7 @@ export async function loadFormStatus(db: Db, campId: string, now: Date = new Dat
 /** Counts behind "Needs your action". Directors also see staff invites. */
 export async function loadActionItems(db: Db, campId: string, forms: FormStatus, isDirector: boolean): Promise<ActionItem[]> {
   const nowIso = new Date().toISOString();
-  const [registrations, volunteers, documents, mail, invitations, waitlist] = await Promise.all([
+  const [registrations, volunteers, documents, mail, invitations, waitlist, flagged] = await Promise.all([
     safeCount(
       db
         .from("registrations")
@@ -189,11 +189,21 @@ export async function loadActionItems(db: Db, campId: string, forms: FormStatus,
     safeCount(
       db.from("waitlist_entries").select("id", { count: "exact", head: true }).eq("camp_id", campId).eq("status", "waiting"),
     ),
+    // Submissions with answers the director marked "Flag for review" (one per
+    // family or volunteer), until someone marks them reviewed.
+    safeCount(
+      db
+        .from("form_submissions")
+        .select("id", { count: "exact", head: true })
+        .eq("camp_id", campId)
+        .is("flags_reviewed_at", null)
+        .neq("flags", "[]"),
+    ),
   ]);
 
   const drafts = forms.rows.filter((r) => r.draftVersion !== null);
   return buildActionItems(
-    { registrations, volunteers, documents, mail, drafts: drafts.length, invitations, waitlist },
+    { flagged, registrations, volunteers, documents, mail, drafts: drafts.length, invitations, waitlist },
     { drafts: drafts.length === 1 ? drafts[0].builderPath : "/admin/forms" },
   );
 }
