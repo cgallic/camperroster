@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  clearanceCutoff,
   filterRoster,
   isExpectedVolunteer,
   outstandingDocuments,
+  recordsByApplication,
   rosterCounts,
   volunteerKind,
   type MeetingRosterRow,
@@ -67,4 +69,40 @@ test("the missing-docs filter and counts read the same rows", () => {
   assert.deepEqual(filterRoster(rows, "not_signed_in").map((r) => r.id), ["c"]);
   assert.equal(filterRoster(rows, "all").length, 3);
   assert.deepEqual(rosterCounts(rows), { expected: 3, signedIn: 2, missingDocs: 2, ready: 1 });
+});
+
+test("a clearance good today but lapsing before Aug 1 of the camp year must be renewed", () => {
+  const records = [
+    { document_type_id: "bg", staff_application_id: "a", status: "approved", expires_on: "2027-07-06" },
+    { document_type_id: "virtus", staff_application_id: "a", status: "approved", expires_on: "2027-08-01" },
+  ];
+  const renewBy = clearanceCutoff(2027);
+  assert.equal(renewBy, "2027-08-01");
+  assert.deepEqual(outstandingDocuments("adult_volunteer", types, records, "2027-01-10", renewBy), [
+    "Background check (renew by Aug 1)",
+  ]);
+  // Without a camp year nothing changes.
+  assert.deepEqual(outstandingDocuments("adult_volunteer", types, records, "2027-01-10"), []);
+  // Once it has lapsed it reads as expired, not renew.
+  assert.deepEqual(outstandingDocuments("adult_volunteer", types, records, "2027-07-10", renewBy), [
+    "Background check (expired)",
+  ]);
+});
+
+test("a new application sees clearances filed on an earlier one with the same email", () => {
+  const apps = [
+    { id: "a2026", email: "Pat@Example.com " },
+    { id: "a2027", email: "pat@example.com" },
+    { id: "other", email: "someone@example.com" },
+    { id: "noemail", email: null },
+  ];
+  const records = [
+    { document_type_id: "bg", staff_application_id: "a2026", status: "approved", expires_on: "2031-07-07" },
+    { document_type_id: "virtus", staff_application_id: "noemail", status: "approved", expires_on: null },
+  ];
+  const map = recordsByApplication(apps, records);
+  assert.equal(map.get("a2027")?.length, 1);
+  assert.equal(map.get("a2026")?.length, 1);
+  assert.deepEqual(map.get("other"), []);
+  assert.equal(map.get("noemail")?.length, 1);
 });

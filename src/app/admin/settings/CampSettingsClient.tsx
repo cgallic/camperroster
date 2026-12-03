@@ -12,10 +12,12 @@ import {
   gradeLabel,
 } from "@/lib/camp-settings";
 import { formatCents } from "@/lib/pricing";
+import { CAMP_FEATURES, CAMP_FEATURE_LABELS, type CampFeatures } from "@/lib/camp-features";
 import {
   createSeason,
   createSession,
   saveCampDetails,
+  saveCampFeatures,
   savePricingTiers,
   setActiveSeason,
   setSessionActive,
@@ -62,6 +64,8 @@ export type SettingsData = {
   sessions: Session[];
   activeSeasonId: string | null;
   tiers: { camper_count: number; early_cents: number; regular_cents: number }[];
+  /** Null until the features column exists. */
+  features: CampFeatures | null;
 };
 
 const field = `${inputClass} mt-1 w-full text-base sm:text-sm`;
@@ -154,6 +158,44 @@ function CampDetailsPanel({ camp }: { camp: SettingsData["camp"] }) {
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Save camp details"}</Button>
         </div>
+        {notice}
+      </form>
+    </Panel>
+  );
+}
+
+// Features ---------------------------------------------------------------------------
+
+function FeaturesPanel({ features }: { features: CampFeatures }) {
+  const { pending, run, notice } = useAction();
+  const [form, setForm] = useState<CampFeatures>(features);
+
+  return (
+    <Panel title="Features" description="Turn off what your camp does not use. It is hidden from your team's menus.">
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          run(() => saveCampFeatures(form));
+        }}
+      >
+        <div className="space-y-3">
+          {CAMP_FEATURES.map((key) => (
+            <label key={key} className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={form[key]}
+                onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.checked }))}
+                className="mt-0.5 h-4 w-4 rounded border-stone-300"
+              />
+              <span>
+                <span className="block font-bold text-stone-900">{CAMP_FEATURE_LABELS[key].label}</span>
+                <span className="block text-xs text-stone-500">{CAMP_FEATURE_LABELS[key].description}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Save features"}</Button>
         {notice}
       </form>
     </Panel>
@@ -515,6 +557,7 @@ export default function CampSettingsClient({ data }: { data: SettingsData }) {
   return (
     <div className="space-y-6">
       <CampDetailsPanel camp={data.camp} />
+      {data.features && <FeaturesPanel features={data.features} />}
       <SeasonsPanel seasons={data.seasons} />
       <PricingPanel key={activeSeason?.id ?? "none"} season={activeSeason} tiers={data.tiers} />
       <SessionsPanel sessions={data.sessions} />
