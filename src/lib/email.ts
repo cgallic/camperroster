@@ -115,6 +115,24 @@ export function bodyToHtml(body: string): string {
  */
 export const STANDARD_TEMPLATES: EmailTemplate[] = [
   {
+    code: "form_received",
+    name: "Form received (sent on sign-up)",
+    subject: "{{camp_name}}: we received your form",
+    merge_keys: ["camp_name", "form_title", "form_details"],
+    // Sent automatically to whoever fills in a public form. {{form_details}}
+    // is where the tuition due, pay link and upload links go; it disappears
+    // when there are none.
+    body: `Hello,
+
+Thank you. {{camp_name}} received your "{{form_title}}" form.
+
+A member of the camp team will review it and contact you about next steps. You don't need to submit it again.
+
+{{form_details}}
+
+— {{camp_name}}`,
+  },
+  {
     code: "waitlist_notice",
     name: "Waitlist notice",
     subject: "{{camper_name}} is on the waiting list for {{camp_name}}",

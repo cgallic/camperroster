@@ -82,12 +82,20 @@ export default async function CampSettingsPage() {
           title="Camp settings"
           description="Your camp's details, seasons, sessions and family pricing. Changes take effect right away."
           actions={
-            <Link
-              href="/admin"
-              className="inline-flex items-center rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
-            >
-              ← Back to Director Hub
-            </Link>
+            <>
+              <Link
+                href="/admin/settings/messages"
+                className="inline-flex items-center rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+              >
+                Automatic messages
+              </Link>
+              <Link
+                href="/admin"
+                className="inline-flex items-center rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+              >
+                ← Back to Director Hub
+              </Link>
+            </>
           }
         />
         {data ? (
