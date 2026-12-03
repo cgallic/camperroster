@@ -1,7 +1,8 @@
 import { isValidEmail } from "./formContracts.ts";
 import type { FormAnswers, FormField } from "./forms.ts";
-import type { Recipient } from "./email.ts";
+import { renderTemplate, STANDARD_TEMPLATES, type EmailTemplate, type Recipient } from "./email.ts";
 import { formatCents } from "./pricing.ts";
+import { isAutomaticMessageOn, loadAutomaticMessageSettings } from "./automatic-messages.ts";
 
 /**
  * What goes out after a public form is submitted: a receipt to the person who
@@ -33,7 +34,44 @@ export type ConfirmationInput = {
   answers: FormAnswers;
   /** Per-camper document upload links, when the form created registrations. */
   uploadLinks?: DocumentUploadLink[];
+  /** The camp's "form_received" template, or null for the default wording. */
+  receiptTemplate?: Pick<EmailTemplate, "subject" | "body"> | null;
+  /** False when switched off in Camp settings > Automatic messages. */
+  sendReceipt?: boolean;
+  sendDirectorAlert?: boolean;
 };
+
+export const FORM_RECEIVED_TEMPLATE_CODE = "form_received";
+
+export function defaultFormReceivedTemplate(): EmailTemplate {
+  const template = STANDARD_TEMPLATES.find((t) => t.code === FORM_RECEIVED_TEMPLATE_CODE);
+  if (!template) throw new Error(`Missing standard template ${FORM_RECEIVED_TEMPLATE_CODE}`);
+  return template;
+}
+
+/**
+ * The family's receipt from the camp's template. {{form_details}} becomes the
+ * tuition, pay link and upload link lines, or vanishes with the blank lines
+ * before it when there are none. A template without it gets them at the end,
+ * so a family is never left without its pay or upload link.
+ */
+export function composeFormReceived(
+  template: Pick<EmailTemplate, "subject" | "body"> | null | undefined,
+  values: { campName: string; formTitle: string; detailLines: string[] },
+): { subject: string; body: string } {
+  const t = template ?? defaultFormReceivedTemplate();
+  const merge = { camp_name: values.campName, form_title: values.formTitle };
+  // Merge first, so nothing in the inserted lines is ever read as a placeholder.
+  let body = renderTemplate(t.body, merge);
+  const details = values.detailLines.join("\n");
+  const slot = /\n*\{\{\s*form_details\s*\}\}/;
+  if (slot.test(body)) {
+    body = body.replace(slot, () => (details ? `\n${details}` : ""));
+  } else if (details) {
+    body = `${body}\n${details}`;
+  }
+  return { subject: renderTemplate(t.subject, merge), body };
+}
 
 export type DocumentUploadLink = { camperName: string; url: string };
 
@@ -83,27 +121,22 @@ export function buildConfirmationMessages(input: ConfirmationInput): QueuedMessa
   const messages: QueuedMessage[] = [];
   const email = submitterEmail(input);
 
-  if (email) {
+  if (email && input.sendReceipt !== false) {
+    const receipt = composeFormReceived(input.receiptTemplate, {
+      campName: input.campName,
+      formTitle: input.formTitle,
+      detailLines: [...paymentLines(input.payment), ...documentUploadLinkLines(input.uploadLinks)],
+    });
     messages.push({
-      subject: `${input.campName}: we received your form`,
-      body: [
-        "Hello,",
-        "",
-        `Thank you. ${input.campName} received your "${input.formTitle}" form.`,
-        "",
-        "A member of the camp team will review it and contact you about next steps. You don't need to submit it again.",
-        ...paymentLines(input.payment),
-        ...documentUploadLinkLines(input.uploadLinks),
-        "",
-        `— ${input.campName}`,
-      ].join("\n"),
+      subject: receipt.subject,
+      body: receipt.body,
       audience_label: "Form confirmation",
       recipients: [{ email, context: input.formTitle }],
     });
   }
 
   const office = input.directorEmail?.trim();
-  if (office && isValidEmail(office)) {
+  if (office && isValidEmail(office) && input.sendDirectorAlert !== false) {
     messages.push({
       subject: `New submission: ${input.formTitle}`,
       body: [
@@ -161,12 +194,19 @@ export async function queueConfirmationMessages(
   payment: ConfirmationPayment | null = null
 ): Promise<void> {
   try {
-    const [{ data: camp }, { data: form }, { data: cc }] = await Promise.all([
+    const [{ data: camp }, { data: form }, { data: cc }, { data: template }, switches] = await Promise.all([
       db.from("camps").select("name, director_email").eq("id", campId).maybeSingle(),
       db.from("form_definitions").select("title").eq("id", formId).maybeSingle(),
       // Read on its own so a database without the CC column still sends the
       // confirmation and the alert, just without the copies.
       db.from("camps").select("director_cc_emails").eq("id", campId).maybeSingle(),
+      db
+        .from("email_templates")
+        .select("subject, body")
+        .eq("camp_id", campId)
+        .eq("code", FORM_RECEIVED_TEMPLATE_CODE)
+        .maybeSingle(),
+      loadAutomaticMessageSettings(db, campId),
     ]);
     if (!camp) return;
 
@@ -179,6 +219,9 @@ export async function queueConfirmationMessages(
       fields,
       answers,
       uploadLinks,
+      receiptTemplate: template?.subject && template?.body ? template : null,
+      sendReceipt: isAutomaticMessageOn(switches, "form_confirmation"),
+      sendDirectorAlert: isAutomaticMessageOn(switches, "form_director_alert"),
     });
     if (messages.length === 0) return;
 

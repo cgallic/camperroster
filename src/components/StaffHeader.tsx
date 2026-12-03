@@ -9,6 +9,7 @@ import Link from "next/link";
 import { isDemoEmail } from "@/lib/demo/constants";
 import StaffNavigation from "./StaffNavigation";
 import StaffIdentify from "./analytics/StaffIdentify";
+import FeedbackButton from "./FeedbackButton";
 
 /**
  * Shared strip on every guarded staff page: who is signed in, what role they
@@ -63,6 +64,7 @@ export default async function StaffHeader() {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {membership && !isDemoEmail(user.email) && <FeedbackButton />}
             {!isDemoEmail(user.email) && (
               <Link href="/reset-password" className="rounded-xl px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50">Change password</Link>
             )}

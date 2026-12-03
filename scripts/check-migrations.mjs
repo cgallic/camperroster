@@ -45,6 +45,7 @@ const expectedFiles = [
   "20261202120600_family_intake_health_profile_without_unique.sql",
   "20261202130200_volunteer_acceptance_email.sql",
   "20261203120200_flagged_answers.sql",
+  "20261203120400_feedback_and_automatic_messages.sql",
 ];
 
 assert.deepEqual(

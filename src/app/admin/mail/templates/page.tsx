@@ -7,8 +7,10 @@ import TemplatesClient, { type TemplateRow } from "./TemplatesClient";
 export const dynamic = "force-dynamic";
 
 /** The stored wording for every letter the camp sends. */
-export default async function TemplatesPage() {
+export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const { campId } = await requireArea("admin", "/admin/mail/templates");
+  // Camp settings > Automatic messages links here with ?code= to open one letter.
+  const { code: openCode } = await searchParams;
   const supabase = await createClient();
 
   const { data } = await supabase.from("email_templates").select("*").eq("camp_id", campId).order("name");
@@ -30,6 +32,7 @@ export default async function TemplatesPage() {
       <StaffHeader />
       <TemplatesClient
         templates={templates}
+        openCode={typeof openCode === "string" ? openCode : null}
         missingStandard={STANDARD_TEMPLATES.filter((t) => !have.has(t.code)).map((t) => ({
           code: t.code,
           name: t.name,
