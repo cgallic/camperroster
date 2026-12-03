@@ -42,6 +42,26 @@ function DocumentRow({ token, item, onSaved }: { token: string; item: FamilyChec
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+
+  async function keep() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const form = new FormData();
+    form.set("documentTypeId", item.typeId);
+    form.set("keep", "1");
+    try {
+      const res = await fetch(`/api/docs/${encodeURIComponent(token)}`, { method: "POST", body: form });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body?.error ?? "That did not go through.");
+      await onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That did not go through.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const chosen = [file, front, back].filter(Boolean) as File[];
   const tooBig = chosen.find((f) => f.size > MAX_BYTES);
@@ -91,7 +111,22 @@ function DocumentRow({ token, item, onSaved }: { token: string; item: FamilyChec
       {item.status === "approved" && <p className="text-xs text-emerald-900 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" />Approved by the camp office. Nothing more is needed.</p>}
       {item.status === "submitted" && <p className="text-xs text-sky-900 flex items-center gap-1.5"><Clock className="w-4 h-4" />Received and waiting for the office to review. Upload again only to replace it.</p>}
 
-      {item.canUpload ? (
+      {item.canUpload && item.onFile && !replacing ? (
+        <div className="space-y-2 rounded-xl border border-forest-200 bg-forest-50 p-3">
+          <p className="text-xs text-forest-900">
+            We have the one you sent {item.onFile.year ? `in ${item.onFile.year}` : "last year"}. Is it still valid?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={keep} disabled={busy} className="px-4 py-2 rounded-full bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}Still valid, keep it
+            </button>
+            <button type="button" onClick={() => setReplacing(true)} disabled={busy} className="px-4 py-2 rounded-full border-2 border-stone-300 bg-white text-stone-800 text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+              <FileUp className="w-4 h-4" />Upload a new one
+            </button>
+          </div>
+          {error && <p role="alert" className="text-xs font-semibold text-rose-800">{error}</p>}
+        </div>
+      ) : item.canUpload ? (
         <div className="space-y-2">
           {item.isInsurance ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold text-stone-700">

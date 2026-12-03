@@ -16,6 +16,8 @@ import { siteUrlOrNull } from "@/lib/family-payments-server";
 import type { Recipient } from "@/lib/email";
 import { createUploadLinks, uploadLinkUrl } from "@/lib/upload-links";
 import { isAutomaticMessageOn, loadAutomaticMessageSettings, switchedOffMessage } from "@/lib/automatic-messages";
+import { isRequiredFor } from "@/lib/document-carry-over";
+import { hasCamperConditions, loadCamperAnswers } from "@/lib/document-carry-over-server";
 
 /**
  * Staff-triggered reminders. Nothing here runs on a schedule: the finance and
@@ -216,9 +218,10 @@ export async function planDocumentReminders(
       .from("campers")
       .select("id, family_id, guardian_id, preferred_name, legal_first_name, legal_last_name")
       .in("id", camperIds),
+    // "*" so required_when comes along once it is migrated, and nothing breaks before.
     db
       .from("document_types")
-      .select("id, name, display_order")
+      .select("*")
       .eq("camp_id", campId)
       .eq("applies_to", "camper")
       .eq("is_required", true)
@@ -230,12 +233,17 @@ export async function planDocumentReminders(
   const approved = new Set(
     (records ?? []).filter((r) => r.status === "approved").map((r) => `${r.camper_id}:${r.document_type_id}`),
   );
+  // A type required only when an answer matches is owed by the campers whose answer does.
+  const camperTypes = (types ?? []) as { id: string; name: string; is_required: boolean; applies_to: string; required_when?: unknown }[];
+  const answersByCamper = hasCamperConditions(camperTypes) ? await loadCamperAnswers(db, campId, camperIds) : null;
 
   // A camper normally belongs to a family; one without falls back to its guardian.
   const householdKey = (c: { family_id: string | null; guardian_id: string }) => c.family_id ?? `guardian:${c.guardian_id}`;
   const byHousehold = new Map<string, { name: string; missing: string[]; registrationId: string | null }[]>();
   for (const c of campers ?? []) {
-    const missing = (types ?? []).filter((t) => !approved.has(`${c.id}:${t.id}`)).map((t) => t.name);
+    const missing = camperTypes
+      .filter((t) => isRequiredFor(t, answersByCamper?.get(c.id) ?? null) && !approved.has(`${c.id}:${t.id}`))
+      .map((t) => t.name);
     if (missing.length === 0) continue;
     const list = byHousehold.get(householdKey(c)) ?? [];
     list.push({ name: camperDisplayName(c) || "Your camper", missing, registrationId: registrationByCamper.get(c.id) ?? null });

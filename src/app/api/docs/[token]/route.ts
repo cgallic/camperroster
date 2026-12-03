@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveUploadLink } from "@/lib/upload-links";
-import { loadFamilyChecklist, saveFamilyUpload } from "@/lib/family-documents";
+import { keepCarriedOverFile, loadFamilyChecklist, saveFamilyUpload } from "@/lib/family-documents";
 import { MAX_FILE_BYTES } from "@/lib/insurance";
 
 export const runtime = "nodejs";
@@ -47,11 +47,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const documentTypeId = String(form.get("documentTypeId") ?? "");
   if (!documentTypeId) return NextResponse.json({ error: "Choose which document this is." }, { status: 400, headers: PRIVATE });
 
-  const result = await saveFamilyUpload(db, claims, documentTypeId, {
-    file: await fileBytes(form.get("file")),
-    front: await fileBytes(form.get("front")),
-    back: await fileBytes(form.get("back")),
-  });
+  // "Still valid, keep it" on last year's file: no upload, a new record for this season.
+  const result =
+    form.get("keep") === "1"
+      ? await keepCarriedOverFile(db, claims, documentTypeId)
+      : await saveFamilyUpload(db, claims, documentTypeId, {
+          file: await fileBytes(form.get("file")),
+          front: await fileBytes(form.get("front")),
+          back: await fileBytes(form.get("back")),
+        });
   if (!result.ok) {
     return NextResponse.json({ error: result.error, reasons: result.reasons }, { status: result.status, headers: PRIVATE });
   }

@@ -16,6 +16,8 @@
  */
 
 import ExcelJS from "exceljs";
+import { clearanceCutoff } from "./meeting-checkin";
+import { coveringRecords, recordsByApplication } from "./document-carry-over";
 import {
   evaluateRegistration,
   formatCents,
@@ -361,11 +363,21 @@ export async function loadExportData(db: Db, campId: string, today = new Date())
     bucket.set(key, [...(bucket.get(key) ?? []), r]);
   }
 
+  const approvedTypes = (records: any[]) =>
+    new Set(records.filter((r) => r.status === "approved").map((r) => r.document_type_id as string));
+
+  // A volunteer's clearances on another application with the same email (last
+  // year's) count for this one while still good on Aug 1 of the camp year.
+  const staffPool = recordsByApplication(
+    staffApps.map((a) => ({ id: a.id as string, email: (a.email as string | null) ?? null })),
+    documentRecords.filter((r) => r.staff_application_id),
+  );
+  const renewBy = season?.year ? clearanceCutoff(Number(season.year)) : null;
+  const staffApproved = (appId: string) =>
+    new Set(coveringRecords(appId, staffPool.get(appId) ?? [], renewBy).keys());
+
   /** Required types for an audience that are not approved for this subject. */
-  function outstandingFor(appliesTo: string, records: any[]): OutstandingDocument[] {
-    const approved = new Set(
-      records.filter((r) => r.status === "approved").map((r) => r.document_type_id as string)
-    );
+  function outstandingFor(appliesTo: string, records: any[], approved = approvedTypes(records)): OutstandingDocument[] {
     const byType = new Map(records.map((r) => [r.document_type_id, r]));
     return documentTypes
       .filter((t) => t.applies_to === appliesTo && t.is_required)
@@ -374,11 +386,8 @@ export async function loadExportData(db: Db, campId: string, today = new Date())
       .map((t) => ({ code: t.code, name: t.name, status: byType.get(t.id)?.status ?? "missing" }));
   }
 
-  function tallyFor(appliesTo: string, records: any[]): DocumentTally {
+  function tallyFor(appliesTo: string, records: any[], approved = approvedTypes(records)): DocumentTally {
     const required = documentTypes.filter((t) => t.applies_to === appliesTo && t.is_required);
-    const approved = new Set(
-      records.filter((r) => r.status === "approved").map((r) => r.document_type_id as string)
-    );
     const approvedCount = required.filter((t) => approved.has(t.id)).length;
     return {
       requiredTotal: required.length,
@@ -535,8 +544,9 @@ export async function loadExportData(db: Db, campId: string, today = new Date())
     const population: Population = age !== null && age < 18 ? "teen_volunteer" : "adult_volunteer";
     const records = recordsByStaff.get(app.id) ?? [];
     const audience = population === "teen_volunteer" ? "teen_volunteer" : "adult_volunteer";
-    const tally = documentTypes.length ? tallyFor(audience, records) : null;
-    const outstandingDocs = documentTypes.length ? outstandingFor(audience, records) : [];
+    const approved = staffApproved(app.id);
+    const tally = documentTypes.length ? tallyFor(audience, records, approved) : null;
+    const outstandingDocs = documentTypes.length ? outstandingFor(audience, records, approved) : [];
 
     const evaluated = evaluateRegistration({
       documents: tally,
