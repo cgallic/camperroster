@@ -120,6 +120,8 @@ export default async function PublicRegistrationFormPage({
         token={token ?? null}
         fields={fields}
         successText={definition.success_text}
+        campId={campLookup.camp.id}
+        formVersion={definition.version}
       />
     </main>
   );
