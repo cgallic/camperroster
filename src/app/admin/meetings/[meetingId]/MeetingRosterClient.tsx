@@ -101,7 +101,7 @@ export default function MeetingRosterClient({ meetingId, initialRows }: { meetin
               {row.docsComplete ? (
                 <p className="mt-1 text-xs font-semibold text-forest-800">All required documents in</p>
               ) : (
-                <p className="mt-1 text-xs text-alert-red">Missing: {row.outstanding.join(", ")}</p>
+                <p className="mt-1 text-xs text-alert-red">Still needed: {row.outstanding.join(", ")}</p>
               )}
             </div>
             <div className="flex items-center gap-2">

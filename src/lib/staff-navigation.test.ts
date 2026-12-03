@@ -33,6 +33,14 @@ test("directors can discover every signed-in operational module", () => {
   ]);
 });
 
+test("a camp that switched off bunk notes and canteen does not see them; missing switches change nothing", () => {
+  const off = navigationForRole("director", { bunk_notes: false, canteen: false, camper_photos: false }).map((i) => i.href);
+  assert.ok(!off.includes("/admin/bunk-notes"));
+  assert.ok(!off.includes("/canteen/pos"));
+  assert.ok(off.includes("/admin/mail"));
+  assert.deepEqual(navigationForRole("director", {}), navigationForRole("director"));
+});
+
 test("registrars see operational tools but not director-only account controls", () => {
   const registrar = hrefs("registrar");
   assert.ok(registrar.includes("/admin"));
