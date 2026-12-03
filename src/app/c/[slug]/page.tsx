@@ -1,7 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { AlertTriangle, ArrowRight, Calendar, CheckCircle2, HeartHandshake } from "lucide-react";
+import CampBrandHeader from "@/components/CampBrandHeader";
 import {
+  getCampBrand,
   getPublicCampConfiguration,
   getPublicRegistrationPeriods,
   lookupCampBySlug,
@@ -100,8 +102,13 @@ export default async function CampSlugPage({ params }: { params: Promise<{ slug:
     try {
       periods = await getPublicRegistrationPeriods(lookup.camp.id);
     } catch {}
-    const registrationOpen = await campRegistrationOpen(supabaseAdmin, lookup.camp.id);
+    const [registrationOpen, brand] = await Promise.all([
+      campRegistrationOpen(supabaseAdmin, lookup.camp.id),
+      getCampBrand(lookup.camp.id),
+    ]);
     return (
+      <>
+      <CampBrandHeader brand={brand} />
       <RealCampPortal
         slug={lookup.camp.slug}
         name={lookup.camp.name}
@@ -110,15 +117,28 @@ export default async function CampSlugPage({ params }: { params: Promise<{ slug:
         periods={periods}
         registrationOpen={registrationOpen}
       />
+      </>
     );
   }
 
   const sample = SAMPLE_TENANTS[slug];
-  if (sample) return <SampleCampPortal slug={slug} tenant={sample} />;
+  if (sample) {
+    return (
+      <>
+        <CampBrandHeader brand={null} />
+        <SampleCampPortal slug={slug} tenant={sample} />
+      </>
+    );
+  }
 
   // 3. Anything else — including "the database is not migrated yet" — is stated
   //    plainly rather than being papered over with another camp's branding.
-  return <NoCampHere slug={slug} setupIncomplete={lookup.status === "setup_incomplete"} />;
+  return (
+    <>
+      <CampBrandHeader brand={null} />
+      <NoCampHere slug={slug} setupIncomplete={lookup.status === "setup_incomplete"} />
+    </>
+  );
 }
 
 // ---------------------------------------------------------------- real camp --

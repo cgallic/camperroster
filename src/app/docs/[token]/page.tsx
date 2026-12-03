@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { resolveUploadLink } from "@/lib/upload-links";
 import { loadFamilyChecklist } from "@/lib/family-documents";
 import FamilyDocumentsClient from "./FamilyDocumentsClient";
+import CampBrandHeader from "@/components/CampBrandHeader";
+import { getCampBrand } from "@/lib/campLookup";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,8 @@ export default async function FamilyDocumentsPage({ params }: { params: Promise<
 
   if (!claims) {
     return (
+      <>
+      <CampBrandHeader brand={null} showSignIn={false} />
       <main className="max-w-2xl mx-auto px-4 py-16 sm:py-24 text-center space-y-5">
         <div className="w-16 h-16 bg-stone-100 text-stone-600 rounded-full flex items-center justify-center mx-auto">
           <LinkIcon className="w-8 h-8" />
@@ -32,11 +36,14 @@ export default async function FamilyDocumentsPage({ params }: { params: Promise<
           the camp office for a new one.
         </p>
       </main>
+      </>
     );
   }
 
-  const checklist = await loadFamilyChecklist(db, claims);
+  const [checklist, brand] = await Promise.all([loadFamilyChecklist(db, claims), getCampBrand(claims.campId)]);
   return (
+    <>
+    <CampBrandHeader brand={brand} showSignIn={false} />
     <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
       <div className="mb-6">
         <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-3 py-1 rounded-full uppercase">
@@ -50,5 +57,6 @@ export default async function FamilyDocumentsPage({ params }: { params: Promise<
       </div>
       <FamilyDocumentsClient token={token} initial={checklist.items} />
     </main>
+    </>
   );
 }

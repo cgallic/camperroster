@@ -7,6 +7,7 @@ import { navigationForRole } from "@/lib/staff-navigation";
 import { readCampFeatures } from "@/lib/camp-features";
 import SignOutButton from "./SignOutButton";
 import Link from "next/link";
+import { CircleHelp } from "lucide-react";
 import { isDemoEmail } from "@/lib/demo/constants";
 import StaffNavigation from "./StaffNavigation";
 import StaffIdentify from "./analytics/StaffIdentify";
@@ -70,6 +71,16 @@ export default async function StaffHeader() {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {membership && (
+              <Link
+                href="/admin/help"
+                aria-label="Help"
+                className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50 sm:px-3"
+              >
+                <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Help</span>
+              </Link>
+            )}
             {membership && !isDemoEmail(user.email) && <FeedbackButton />}
             {!isDemoEmail(user.email) && (
               <Link href="/reset-password" className="rounded-xl px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50">Change password</Link>
