@@ -73,15 +73,34 @@ export async function campStartsOn(db: Db, campId: string): Promise<IsoDate | nu
  * this count. A returning family keeps last year's children on file, so a
  * child who is not coming back this season must not push the family up a tier.
  */
+/** Waitlist states where the camper has no bed yet, so tuition is not charged. */
+export const UNBILLED_WAITLIST_STATUSES = ["waiting", "offered", "declined", "withdrawn"] as const;
+
+/**
+ * Campers the household is charged for this season. A camper still on the
+ * waitlist, or not accepted after review, is not counted until they get a bed.
+ */
 export async function camperCount(db: Db, familyId: string, seasonId: string): Promise<number> {
   const [{ data: season }, { data: campers }] = await Promise.all([
     db.from("seasons").select("year").eq("id", seasonId).maybeSingle(),
     db
       .from("campers")
-      .select("id, registrations(camp_sessions(start_date))")
+      .select("id, registrations(id, status, camp_sessions(start_date))")
       .eq("family_id", familyId),
   ]);
-  return countCampersInSeason((campers ?? []) as CamperWithRegistrations[], season?.year ?? null);
+  const rows = (campers ?? []) as CamperWithRegistrations[];
+  const registrationIds = rows.flatMap((c) => (c.registrations ?? []).map((r) => r.id).filter((id): id is string => !!id));
+  const unbilled = new Set<string>();
+  if (registrationIds.length) {
+    const { data: waiting } = await db
+      .from("waitlist_entries")
+      .select("registration_id")
+      .eq("season_id", seasonId)
+      .in("registration_id", registrationIds)
+      .in("status", [...UNBILLED_WAITLIST_STATUSES]);
+    for (const w of waiting ?? []) if (w.registration_id) unbilled.add(w.registration_id as string);
+  }
+  return countCampersInSeason(rows, season?.year ?? null, unbilled);
 }
 
 /** Aid actually awarded — a pending application discounts nothing. */
@@ -134,11 +153,15 @@ export async function priceFamilyInvoice(
 
   const count = await camperCount(db, familyId, seasonId);
 
-  const { data: tierCents, error: tierError } = await db.rpc("family_tuition_cents", {
-    p_season_id: seasonId,
-    p_camper_count: Math.max(1, count),
-    p_as_of: asOf,
-  });
+  // Nobody billable (every camper waitlisted or not accepted): nothing is due.
+  const { data: tierCents, error: tierError } =
+    count === 0
+      ? { data: 0, error: null }
+      : await db.rpc("family_tuition_cents", {
+          p_season_id: seasonId,
+          p_camper_count: count,
+          p_as_of: asOf,
+        });
   if (tierError) throw new Error(`Could not price this family: ${tierError.message}`);
 
   const customTotal =
@@ -279,4 +302,33 @@ export async function recomputeInvoiceTotals(db: Db, invoiceId: string): Promise
       updated_at: new Date().toISOString(),
     })
     .eq("id", invoiceId);
+}
+
+/**
+ * Re-price the household a registration belongs to, after its camper moves on
+ * or off the waitlist or is decided after review. Does nothing when the family
+ * has no invoice yet. Never throws: the office can re-price from Finance.
+ */
+export async function repriceForRegistration(db: Db, campId: string, registrationId: string): Promise<void> {
+  try {
+    const { data: reg } = await db
+      .from("registrations")
+      .select("id, campers(family_id)")
+      .eq("id", registrationId)
+      .eq("camp_id", campId)
+      .maybeSingle();
+    const camper = (Array.isArray(reg?.campers) ? reg?.campers[0] : reg?.campers) as { family_id?: string | null } | null | undefined;
+    const familyId = camper?.family_id;
+    if (!familyId) return;
+    const { data: invoices } = await db
+      .from("family_invoices")
+      .select("season_id")
+      .eq("camp_id", campId)
+      .eq("family_id", familyId);
+    for (const inv of invoices ?? []) {
+      await priceFamilyInvoice(db, { campId, seasonId: inv.season_id as string, familyId });
+    }
+  } catch (error) {
+    console.error("Could not re-price the family after a waitlist or review change:", error);
+  }
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireArea } from "@/lib/auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { placeNewRegistrations } from "@/lib/intake-placement";
+import { repriceForRegistration } from "@/lib/invoicing";
 import { answerLabel } from "@/lib/form-family-intake";
 import { humanizeIntakeValue } from "@/lib/intake";
 import { readStoredFlags } from "@/lib/form-flags";
@@ -100,9 +101,14 @@ export async function decideHeldCamper(registrationId: string, decision: ReviewD
     }
   }
 
+  // A camper not accepted, or accepted onto the waitlist, is not billed;
+  // one placed in a cabin is.
+  await repriceForRegistration(createAdminClient(), campId, registrationId);
+
   revalidatePath("/admin/intake");
   revalidatePath("/admin");
   revalidatePath("/admin/cabins");
+  revalidatePath("/admin/finance");
   return { ok: true, message: `${message} No email was sent.` };
 }
 

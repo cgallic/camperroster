@@ -63,7 +63,7 @@ type SessionRef = { start_date?: string | null } | null;
 
 export interface CamperWithRegistrations {
   id: string;
-  registrations?: Array<{ camp_sessions?: SessionRef | SessionRef[] }> | null;
+  registrations?: Array<{ id?: string; status?: string | null; camp_sessions?: SessionRef | SessionRef[] }> | null;
 }
 
 /**
@@ -71,9 +71,16 @@ export interface CamperWithRegistrations {
  * year. Children on file from a past season, with no registration this year,
  * are not counted.
  */
-export function countCampersInSeason(campers: CamperWithRegistrations[], seasonYear: number | null): number {
+export function countCampersInSeason(
+  campers: CamperWithRegistrations[],
+  seasonYear: number | null,
+  /** Registrations that are not billed: still on a waitlist, for example. */
+  unbilledRegistrationIds: ReadonlySet<string> = new Set(),
+): number {
   return campers.filter((camper) =>
     (camper.registrations ?? []).some((registration) => {
+      if (registration.status === "not_accepted") return false;
+      if (registration.id && unbilledRegistrationIds.has(registration.id)) return false;
       const session = Array.isArray(registration.camp_sessions) ? registration.camp_sessions[0] : registration.camp_sessions;
       return registrationInSeason(session?.start_date ?? null, seasonYear);
     }),
