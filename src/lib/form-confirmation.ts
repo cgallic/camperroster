@@ -107,7 +107,7 @@ export function waitlistLines(names: string[] | undefined, everyoneWaitlisted: b
     "We will email you if a spot opens.",
     everyoneWaitlisted
       ? "You don't need to pay anything yet. Tuition is due only once a spot opens."
-      : "The tuition below counts every camper on this form. Contact the camp office about tuition for a camper on the waitlist.",
+      : "The tuition below is only for campers with a spot. A camper on the waitlist is added to your bill if a spot opens.",
   ];
 }
 

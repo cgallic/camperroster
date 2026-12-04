@@ -229,9 +229,9 @@ test("a fully waitlisted family is told no tuition is due yet, and gets no pay l
   assert.doesNotMatch(receipt.body, /example\.test\/pay/);
 });
 
-test("a family with one camper waitlisted still sees tuition, with a note", () => {
+test("a family with one camper waitlisted sees tuition for placed campers only, with a note", () => {
   const lines = waitlistLines(["Ava", "Ben"], false);
   assert.match(lines.join("\n"), /Ava and Ben are on the waitlist/);
-  assert.match(lines.join("\n"), /Contact the camp office/);
+  assert.match(lines.join("\n"), /added to your bill if a spot opens/);
   assert.deepEqual(waitlistLines([], false), []);
 });

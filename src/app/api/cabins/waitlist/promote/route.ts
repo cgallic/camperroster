@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireCabinAdmin, badRequest, fromZod } from "../../_guard";
+import { createAdminClient } from "@/lib/supabase/server";
+import { repriceForRegistration } from "@/lib/invoicing";
 
 const BodySchema = z.object({
   waitlistEntryId: z.string().uuid(),
@@ -59,6 +61,9 @@ export async function POST(req: Request) {
     // Nothing open for this bucket. The entry keeps its place in the queue.
     return badRequest("No cabin for that grade and gender has room yet. Raise a cap or add a cabin first.");
   }
+
+  // The camper has a bed now, so the family's tuition includes them.
+  await repriceForRegistration(createAdminClient(), guard.membership.campId, entry.registration_id);
 
   return NextResponse.json({ promoted: true, cabinId: placedCabinId, waitlistEntryId });
 }

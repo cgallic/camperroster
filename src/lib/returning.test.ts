@@ -50,6 +50,17 @@ test("a household is priced only on the children registered this season", () => 
   assert.equal(countCampersInSeason([{ id: "x", registrations: null }], 2027), 0);
 });
 
+test("a waitlisted or not accepted camper is not billed", () => {
+  const household = [
+    { id: "placed", registrations: [{ id: "r1", status: "submitted", camp_sessions: { start_date: "2027-06-14" } }] },
+    { id: "waiting", registrations: [{ id: "r2", status: "submitted", camp_sessions: { start_date: "2027-06-14" } }] },
+    { id: "declined", registrations: [{ id: "r3", status: "not_accepted", camp_sessions: { start_date: "2027-06-14" } }] },
+  ];
+  assert.equal(countCampersInSeason(household, 2027), 2);
+  assert.equal(countCampersInSeason(household, 2027, new Set(["r2"])), 1);
+  assert.equal(countCampersInSeason(household.slice(1, 2), 2027, new Set(["r2"])), 0);
+});
+
 test("camper identity ignores case and whitespace but needs all three parts", () => {
   assert.equal(camperIdentityKey(" Ava ", "SMITH", "2015-03-02"), camperIdentityKey("ava", "smith", "2015-03-02T00:00:00"));
   assert.equal(camperIdentityKey("Ava", "Smith", null), null);
