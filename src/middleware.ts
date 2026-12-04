@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDemoEmail } from "@/lib/demo/constants";
+import { customDomainRewrite } from "@/lib/custom-domains";
 
 /**
  * Two jobs:
@@ -34,6 +35,13 @@ function isProtected(pathname: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  // A camp's own address (portal.<their site>) opens that camp's branded page
+  // and forms. Those pages are public, so no session work is needed.
+  const campPath = customDomainRewrite(request.headers.get("host"), request.nextUrl.pathname, request.nextUrl.search);
+  if (campPath) return NextResponse.rewrite(new URL(campPath, request.url));
+  const path = request.nextUrl.pathname;
+  if (path === "/" || /^\/(register|volunteer)(\/|$)/.test(path)) return NextResponse.next({ request });
+
   // /api is matched only so the demo account's writes can be refused. Reads,
   // and requests with no session (public intake, Stripe webhooks, cron) skip
   // the auth round-trip entirely.
@@ -117,5 +125,9 @@ export const config = {
     "/login",
     "/signup",
     "/start",
+    // Only so a camp's own address can map these to that camp; see customDomainRewrite.
+    "/",
+    "/register/:path*",
+    "/volunteer/:path*",
   ],
 };
