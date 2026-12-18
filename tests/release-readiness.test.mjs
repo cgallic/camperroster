@@ -12,8 +12,14 @@ test("Vercel invokes the authenticated mail dispatcher every five minutes", () =
   assert.deepEqual(config.crons, [
     { path: "/api/mail/dispatch", schedule: "*/5 * * * *" },
     { path: "/api/mail/document-reminders", schedule: "0 14 * * *" },
+    { path: "/api/billing/report-usage", schedule: "17 * * * *" },
     { path: "/api/demo/reset", schedule: "0 8 * * *" },
   ]);
+
+  const usage = readFileSync(join(root, "src/app/api/billing/report-usage/route.ts"), "utf8");
+  assert.match(usage, /export async function GET/);
+  assert.match(usage, /process\.env\.CRON_SECRET/);
+  assert.match(usage, /timingSafeEqual/);
 
   const reminders = readFileSync(join(root, "src/app/api/mail/document-reminders/route.ts"), "utf8");
   assert.match(reminders, /export async function GET/);

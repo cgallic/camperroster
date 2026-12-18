@@ -26,8 +26,6 @@ import type { BillingPlan } from "@/lib/stripe";
 /** Statuses that count a registration as a registered camper for billing. */
 const BILLABLE_REGISTRATION_STATUSES = ["submitted", "confirmed"] as const;
 
-/** The floor Stripe will accept for a recurring line item quantity. */
-export const MIN_BILLED_QUANTITY = 1;
 
 export interface CampSubscriptionRow {
   id: string;
@@ -52,23 +50,60 @@ export function subscriptionIsPaid(row: Pick<CampSubscriptionRow, "status"> | nu
 }
 
 /**
- * Count the camp's registered campers. This is the Checkout line-item quantity
- * and therefore the amount the camp is charged — never guess it, never default
- * it to a marketing number.
- *
- * Floored at MIN_BILLED_QUANTITY because Stripe rejects quantity 0 on a
- * subscription line item. A camp that signs up before its first registration
- * is billed for one camper until the count catches up.
+ * Count the camp's registered campers created since `since` (the start of the
+ * camp year). This decides what the camp is charged, so it is never guessed.
+ * Waitlisted and not-accepted campers are not in these statuses.
  */
-export async function countRegisteredCampers(campId: string): Promise<number> {
-  const { count, error } = await supabaseAdmin
+export async function countRegisteredCampers(campId: string, since?: Date): Promise<number> {
+  let query = supabaseAdmin
     .from("registrations")
     .select("id", { count: "exact", head: true })
     .eq("camp_id", campId)
     .in("status", [...BILLABLE_REGISTRATION_STATUSES]);
+  if (since) query = query.gte("created_at", since.toISOString());
 
+  const { count, error } = await query;
   if (error) throw error;
-  return Math.max(MIN_BILLED_QUANTITY, count ?? 0);
+  return count ?? 0;
+}
+
+// ---- Usage reports ----------------------------------------------------------
+
+/** Campers already reported to Stripe for this camp year. */
+export async function getReportedCampers(campId: string, year: number): Promise<number> {
+  const { data, error } = await (supabaseAdmin as any)
+    .from("billing_usage_reports")
+    .select("billed_campers")
+    .eq("camp_id", campId)
+    .eq("camp_year", year)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.billed_campers as number | undefined) ?? 0;
+}
+
+/** Record that Stripe now knows about `billed` campers for this camp year. */
+export async function setReportedCampers(campId: string, year: number, billed: number): Promise<void> {
+  const { error } = await (supabaseAdmin as any)
+    .from("billing_usage_reports")
+    .upsert(
+      { camp_id: campId, camp_year: year, billed_campers: billed, updated_at: new Date().toISOString() },
+      { onConflict: "camp_id,camp_year" }
+    );
+  if (error) throw error;
+}
+
+/** Every subscription Stripe is currently billing, one per camp. */
+export async function listBillableSubscriptions(): Promise<CampSubscriptionRow[]> {
+  const { data, error } = await supabaseAdmin
+    .from("camp_subscriptions")
+    .select("*")
+    .in("status", ["active", "trialing", "past_due"]);
+  if (error) throw error;
+  const byCamp = new Map<string, CampSubscriptionRow>();
+  for (const row of (data ?? []) as CampSubscriptionRow[]) {
+    if (row.stripe_customer_id && !byCamp.has(row.camp_id)) byCamp.set(row.camp_id, row);
+  }
+  return [...byCamp.values()];
 }
 
 /** Read the camp's saved Stripe Customer id, if one has been created. */

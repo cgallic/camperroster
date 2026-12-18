@@ -33,8 +33,6 @@ const production = [
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
   "STRIPE_BILLING_WEBHOOK_SECRET",
-  "STRIPE_PRICE_STARTER",
-  "STRIPE_PRICE_PRO",
   "PUBLIC_INTAKE_TOKEN_SECRET",
   "KAICALLS_WEBHOOK_SECRET",
   "SMTP_HOST",
@@ -76,7 +74,7 @@ if (mode === "production" && values.STRIPE_SECRET_KEY && !/^(?:sk|rk)_live_/.tes
 for (const name of ["STRIPE_WEBHOOK_SECRET", "STRIPE_BILLING_WEBHOOK_SECRET"]) {
   if (values[name] && !values[name].startsWith("whsec_")) errors.push(`${name}: expected a Stripe whsec_ secret`);
 }
-for (const name of ["STRIPE_PRICE_STARTER", "STRIPE_PRICE_PRO"]) {
+for (const name of ["STRIPE_PRICE_STANDARD"]) {
   if (values[name] && !values[name].startsWith("price_")) errors.push(`${name}: expected a Stripe price_ id`);
 }
 if (values.SMTP_PORT && (!/^\d+$/.test(values.SMTP_PORT) || Number(values.SMTP_PORT) < 1 || Number(values.SMTP_PORT) > 65535)) {
