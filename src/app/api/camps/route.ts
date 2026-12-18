@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { isSetupIncompleteError, setupIncompleteResponse } from "@/lib/auth";
 import { getPublicCampConfiguration, lookupCampBySlug } from "@/lib/campLookup";
 import { notifyInbound } from "@/lib/notify";
+import { welcomeEmail } from "@/lib/welcome-email";
 import type { CampSignupPayload } from "@/lib/formContracts";
 import { isValidEmail, MIN_PASSWORD_LENGTH, normalizeSlug, RESERVED_SLUGS, SLUG_PATTERN } from "@/lib/formContracts";
 
@@ -178,6 +179,28 @@ export async function POST(req: Request) {
     });
 
     if (memberErr) throw memberErr;
+
+    // ---- 3b. welcome email -------------------------------------------------
+    // Queued approved, so the dispatch cron sends it within five minutes. A
+    // failure here must never undo a camp that was created fine.
+    try {
+      const welcome = welcomeEmail({ directorName, campName, slug: camp.slug });
+      const now = new Date().toISOString();
+      const { error: welcomeErr } = await supabaseAdmin.from("outgoing_messages").insert({
+        camp_id: camp.id,
+        subject: welcome.subject,
+        body: welcome.body,
+        audience_label: "Welcome from Camper Roster (to you)",
+        recipients: [{ email: directorEmail, name: directorName, context: "Camp director" }],
+        source_view: "camp_signup_welcome",
+        scheduled_for: now,
+        status: "approved",
+        approved_at: now,
+      });
+      if (welcomeErr) console.error("Signup welcome email not queued:", welcomeErr.message);
+    } catch (welcomeErr) {
+      console.error("Signup welcome email not queued:", welcomeErr);
+    }
 
     // ---- 4. sign the director in -----------------------------------------
     // Uses the request-scoped (cookie-bound) client, not the admin client, so

@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 
 import { getCurrentCamp, isSetupIncompleteError } from "@/lib/auth";
-import { BILLING_PLANS, planIsConfigured, stripeIsConfigured, type BillingPlan } from "@/lib/stripe";
+import { BILLING_PLANS, FREE_CAMPERS_PER_YEAR, PER_CAMPER_USD, planIsConfigured, stripeIsConfigured, type BillingPlan } from "@/lib/stripe";
+import { billableCampers, campYear, campYearStart } from "@/lib/billing-usage";
 import {
   countRegisteredCampers,
   getCampStripeCustomerId,
@@ -86,8 +87,8 @@ export default async function BillingPage({
   const params = await searchParams;
   const checkoutState = typeof params.checkout === "string" ? params.checkout : null;
   const requestedPlanRaw = typeof params.plan === "string" ? params.plan : null;
-  const suggestedPlan: BillingPlan | null =
-    requestedPlanRaw === "starter" || requestedPlanRaw === "pro" ? requestedPlanRaw : null;
+  const suggestedPlan: BillingPlan | null = requestedPlanRaw === "standard" ? requestedPlanRaw : null;
+  const year = campYear(new Date());
 
   // ---- Who is this -----------------------------------------------------------
   let camp: Awaited<ReturnType<typeof getCurrentCamp>>;
@@ -124,7 +125,7 @@ export default async function BillingPage({
   try {
     [subscription, camperCount, customerId] = await Promise.all([
       getCampSubscription(camp.campId),
-      countRegisteredCampers(camp.campId),
+      countRegisteredCampers(camp.campId, campYearStart(year)),
       getCampStripeCustomerId(camp.campId),
     ]);
   } catch (err) {
@@ -136,9 +137,11 @@ export default async function BillingPage({
   }
 
   const paid = subscriptionIsPaid(subscription);
-  const planSpec = subscription?.plan === "starter" || subscription?.plan === "pro"
-    ? BILLING_PLANS[subscription.plan]
-    : null;
+  const planSpec = subscription?.plan === "standard" ? BILLING_PLANS.standard : null;
+  const billable = camperCount === null ? null : billableCampers(camperCount);
+  // One plan: offer checkout only while the camp has no live subscription, so
+  // a second click can never start a second, double-billed subscription.
+  const checkoutPlans = paid ? [] : availablePlans;
 
   return (
     <main className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-8">
@@ -148,7 +151,8 @@ export default async function BillingPage({
         </span>
         <h1 className="font-display font-black text-3xl sm:text-4xl text-stone-950">Billing</h1>
         <p className="text-sm text-stone-600 font-medium">
-          You are billed per registered camper, with nothing charged in the off-season.
+          ${PER_CAMPER_USD} per registered camper. The first {FREE_CAMPERS_PER_YEAR} campers each camp year
+          (September to August) are free, and a month with no new registrations costs $0.
         </p>
       </header>
 
@@ -178,11 +182,10 @@ export default async function BillingPage({
         </Notice>
       )}
 
-      {configured && availablePlans.length === 0 && (
+      {!paid && billable !== null && billable > 0 && configured && (
         <Notice tone="warn">
-          Stripe is connected, but no plan price ids are configured
-          (<code>STRIPE_PRICE_STARTER</code> / <code>STRIPE_PRICE_PRO</code>), so checkout is
-          unavailable.
+          You have {camperCount} registered campers this camp year, {billable} past the free {FREE_CAMPERS_PER_YEAR}.
+          Add a card below so registrations keep running smoothly.
         </Notice>
       )}
 
@@ -198,7 +201,7 @@ export default async function BillingPage({
             </b>
             {planSpec && (
               <span className="text-xs font-bold text-stone-500 block">
-                ${planSpec.unitPriceUsd.toFixed(2)} per registered camper
+                ${planSpec.unitPriceUsd} per registered camper after the first {FREE_CAMPERS_PER_YEAR} each camp year
               </span>
             )}
           </div>
@@ -220,20 +223,20 @@ export default async function BillingPage({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
           <Stat
-            label="Registered campers"
+            label={`Campers, camp year ${year}`}
             value={camperCount === null ? "—" : String(camperCount)}
             sub="submitted or confirmed"
           />
           <Stat
-            label="Billed quantity"
-            value={subscription?.quantity != null ? String(subscription.quantity) : "—"}
-            sub="as Stripe has it"
+            label="Billable campers"
+            value={billable === null ? "—" : String(billable)}
+            sub={`after the free ${FREE_CAMPERS_PER_YEAR}`}
           />
           <Stat
             label={subscription?.cancel_at_period_end ? "Access ends" : "Next renewal"}
             value={formatDate(subscription?.current_period_end ?? null)}
           />
-          <Stat label="Off-season" value="$0" sub="no camper, no charge" />
+          <Stat label="Off-season" value="$0" sub="no new camper, no charge" />
         </div>
 
         {subscription?.cancel_at_period_end && (
@@ -245,7 +248,8 @@ export default async function BillingPage({
 
         {!paid && !subscription && configured && (
           <p className="text-sm text-stone-600 font-medium">
-            This camp has no subscription yet. Nothing has been charged.
+            This camp has no billing set up yet. Nothing has been charged. You only need a card once
+            you pass {FREE_CAMPERS_PER_YEAR} campers in a camp year.
           </p>
         )}
       </section>
@@ -257,7 +261,7 @@ export default async function BillingPage({
             {customerId ? "Manage your subscription" : "Start a subscription"}
           </h2>
           <BillingActions
-            availablePlans={availablePlans}
+            availablePlans={checkoutPlans}
             hasBillingAccount={Boolean(customerId)}
             suggestedPlan={suggestedPlan}
           />
@@ -269,11 +273,7 @@ export default async function BillingPage({
       )}
 
       <p className="text-xs text-stone-500 font-medium">
-        Running 1,500+ campers or several camps?{" "}
-        <Link href="/pricing" className="underline font-bold">
-          Network pricing
-        </Link>{" "}
-        is quoted by volume — contact sales rather than checking out here.
+        See <Link href="/pricing" className="underline font-bold">pricing</Link> for how billing works.
       </p>
     </main>
   );

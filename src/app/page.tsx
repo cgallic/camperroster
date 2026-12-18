@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import FaqJsonLd from "@/components/FaqJsonLd";
+import TryDemoButton from "@/components/TryDemoButton";
 import Image from "next/image";
 import {
   CheckCircle2,
@@ -102,6 +103,11 @@ export default function B2BSaasHomePage() {
               >
                 <span>Take the product tour →</span>
               </Link>
+              <TryDemoButton
+                source="home_hero"
+                label="Try the demo camp"
+                className="w-full px-6 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-stone-600"
+              />
             </div>
 
             {/* TRUST BAR / HIGHLIGHTS */}
@@ -416,7 +422,7 @@ export default function B2BSaasHomePage() {
           <div className="flex flex-col sm:flex-row gap-4">
             <a href="/demo#walkthrough" className="btn-primary-agency text-xs sm:text-sm py-4 px-8">
               <FileSpreadsheet className="w-4 h-4" />
-              <span>Ask About Roster Setup</span>
+              <span>Ask About Moving Your Roster</span>
             </a>
             <Link href="/pricing" className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs sm:text-sm text-center">
               Calculate Your Camp&apos;s Savings →

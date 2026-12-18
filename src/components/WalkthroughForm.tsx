@@ -61,7 +61,7 @@ export default function WalkthroughForm({ source, tone = "light" }: { source: st
       <div className={`rounded-2xl p-6 text-center ${dark ? "bg-white/10 text-white" : "bg-emerald-50 text-stone-900"}`}>
         <p className="font-black text-lg">Thanks, we got it.</p>
         <p className={`text-sm mt-1 ${dark ? "text-stone-300" : "text-stone-600"}`}>
-          We will email you within one business day to set up a time.
+          We will email you an answer within one business day. Meanwhile, you can open the demo camp from this page.
         </p>
       </div>
     );
@@ -90,7 +90,7 @@ export default function WalkthroughForm({ source, tone = "light" }: { source: st
         disabled={state === "sending"}
         className="w-full py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-60 text-stone-950 font-black text-sm shadow-xl"
       >
-        {state === "sending" ? "Sending..." : "Book a 20-minute walkthrough"}
+        {state === "sending" ? "Sending..." : "Email me an answer"}
       </button>
     </form>
   );

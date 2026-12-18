@@ -1,14 +1,11 @@
 import Stripe from "stripe";
+import { FREE_CAMPERS_PER_YEAR, PER_CAMPER_USD } from "./stripe-plan-constants";
 
 /**
  * Stripe wiring for CamperRoster.
  *
- * The camp — not the parent — is the paying customer. Published pricing is
- * per-unit recurring, where the unit is a registered camper:
- *   Starter  $4.00 / registered camper
- *   Pro      $6.00 / registered camper
- * Both bill $0 in the off-season because quantity goes to its floor when no
- * campers are registered.
+ * The camp, not the parent, is the paying customer: $3 per registered camper,
+ * first 25 each camp year free, metered monthly (see the Plan section).
  *
  * Nothing in this file has a hardcoded key or a fallback key. If the
  * environment is not configured, every accessor throws StripeNotConfiguredError
@@ -110,66 +107,96 @@ export function tuitionPaymentsEnabled(): boolean {
   return process.env.STRIPE_TUITION_ENABLED?.trim() === "true";
 }
 
-// ---- Plans ------------------------------------------------------------------
+// ---- Plan -------------------------------------------------------------------
 
-export type BillingPlan = "starter" | "pro";
+/**
+ * One plan (Connor, 2026-12-18): $3 per registered camper, the first 25
+ * campers of each camp year free, $0 in any month nobody registers. No setup
+ * fee, no minimum, no Starter/Pro split.
+ *
+ * Billed as a monthly metered subscription: the hourly usage job reports each
+ * newly billable camper to a Stripe meter (see lib/billing-usage.ts), so a
+ * month with no new registrations is a $0 invoice. The 25 free campers are
+ * applied by that job, not by Stripe, because Stripe tiers reset every month
+ * and the allowance is per camp year.
+ */
+export type BillingPlan = "standard";
+
+export { FREE_CAMPERS_PER_YEAR, PER_CAMPER_USD };
 
 export interface BillingPlanSpec {
   /** Machine value stored in camp_subscriptions.plan. */
   plan: BillingPlan;
-  /** Label as printed on /pricing. */
   label: string;
-  /** Dollars per registered camper, per the published price on /pricing. */
+  /** Dollars per billable camper. Documentation only: Stripe's Price decides the charge. */
   unitPriceUsd: number;
-  /** Env var holding the Stripe Price id for this plan. */
-  priceEnvVar: "STRIPE_PRICE_STARTER" | "STRIPE_PRICE_PRO";
+  /** Optional override; without it the price is found or created by lookup key. */
+  priceEnvVar: "STRIPE_PRICE_STANDARD";
 }
 
-/**
- * The two self-serve plans. "Network" is deliberately absent: it is custom
- * volume pricing and stays a sales conversation, not a checkout button.
- *
- * unitPriceUsd is documentation of the published price. The amount actually
- * charged is whatever the Stripe Price object says — these numbers are not
- * sent to Stripe and cannot override it.
- */
 export const BILLING_PLANS: Record<BillingPlan, BillingPlanSpec> = {
-  starter: {
-    plan: "starter",
-    label: "Starter",
-    unitPriceUsd: 4,
-    priceEnvVar: "STRIPE_PRICE_STARTER",
-  },
-  pro: {
-    plan: "pro",
-    label: "Pro",
-    unitPriceUsd: 6,
-    priceEnvVar: "STRIPE_PRICE_PRO",
+  standard: {
+    plan: "standard",
+    label: "Camper Roster",
+    unitPriceUsd: PER_CAMPER_USD,
+    priceEnvVar: "STRIPE_PRICE_STANDARD",
   },
 };
 
 export function isBillingPlan(value: unknown): value is BillingPlan {
-  return value === "starter" || value === "pro";
+  return value === "standard";
 }
 
-/** Resolve the Stripe Price id for a plan. Throws when the env var is unset. */
-export function getPriceId(plan: BillingPlan): string {
-  return requireEnv(BILLING_PLANS[plan].priceEnvVar);
+/** Stripe lookup key of the $3 metered price, so it is created once and found after. */
+export const STANDARD_PRICE_LOOKUP_KEY = "camperroster_per_camper_v1";
+/** Event name of the Stripe meter that counts billable campers. */
+export const CAMPER_METER_EVENT = "camperroster_billable_campers";
+
+/**
+ * The Stripe Price id for the plan. Uses STRIPE_PRICE_STANDARD when set;
+ * otherwise finds the price by lookup key, and on a fresh Stripe account
+ * creates the meter, product and price once. Idempotent: every later call
+ * finds what the first one made.
+ */
+export async function ensureStandardPrice(stripe: Stripe = getStripe()): Promise<string> {
+  if (hasEnv("STRIPE_PRICE_STANDARD")) return requireEnv("STRIPE_PRICE_STANDARD");
+
+  const found = await stripe.prices.list({ lookup_keys: [STANDARD_PRICE_LOOKUP_KEY], active: true, limit: 1 });
+  if (found.data[0]) return found.data[0].id;
+
+  const meters = await stripe.billing.meters.list({ status: "active", limit: 100 });
+  const meter =
+    meters.data.find((m) => m.event_name === CAMPER_METER_EVENT) ??
+    (await stripe.billing.meters.create({
+      display_name: "Camper Roster billable campers",
+      event_name: CAMPER_METER_EVENT,
+      default_aggregation: { formula: "sum" },
+      customer_mapping: { type: "by_id", event_payload_key: "stripe_customer_id" },
+      value_settings: { event_payload_key: "value" },
+    }));
+
+  const price = await stripe.prices.create({
+    currency: "usd",
+    unit_amount: PER_CAMPER_USD * 100,
+    recurring: { interval: "month", usage_type: "metered", meter: meter.id },
+    lookup_key: STANDARD_PRICE_LOOKUP_KEY,
+    nickname: `$${PER_CAMPER_USD} per registered camper (first ${FREE_CAMPERS_PER_YEAR} each camp year free)`,
+    product_data: { name: "Camper Roster", unit_label: "camper" },
+  });
+  return price.id;
 }
 
-/** True when this plan's price id is configured. */
-export function planIsConfigured(plan: BillingPlan): boolean {
-  return hasEnv(BILLING_PLANS[plan].priceEnvVar);
+/** True when checkout can run: a secret key is set (the price provisions itself). */
+export function planIsConfigured(_plan: BillingPlan): boolean {
+  return stripeIsConfigured();
 }
 
-/** Map a Stripe Price id back to a plan, for webhook payloads. */
-export function planForPriceId(priceId: string | null | undefined): BillingPlan | null {
-  if (!priceId) return null;
-  for (const spec of Object.values(BILLING_PLANS)) {
-    const configured = process.env[spec.priceEnvVar];
-    if (typeof configured === "string" && configured.trim() === priceId) return spec.plan;
-  }
-  return null;
+/** Map a Stripe Price back to the plan, for webhook payloads. */
+export function planForPrice(price: { id?: string | null; lookup_key?: string | null } | null | undefined): BillingPlan | null {
+  if (!price) return null;
+  if (price.lookup_key === STANDARD_PRICE_LOOKUP_KEY) return "standard";
+  const configured = process.env.STRIPE_PRICE_STANDARD?.trim();
+  return configured && configured === price.id ? "standard" : null;
 }
 
 // ---- Site URL ---------------------------------------------------------------

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import WalkthroughForm from "@/components/WalkthroughForm";
+import TryDemoButton from "@/components/TryDemoButton";
 import ProductShot, { type ShotName } from "@/components/ProductShot";
 
 const title = "Camp Software Demo: Tour Every Screen | CamperRoster";
@@ -52,7 +53,8 @@ const STEPS: { id: ShotName; who: string; heading: string; body: string; more?: 
   },
 ];
 
-export default function DemoTour() {
+export default async function DemoTour({ searchParams }: { searchParams: Promise<{ demo_error?: string }> }) {
+  const demoError = (await searchParams).demo_error === "1";
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 space-y-16 sm:space-y-24">
       <section className="text-center max-w-3xl mx-auto space-y-5">
@@ -63,6 +65,14 @@ export default function DemoTour() {
         <p className="text-base sm:text-lg text-stone-600 font-medium leading-relaxed">
           These are the real staff screens, filled with Camp Willow Creek, a sample camp with sixteen made-up campers. Nothing here is a mockup.
         </p>
+        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-1">
+          <TryDemoButton source="demo_hero" label="Open the demo camp and click around" className="px-8 py-4 rounded-xl bg-forest-900 hover:bg-forest-950 text-white font-black text-sm shadow-md" />
+          <Link href="/help" className="px-8 py-4 rounded-xl bg-white border-2 border-stone-300 hover:border-stone-900 text-stone-950 font-black text-sm">How-to guides and videos</Link>
+        </div>
+        <p className="text-xs text-stone-500">No account, no email, no call. You see the director&apos;s screens, and nothing you change is saved.</p>
+        {demoError && (
+          <p role="alert" className="text-sm font-semibold text-red-700">The demo camp didn&apos;t open just now. Please try again in a minute.</p>
+        )}
         <nav className="flex flex-wrap justify-center gap-2 pt-2 text-xs font-bold" aria-label="Jump to a screen">
           {STEPS.map((s) => (
             <a key={s.id} href={`#${s.id}`} className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-stone-700 hover:border-forest-800">{s.who}</a>
@@ -87,19 +97,20 @@ export default function DemoTour() {
       <section className="bg-forest-950 text-white rounded-3xl p-8 sm:p-14 text-center space-y-5 shadow-2xl border-2 border-emerald-400">
         <h2 className="font-display font-black text-3xl sm:text-5xl text-white">Set this up for your camp.</h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup and $0 a month in the off-season. Bring your roster as a spreadsheet and it is mapped in before anything is saved.
+          $0 setup and no card to start. Send us last summer's roster and we move it in for you, free.
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
           <Link href="/start" className="px-10 py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-black text-sm shadow-xl">Create your camp ($0 setup) →</Link>
+          <TryDemoButton source="demo_footer" className="px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm" />
           <Link href="/pricing" className="px-8 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm">See pricing</Link>
         </div>
       </section>
 
       <section id="walkthrough" className="scroll-mt-24">
         <div className="max-w-3xl mx-auto bg-forest-950 rounded-3xl p-6 sm:p-12 space-y-5 text-center border-2 border-emerald-400 shadow-2xl">
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-white">Want to see it with your own camp in mind?</h2>
+          <h2 className="font-display font-black text-2xl sm:text-4xl text-white">Have a question about your camp?</h2>
           <p className="text-sm text-stone-300 max-w-xl mx-auto">
-            Tell us a little about your camp and we will walk you through registration, forms, health records and cabins in 20 minutes.
+            Tell us a little about your camp and what you want to know. We answer by email, usually the same day, with screenshots or a short video of your exact case.
           </p>
           <WalkthroughForm source="demo" tone="dark" />
         </div>
