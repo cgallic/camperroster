@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { campSlugForHost, customDomainRewrite } from "./custom-domains.ts";
+import { campSlugForHost, customDomainRoute } from "./custom-domains.ts";
 
 test("maps a camp's own address to its slug, ignoring case and port", () => {
   assert.equal(campSlugForHost("portal.camphoperegistration.com"), "camphope");
@@ -10,21 +10,21 @@ test("maps a camp's own address to its slug, ignoring case and port", () => {
 });
 
 test("home page on a camp's address shows that camp's page", () => {
-  assert.equal(customDomainRewrite("portal.camphoperegistration.com", "/", ""), "/c/camphope");
-  assert.equal(customDomainRewrite("camperroster.com", "/", ""), null);
+  assert.deepEqual(customDomainRoute("portal.camphoperegistration.com", "/", ""), { action: "redirect", path: "/c/camphope" });
+  assert.equal(customDomainRoute("camperroster.com", "/", ""), null);
 });
 
 test("form pages get the camp added only when it is missing", () => {
-  assert.equal(
-    customDomainRewrite("portal.camphoperegistration.com", "/register/new_family", "?token=abc"),
-    "/register/new_family?token=abc&camp=camphope"
+  assert.deepEqual(
+    customDomainRoute("portal.camphoperegistration.com", "/register/new_family", "?token=abc"),
+    { action: "rewrite", path: "/register/new_family?token=abc&camp=camphope" }
   );
-  assert.equal(customDomainRewrite("portal.camphoperegistration.com", "/register/new_family", "?camp=camphope"), null);
-  assert.equal(customDomainRewrite("portal.camphoperegistration.com", "/volunteer", ""), "/volunteer?camp=camphope");
+  assert.deepEqual(customDomainRoute("portal.camphoperegistration.com", "/register/new_family", "?camp=camphope"), null);
+  assert.deepEqual(customDomainRoute("portal.camphoperegistration.com", "/volunteer", ""), { action: "rewrite", path: "/volunteer?camp=camphope" });
 });
 
 test("sign-in, portal and staff pages are left alone", () => {
   for (const p of ["/login", "/portal", "/admin", "/auth/callback", "/c/camphope", "/registers"]) {
-    assert.equal(customDomainRewrite("portal.camphoperegistration.com", p, ""), null, p);
+    assert.deepEqual(customDomainRoute("portal.camphoperegistration.com", p, ""), null, p);
   }
 });

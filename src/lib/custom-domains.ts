@@ -21,20 +21,26 @@ export function campSlugForHost(host: string | null | undefined): string | null 
 const CAMP_SCOPED_PREFIXES = ["/register", "/volunteer"];
 
 /**
- * Where a request on a camp's own address should be served from, or null to
- * serve it unchanged. Only the home page and the camp-scoped form pages move;
- * sign-in, the parent portal and staff pages work the same on any address.
- *   "/"                      -> /c/<slug> (the camp's branded page)
- *   "/register/..." no camp  -> same path with ?camp=<slug>
+ * What to do with a request on a camp's own address, or null to serve it
+ * unchanged. Only the home page and the camp-scoped form pages move; sign-in,
+ * the parent portal and staff pages work the same on any address.
+ *   "/"                      -> redirect to /c/<slug> (the camp's branded page)
+ *   "/register/..." no camp  -> serve the same path with ?camp=<slug>
+ * The home page redirects rather than rewrites so the browser path is /c/...,
+ * which is what hides the Camper Roster sales header (see FamilyChrome).
  */
-export function customDomainRewrite(host: string | null | undefined, pathname: string, search: string): string | null {
+export function customDomainRoute(
+  host: string | null | undefined,
+  pathname: string,
+  search: string
+): { action: "redirect" | "rewrite"; path: string } | null {
   const slug = campSlugForHost(host);
   if (!slug) return null;
-  if (pathname === "/" || pathname === "") return `/c/${slug}${search}`;
+  if (pathname === "/" || pathname === "") return { action: "redirect", path: `/c/${slug}${search}` };
   const scoped = CAMP_SCOPED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
   if (!scoped) return null;
   const params = new URLSearchParams(search);
   if (params.get("camp")) return null;
   params.set("camp", slug);
-  return `${pathname}?${params.toString()}`;
+  return { action: "rewrite", path: `${pathname}?${params.toString()}` };
 }

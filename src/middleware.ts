@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDemoEmail } from "@/lib/demo/constants";
-import { customDomainRewrite } from "@/lib/custom-domains";
+import { customDomainRoute } from "@/lib/custom-domains";
 
 /**
  * Two jobs:
@@ -37,8 +37,9 @@ function isProtected(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   // A camp's own address (portal.<their site>) opens that camp's branded page
   // and forms. Those pages are public, so no session work is needed.
-  const campPath = customDomainRewrite(request.headers.get("host"), request.nextUrl.pathname, request.nextUrl.search);
-  if (campPath) return NextResponse.rewrite(new URL(campPath, request.url));
+  const campRoute = customDomainRoute(request.headers.get("host"), request.nextUrl.pathname, request.nextUrl.search);
+  if (campRoute?.action === "redirect") return NextResponse.redirect(new URL(campRoute.path, request.url));
+  if (campRoute) return NextResponse.rewrite(new URL(campRoute.path, request.url));
   const path = request.nextUrl.pathname;
   if (path === "/" || /^\/(register|volunteer)(\/|$)/.test(path)) return NextResponse.next({ request });
 

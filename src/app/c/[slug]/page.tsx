@@ -18,6 +18,9 @@ import {
 } from "@/lib/public-registration";
 import { campRegistrationOpen } from "@/lib/registration-invites";
 import { supabaseAdmin } from "@/lib/supabase";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { campSlugForHost } from "@/lib/custom-domains";
 
 /**
  * A camp's public page.
@@ -81,6 +84,13 @@ const SAMPLE_TENANTS: Record<string, TenantData> = {
   }
 };
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const lookup = await lookupCampBySlug(slug.toLowerCase()).catch(() => null);
+  if (lookup?.status !== "found") return {};
+  return { title: { absolute: `${lookup.camp.name} Registration` }, robots: { index: false } };
+}
+
 export default async function CampSlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: rawSlug } = await params;
   const slug = rawSlug.toLowerCase();
@@ -106,10 +116,14 @@ export default async function CampSlugPage({ params }: { params: Promise<{ slug:
       campRegistrationOpen(supabaseAdmin, lookup.camp.id),
       getCampBrand(lookup.camp.id),
     ]);
+    // On the camp's own address the badge shows that address, not camperroster.com.
+    const host = (await headers()).get("host")?.toLowerCase().replace(/:\d+$/, "") ?? "";
+    const address = campSlugForHost(host) === lookup.camp.slug ? host : `camperroster.com/c/${lookup.camp.slug}`;
     return (
       <>
       <CampBrandHeader brand={brand} />
       <RealCampPortal
+        address={address}
         slug={lookup.camp.slug}
         name={lookup.camp.name}
         directorName={lookup.camp.directorName}
@@ -144,6 +158,7 @@ export default async function CampSlugPage({ params }: { params: Promise<{ slug:
 // ---------------------------------------------------------------- real camp --
 
 function RealCampPortal({
+  address,
   slug,
   name,
   directorName,
@@ -151,6 +166,7 @@ function RealCampPortal({
   periods,
   registrationOpen,
 }: {
+  address: string;
   slug: string;
   name: string;
   directorName: string | null;
@@ -179,7 +195,7 @@ function RealCampPortal({
           />
           <div className="relative z-10 flex flex-wrap items-center gap-2">
             <span className="text-xs font-mono font-bold text-stone-300 bg-black/60 px-3 py-1.5 rounded-full backdrop-blur-xs">
-              camperroster.com/c/{slug}
+              {address}
             </span>
           </div>
 
