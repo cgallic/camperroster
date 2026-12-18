@@ -11,10 +11,10 @@ import {
   Gift
 } from "lucide-react";
 
-type CheckoutPlan = "starter" | "pro";
+type CheckoutPlan = "standard";
 
 export default function PricingAndRoiPage() {
-  // Checkout wiring for the Starter and Pro cards. The button copy below is
+  // Checkout wiring for the plan card (it checks out as the "starter" plan). The button copy below is
   // unchanged; only the handler is new.
   //
   // The camp is resolved server-side from the session — this never sends a
@@ -68,7 +68,7 @@ export default function PricingAndRoiPage() {
     // Published pricing (ultracamp.com/pricing.html, checked 2026-12-18): no monthly
     // subscription; $299 one-time setup; $4.00 per reservation with a $1,200 annual
     // minimum in reservation fees; $3.75 per reservation at 1,000-1,999. Card processing
-    // (~2.5% on both sides) is left out of both totals.
+    // (UltraCamp ~2.5%, ours Stripe's 2.9% + 30c) is left out of both totals.
     competitorAnnualCost = Math.max(1200, camperCount * (camperCount >= 1000 ? 3.75 : 4));
     competitorSetupFee = 299;
   } else if (currentSoftware === "campsite") {
@@ -83,8 +83,8 @@ export default function PricingAndRoiPage() {
     competitorSetupFee = 0;
   }
 
-  // CamperRoster Pro Cost: $0 off-season retainer + $6 per camper registration (all-inclusive)
-  const camperrosterAnnualCost = camperCount * 6;
+  // CamperRoster: one plan, $3 per registered camper, first 25 campers free every camp year
+  const camperrosterAnnualCost = Math.max(0, camperCount - 25) * 3;
   const camperrosterSetupFee = 0;
 
   const dollarSavings = competitorAnnualCost - camperrosterAnnualCost;
@@ -238,9 +238,7 @@ Estimate, not a quote
                   <div className="space-y-1">
                     <span className="text-xs text-stone-300 font-bold block">vs {competitorName}</span>
                     <p className="text-xs text-stone-200 font-medium leading-relaxed">
-                      {currentSoftware === "ultracamp"
-                        ? "UltraCamp's per-camper fee is lower at this size"
-                        : `${competitorName} comes out lower at this size`}; CamperRoster includes health records, eMAR and cabins with no setup fee or annual minimum.
+                      {`${competitorName} comes out lower at this size`}; CamperRoster includes health records, eMAR and cabins with no setup fee or annual minimum.
                     </p>
                   </div>
                 )}
@@ -260,7 +258,7 @@ Estimate, not a quote
                   <span className={`font-bold text-rose-400 ${dollarSavings >= 0 ? "line-through" : ""}`}>${competitorAnnualCost.toLocaleString()}/yr</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>CamperRoster Pro All-Inclusive:</span>
+                  <span>CamperRoster ($3/camper, first 25 free):</span>
                   <span className="font-bold text-emerald-400">${camperrosterAnnualCost.toLocaleString()}/yr ($0 off-season)</span>
                 </div>
                 <div className="flex justify-between">
@@ -268,7 +266,7 @@ Estimate, not a quote
                   <span className="font-bold text-emerald-400">$0{competitorSetupFee > 0 ? ` (Save $${competitorSetupFee.toLocaleString()})` : ""}</span>
                 </div>
                 {currentSoftware === "ultracamp" && (
-                  <p className="text-[11px] text-stone-400">Card processing not included for either; both are about 2.5%.</p>
+                  <p className="text-[11px] text-stone-400">Card processing not included for either: UltraCamp&apos;s is about 2.5%, ours is Stripe&apos;s rate (2.9% + 30¢) with no extra fee.</p>
                 )}
               </div>
 
@@ -286,7 +284,7 @@ Estimate, not a quote
         </div>
       </section>
 
-      {/* 3. THE GRAND SLAM OFFERS (3 SIMPLE TIERS) */}
+      {/* 3. ONE PLAN + NETWORK */}
       <section className="px-3 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto space-y-12">
           
@@ -302,91 +300,62 @@ Estimate, not a quote
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             
-            {/* TIER 1: STARTER */}
-            <div className="bg-white rounded-3xl p-8 border-2 border-stone-200 shadow-md space-y-6 flex flex-col justify-between">
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <span className="font-mono text-xs font-bold uppercase text-stone-500 tracking-wider">STARTER</span>
-                  <h3 className="font-display font-black text-2xl text-stone-950">Pay-As-You-Go</h3>
-                  <p className="text-xs text-stone-500 leading-relaxed">
-                    Perfect for small church retreats and weekend camps upgrading from Google Forms.
-                  </p>
-                </div>
-
-                <div className="pt-2">
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-display font-black text-4xl text-stone-950">$4.00</span>
-                    <span className="text-xs font-bold text-stone-500">/ registered camper</span>
-                  </div>
-                  <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md inline-block mt-1">
-                    $0/month in the off-season
-                  </span>
-                </div>
-
-                <ul className="space-y-3 pt-4 border-t border-stone-100 text-xs font-bold text-stone-700">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> 5-Step Camper Registration Wizard</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Shareable Registration Links</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Pay-in-Full, Two-Payment, or Monthly Plans</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Director Command Center</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Standard 2.5% + $1.50 Card Processing</li>
-                </ul>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => startCheckout("starter")}
-                disabled={checkoutPending !== null}
-                className="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-950 disabled:opacity-60 text-white font-extrabold text-xs text-center"
-              >
-                Get Started Free →
-              </button>
-            </div>
-
-            {/* TIER 2: PRO */}
+            {/* ONE PLAN: EVERYTHING INCLUDED */}
             <div className="bg-stone-950 text-white rounded-3xl p-8 border-2 border-emerald-400 shadow-2xl space-y-6 flex flex-col justify-between relative">
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-amber-400 text-stone-950 font-black text-[11px] uppercase tracking-widest px-4 py-1 rounded-full shadow-md">
-BUILT TO REPLACE ULTRACAMP
+ONE PLAN, EVERY FEATURE
               </div>
 
               <div className="space-y-4 pt-2">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-bold uppercase text-amber-300 tracking-wider">PRO OPERATIONS</span>
-                  <h3 className="font-display font-black text-2xl text-white">All-In-One Camp OS</h3>
+                  <span className="font-mono text-xs font-bold uppercase text-amber-300 tracking-wider">CAMPERROSTER</span>
+                  <h3 className="font-display font-black text-2xl text-white">Everything included</h3>
                   <p className="text-xs text-stone-300 leading-relaxed">
-                    The complete operational replacement for UltraCamp, CampDoc, Square, and Bunk1.
+                    Registration, health records, cabins, canteen and check-in, from a weekend church retreat to a full summer.
                   </p>
                 </div>
 
                 <div className="pt-2">
                   <div className="flex items-baseline gap-1">
-                    <span className="font-display font-black text-4xl text-white">$6.00</span>
+                    <span className="font-display font-black text-4xl text-white">$3</span>
                     <span className="text-xs font-bold text-stone-400">/ registered camper</span>
                   </div>
                   <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-0.5 rounded-md inline-block mt-1">
-                    $0/month in the off-season
+                    First 25 campers free each camp year (September to August)
+                  </span>
+                  <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-0.5 rounded-md inline-block mt-1 ml-1">
+                    $0/month when nobody registers
                   </span>
                 </div>
 
                 <ul className="space-y-3 pt-4 border-t border-white/10 text-xs font-bold text-stone-200">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Everything in Starter</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 5-Step Camper Registration Wizard</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Shareable Registration Links</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Pay-in-Full, Two-Payment, or Monthly Plans</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Director Command Center</li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-amber-400" /> <b>Volunteer Reference Tracking</b></li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-sky-400" /> <b>Health Lodge eMAR Dispenser</b></li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-purple-400" /> <b>Cashless Canteen POS Register</b></li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> <b>Bunk Notes One-Click Printing</b></li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> <b>Opening-Day Gate Check-In</b></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> <b>Help Moving Your Roster Over</b></li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> <b>Free Help Moving Your Roster Over</b></li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Card payments at Stripe&apos;s rate (2.9% + 30¢), no extra fee</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> You choose: families or the camp pay the fees</li>
                 </ul>
+                <p className="text-[11px] text-stone-400 leading-relaxed">
+                  No setup fee and no annual minimum. If families pay, the $3 can show as a registration fee at checkout.
+                </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => startCheckout("pro")}
+                onClick={() => startCheckout("standard")}
                 disabled={checkoutPending !== null}
                 className="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-stone-950 font-black text-sm text-center shadow-lg active:scale-98"
               >
-                Switch to Pro ($0 Setup) →
+                Get Started Free ($0 Setup) →
               </button>
             </div>
 
@@ -411,7 +380,7 @@ BUILT TO REPLACE ULTRACAMP
                 </div>
 
                 <ul className="space-y-3 pt-4 border-t border-stone-100 text-xs font-bold text-stone-700">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Everything in Pro</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Everything in the $3 plan</li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Volume Pricing for Each Camp</li>
                   <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Dedicated Account Manager & Migration Help</li>
                 </ul>

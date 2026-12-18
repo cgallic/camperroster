@@ -33,7 +33,7 @@ export default function DeepSeoLandingPage() {
   const faqs = [
   {
     "q": "How does CamperRoster compare in price to CampBrain?",
-    "a": "CampBrain doesn't publish prices; you get a quote after a demo, so the only way to compare is to put that quote next to ours. CamperRoster publishes its price: $0 setup fees, $0 off-season retainers, and a simple $4 to $6 per registered camper."
+    "a": "CampBrain doesn't publish prices; you get a quote after a demo, so the only way to compare is to put that quote next to ours. CamperRoster publishes its price: $0 setup fees, $0 off-season retainers, and a simple $3 per registered camper, with the first 25 free every camp year."
   },
   {
     "q": "Can we bring over our existing CampBrain records?",

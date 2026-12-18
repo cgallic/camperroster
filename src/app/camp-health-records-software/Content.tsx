@@ -66,7 +66,7 @@ export default function DeepSeoLandingPage() {
             href="/pricing"
             className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold text-sm flex items-center justify-center w-full sm:w-auto"
           >
-            <span>See Pricing ($4–$6 per camper) →</span>
+            <span>See Pricing ($3 per camper) →</span>
           </Link>
         </div>
 
@@ -233,7 +233,7 @@ export default function DeepSeoLandingPage() {
               <tr>
                 <td className="p-4 sm:p-5 font-bold">Medical cost</td>
                 <td className="p-4 sm:p-5 text-stone-600">Often a second per-camper fee</td>
-                <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Included in $4–$6 per registered camper</td>
+                <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Included in $3 per registered camper</td>
               </tr>
               <tr>
                 <td className="p-4 sm:p-5 font-bold">Opening-day clearance</td>
@@ -337,7 +337,7 @@ export default function DeepSeoLandingPage() {
           Launch your camp portal in 3 minutes.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          Health records, eMAR, and waivers included. $0 setup, $0 per month off-season, $4–$6 per registered camper.
+          Health records, eMAR, and waivers included. $0 setup, $0 per month off-season, $3 per registered camper, first 25 free every year.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link

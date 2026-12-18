@@ -20,7 +20,7 @@ export default function DeepSeoLandingPage() {
     },
     {
       q: "How much does CamperRoster cost compared with CampMinder?",
-      a: "CamperRoster publishes its price: $4 to $6 per registered camper, $0 per month during the off-season, and $0 setup. CampMinder pricing is quote-based, so the only way to compare is to get a CampMinder quote for your camper count and set it next to the per-camper math on our pricing page."
+      a: "CamperRoster publishes its price: $3 per registered camper with the first 25 free every camp year, $0 per month during the off-season, and $0 setup. CampMinder pricing is quote-based, so the only way to compare is to get a CampMinder quote for your camper count and set it next to the per-camper math on our pricing page."
     },
     {
       q: "Can we move our camper roster from our current system into CamperRoster?",
@@ -51,7 +51,7 @@ export default function DeepSeoLandingPage() {
         </h1>
 
         <p className="text-base sm:text-xl text-stone-600 font-medium max-w-3xl mx-auto leading-relaxed">
-          CampMinder is a large, full-featured system built for established camps, with pricing by quote. If your camp is smaller and wants registration, health records, and check-in running this season, CamperRoster publishes its price: <b>$4–$6 per registered camper, $0/month off-season, $0 setup.</b>
+          CampMinder is a large, full-featured system built for established camps, with pricing by quote. If your camp is smaller and wants registration, health records, and check-in running this season, CamperRoster publishes its price: <b>$3 per registered camper, first 25 free every year, $0/month off-season, $0 setup.</b>
         </p>
 
         <div className="pt-2 flex flex-col sm:flex-row justify-center items-center gap-3.5">
@@ -113,7 +113,7 @@ export default function DeepSeoLandingPage() {
               <h3 className="font-display font-black text-lg text-stone-950">You want to know the price before a sales call</h3>
             </div>
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              If your board needs a number before it approves anything, CamperRoster&apos;s per-camper price is public. Multiply your expected campers by $4–$6 and that is the software line in your budget.
+              If your board needs a number before it approves anything, CamperRoster&apos;s per-camper price is public. Take your expected campers, subtract the 25 free ones, multiply by $3, and that is the software line in your budget.
             </p>
           </div>
 
@@ -179,7 +179,7 @@ export default function DeepSeoLandingPage() {
               <tr>
                 <td className="p-4 sm:p-5 font-bold">How pricing works</td>
                 <td className="p-4 sm:p-5 text-stone-600">Quote-based, set with a sales rep</td>
-                <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Published: $4–$6 per registered camper</td>
+                <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Published: $3 per registered camper, first 25 free each year</td>
               </tr>
               <tr>
                 <td className="p-4 sm:p-5 font-bold">Off-season cost</td>
@@ -341,7 +341,7 @@ export default function DeepSeoLandingPage() {
           Launch your camp portal in 3 minutes.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup, $0 per month off-season, and $4–$6 per registered camper. Check the math on the <Link href="/pricing" className="font-bold text-emerald-300 underline">pricing page</Link>.
+          $0 setup, $0 per month off-season, and $3 per registered camper after the first 25 free each year. Check the math on the <Link href="/pricing" className="font-bold text-emerald-300 underline">pricing page</Link>.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link

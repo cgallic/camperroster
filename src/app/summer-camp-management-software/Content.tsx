@@ -37,7 +37,7 @@ export default function DeepSeoLandingPage() {
   },
   {
     "q": "How does the $0 off-season model work?",
-    "a": "You pay $0/month during your 7 to 9 off-season months. You only pay a flat $4 to $6 per registered camper during active registration seasons."
+    "a": "You pay $0/month during your 7 to 9 off-season months. You only pay $3 per registered camper, and the first 25 campers every camp year are free."
   },
   {
     "q": "Can we bring over our past rosters from spreadsheets or UltraCamp?",
@@ -187,7 +187,7 @@ export default function DeepSeoLandingPage() {
               <tr>
         <td className="p-4 sm:p-5 font-bold">Annual Software Overhead</td>
         <td className="p-4 sm:p-5 text-rose-700 font-bold">Separate fees for registration, health records and mail tools</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0 Retainer + Flat $4–$6/camper</td>
+        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0 Retainer + $3/camper, first 25 free</td>
       </tr>
       <tr>
         <td className="p-4 sm:p-5 font-bold">Mobile Registration UX</td>

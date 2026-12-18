@@ -95,7 +95,7 @@ An example evaluation of moving a camp off fragmented legacy tools (a monthly-fe
                 <tr>
                   <th className="p-3.5">Budget Category</th>
                   <th className="p-3.5">Legacy Setup (Monthly-Fee Vendor + Add-ons)</th>
-                  <th className="p-3.5 bg-emerald-50 text-emerald-950">CamperRoster Pro OS</th>
+                  <th className="p-3.5 bg-emerald-50 text-emerald-950">CamperRoster</th>
                   <th className="p-3.5 text-emerald-800">Camp Hope Savings</th>
                 </tr>
               </thead>
@@ -109,8 +109,8 @@ An example evaluation of moving a camp off fragmented legacy tools (a monthly-fe
                 <tr>
                   <td className="p-3.5 font-bold">Camper Registration Fees</td>
                   <td className="p-3.5 text-stone-600">Included in monthly fee</td>
-                  <td className="p-3.5 bg-emerald-50/50 font-bold text-emerald-900">$2,100 ($6.00/camper)</td>
-                  <td className="p-3.5 text-stone-500">Costs $2,100 (all-inclusive)</td>
+                  <td className="p-3.5 bg-emerald-50/50 font-bold text-emerald-900">$975 ($3/camper, first 25 free: 325 × $3)</td>
+                  <td className="p-3.5 text-stone-500">Costs $975 (all-inclusive)</td>
                 </tr>
                 <tr>
                   <td className="p-3.5 font-bold">Staff Volunteer Reference Calling</td>
@@ -133,8 +133,8 @@ An example evaluation of moving a camp off fragmented legacy tools (a monthly-fe
                 <tr className="bg-stone-50 font-black text-sm">
                   <td className="p-3.5">TOTAL ESTIMATED ANNUAL COST</td>
                   <td className="p-3.5 text-rose-800">$4,000+ / year (before add-ons)</td>
-                  <td className="p-3.5 bg-emerald-100 text-emerald-950 font-black">$3,100 / year</td>
-                  <td className="p-3.5 text-emerald-800 font-black">SAVE $900+ / YR</td>
+                  <td className="p-3.5 bg-emerald-100 text-emerald-950 font-black">$1,975 / year</td>
+                  <td className="p-3.5 text-emerald-800 font-black">SAVE $2,025+ / YR</td>
                 </tr>
               </tbody>
             </table>
@@ -182,7 +182,7 @@ In development: no more forgotten parent passwords &mdash; a one-tap link to fin
             <span className="font-mono text-xs font-bold bg-white/10 px-3 py-1 rounded-full text-stone-200">$0 Setup & Migration</span>
           </div>
           <p className="text-xs text-stone-300 leading-relaxed">
-On these example figures, a camp this size would save roughly <b>$900 a year</b> before any health-records or bunk-notes add-ons, while giving families a registration flow that works on a phone. Run the numbers for your own camp on the pricing page before you present this.
+On these example figures, a camp this size would save roughly <b>$2,000 a year</b> before any health-records or bunk-notes add-ons, while giving families a registration flow that works on a phone. Run the numbers for your own camp on the pricing page before you present this.
           </p>
         </div>
 

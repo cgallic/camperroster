@@ -29,7 +29,7 @@ export default function B2BSaasHomePage() {
   const faqs = [
     {
       q: "How does the $0 off-season pricing model work for our camp?",
-      a: "Unlike systems that bill a flat monthly fee (CampSite is $249/month, billed monthly), CamperRoster charges $0/month during your 7 to 9 off-season months, with no setup fee and no annual minimum. You only pay a flat $4 to $6 per registered camper during active registration seasons."
+      a: "Unlike systems that bill a flat monthly fee (CampSite is $249/month, billed monthly), CamperRoster charges $0/month during your 7 to 9 off-season months, with no setup fee and no annual minimum. You only pay $3 per registered camper, and the first 25 campers every camp year are free."
     },
     {
       q: "How does the volunteer reference check work?",
