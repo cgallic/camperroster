@@ -40,6 +40,9 @@ export default function Navbar() {
             <Link href="/pricing" className="hover:text-forest-900 transition-colors">
               Pricing
             </Link>
+            <Link href="/help" className="hover:text-forest-900 transition-colors">
+              Help
+            </Link>
             <Link href="/ultracamp-alternative" className="text-amber-800 hover:text-amber-900 transition-colors flex items-center gap-1.5">
               <span>vs UltraCamp</span>
               <span className="text-[11px] font-bold bg-amber-100 text-amber-950 px-2 py-0.5 rounded-full border border-amber-300">$0 Off-Season</span>
@@ -75,6 +78,7 @@ export default function Navbar() {
               <Link href="/" onClick={() => setMobileMenuOpen(false)} className="p-3.5 rounded-xl bg-stone-100 hover:bg-stone-200">Platform Overview</Link>
               <Link href="/demo" onClick={() => setMobileMenuOpen(false)} className="p-3.5 rounded-xl bg-stone-100 hover:bg-stone-200">Product Tour</Link>
               <Link href="/pricing" onClick={() => setMobileMenuOpen(false)} className="p-3.5 rounded-xl bg-stone-100 hover:bg-stone-200">Pricing</Link>
+              <Link href="/help" onClick={() => setMobileMenuOpen(false)} className="p-3.5 rounded-xl bg-stone-100 hover:bg-stone-200">Help Center</Link>
               <Link href="/ultracamp-alternative" onClick={() => setMobileMenuOpen(false)} className="p-3.5 rounded-xl bg-amber-100 text-amber-950 font-black">vs UltraCamp</Link>
               <Link href="/start" onClick={() => setMobileMenuOpen(false)} className="p-3.5 rounded-xl bg-forest-100 text-forest-950 font-black">Create Your Camp</Link>
               <Link href="/portal" onClick={() => setMobileMenuOpen(false)} className="p-3.5 rounded-xl bg-stone-100 hover:bg-stone-200">Parent Portal</Link>
