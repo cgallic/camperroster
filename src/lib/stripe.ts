@@ -136,14 +136,14 @@ export interface BillingPlanSpec {
 export const BILLING_PLANS: Record<BillingPlan, BillingPlanSpec> = {
   starter: {
     plan: "starter",
-    label: "Starter",
-    unitPriceUsd: 4,
+    label: "Camper Roster",
+    unitPriceUsd: 3,
     priceEnvVar: "STRIPE_PRICE_STARTER",
   },
   pro: {
     plan: "pro",
-    label: "Pro",
-    unitPriceUsd: 6,
+    label: "Camper Roster (legacy Pro)",
+    unitPriceUsd: 3,
     priceEnvVar: "STRIPE_PRICE_PRO",
   },
 };
