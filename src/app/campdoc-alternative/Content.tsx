@@ -37,7 +37,7 @@ export default function DeepSeoLandingPage() {
   },
   {
     "q": "How much does a camp save by replacing CampDoc?",
-    "a": "A camp with 400 campers saves $2,400 to $4,800 annually by eliminating the separate CampDoc per-camper fee and double subscription."
+    "a": "CampDoc starts at $355 a month for health records alone, which is at least $4,260 a year on top of your registration software. CamperRoster includes health records in its flat $4 to $6 per-camper fee, so there is no second subscription to pay."
   },
   {
     "q": "Can parents upload PDF physical forms and immunization cards?",
@@ -64,7 +64,7 @@ export default function DeepSeoLandingPage() {
         </h1>
         
         <p className="text-base sm:text-xl text-stone-600 font-medium max-w-3xl mx-auto leading-relaxed">
-          CampDoc charges $6–$12 per camper, forces parents to create a second account, and pushes travel insurance ads. CamperRoster includes a Health Lodge eMAR built directly into your registration.
+          CampDoc starts at $355 a month for health records alone, forces parents to create a second account, and pushes travel insurance ads. CamperRoster includes a Health Lodge eMAR built directly into your registration.
         </p>
 
         <div className="pt-2 flex flex-col sm:flex-row justify-center items-center gap-3.5">
@@ -143,10 +143,10 @@ export default function DeepSeoLandingPage() {
       <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">3</div>
-          <h3 className="font-display font-black text-lg text-stone-950">$6 to $12 Additional Fee Per Camper</h3>
+          <h3 className="font-display font-black text-lg text-stone-950">From $355/Month for Health Records Alone</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          An extra $2,400 to $4,800 added to your camp's budget on top of your primary registration software subscription.
+          At least $4,260 a year added to your camp's budget on top of your primary registration software subscription.
         </p>
       </div>
 
@@ -200,8 +200,8 @@ export default function DeepSeoLandingPage() {
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Shareable Registration Links</td>
       </tr>
       <tr>
-        <td className="p-4 sm:p-5 font-bold">Per-Camper Additional Medical Fee</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">$6.00 – $12.00 / camper</td>
+        <td className="p-4 sm:p-5 font-bold">Separate Health-Records Fee</td>
+        <td className="p-4 sm:p-5 text-rose-700 font-bold">From $355 / month (health records only)</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 Extra (Included in Flat Camper Fee)</td>
       </tr>
       <tr>

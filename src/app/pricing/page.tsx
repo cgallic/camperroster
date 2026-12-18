@@ -56,7 +56,7 @@ export default function PricingAndRoiPage() {
 
   const [camperCount, setCamperCount] = useState(350);
   const [staffCount, setStaffCount] = useState(30);
-  const [currentSoftware, setCurrentSoftware] = useState<"ultracamp" | "campbrain" | "google_forms">("ultracamp");
+  const [currentSoftware, setCurrentSoftware] = useState<"ultracamp" | "campsite" | "google_forms">("ultracamp");
 
   // Competitor Calculations
   let competitorAnnualCost = 0;
@@ -65,14 +65,16 @@ export default function PricingAndRoiPage() {
 
   if (currentSoftware === "ultracamp") {
     competitorName = "UltraCamp";
-    // $475/mo retainer year-round ($5,700) + $3/camper ($1,050) + CampDoc medical add-on ($1,200) + Bunk1 ($800) = ~$8,750
-    competitorAnnualCost = 5700 + camperCount * 3 + 1200 + 800;
-    competitorSetupFee = 1500;
-  } else if (currentSoftware === "campbrain") {
-    competitorName = "CampBrain";
-    // $6,500 annual base + modules
-    competitorAnnualCost = 6500 + camperCount * 4 + 1500;
-    competitorSetupFee = 3500;
+    // Published pricing (ultracamp.com/pricing.html, checked 2026-12-18): no monthly
+    // subscription; $299 one-time setup; $4.00 per reservation with a $1,200 annual
+    // minimum in reservation fees; plus ~$20/mo card statement + gateway fees ($240/yr).
+    competitorAnnualCost = Math.max(1200, camperCount * 4) + 240;
+    competitorSetupFee = 299;
+  } else if (currentSoftware === "campsite") {
+    competitorName = "CampSite";
+    // Flat fee of about $250/mo billed all year (Software Advice listing) = ~$3,000/yr
+    competitorAnnualCost = 3000;
+    competitorSetupFee = 0;
   } else {
     competitorName = "Google Forms + Spreadsheets";
     // Hidden labor cost: 120 hours of manual data entry, reconciliation, and phone tag at $25/hr = $3,000 + lost medical forms
@@ -100,7 +102,7 @@ export default function PricingAndRoiPage() {
             Pay only when campers register. <span className="text-forest-800">$0/month in winter.</span>
           </h1>
           <p className="text-sm sm:text-xl text-stone-600 font-medium max-w-2xl mx-auto leading-relaxed">
-            Eliminate the $6,000+ annual software tax. Get registration, health lodge eMAR, volunteer reference tracking, and bunk notes in one transparent platform.
+            No setup fee, no annual minimum, and nothing to pay in the off-season. Get registration, health lodge eMAR, volunteer reference tracking, and bunk notes in one transparent platform.
           </p>
         </div>
       </section>
@@ -143,12 +145,12 @@ Our own estimates — adjust the sliders with your real numbers
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCurrentSoftware("campbrain")}
+                    onClick={() => setCurrentSoftware("campsite")}
                     className={`p-3 rounded-xl border-2 text-xs font-black transition-all cursor-pointer ${
-                      currentSoftware === "campbrain" ? "border-forest-900 bg-forest-50 text-forest-950 shadow-xs" : "border-stone-200 text-stone-700 bg-white"
+                      currentSoftware === "campsite" ? "border-forest-900 bg-forest-50 text-forest-950 shadow-xs" : "border-stone-200 text-stone-700 bg-white"
                     }`}
                   >
-                    CampBrain
+                    CampSite
                   </button>
                   <button
                     type="button"
@@ -223,13 +225,24 @@ Estimate, not a quote
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <span className="text-xs text-stone-300 font-bold block">Annual Cash Saved</span>
-                  <b className="font-display font-black text-3xl sm:text-4xl text-emerald-400 block">
-                    ${dollarSavings >= 0 ? dollarSavings.toLocaleString() : "0"}
-                  </b>
-                  <span className="text-[11px] text-stone-400 block">vs {competitorName}</span>
-                </div>
+                {dollarSavings >= 0 ? (
+                  <div className="space-y-1">
+                    <span className="text-xs text-stone-300 font-bold block">Annual Cash Saved</span>
+                    <b className="font-display font-black text-3xl sm:text-4xl text-emerald-400 block">
+                      ${dollarSavings.toLocaleString()}
+                    </b>
+                    <span className="text-[11px] text-stone-400 block">vs {competitorName}</span>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <span className="text-xs text-stone-300 font-bold block">vs {competitorName}</span>
+                    <p className="text-xs text-stone-200 font-medium leading-relaxed">
+                      {currentSoftware === "ultracamp"
+                        ? "UltraCamp's per-camper fee is lower at this size"
+                        : `${competitorName} comes out lower at this size`}; CamperRoster includes health records, eMAR and cabins with no setup fee or annual minimum.
+                    </p>
+                  </div>
+                )}
 
                 <div className="space-y-1">
                   <span className="text-xs text-stone-300 font-bold block">References to Review</span>
@@ -243,7 +256,7 @@ Estimate, not a quote
               <div className="space-y-2 pt-4 border-t border-white/10 text-xs text-stone-300 font-medium">
                 <div className="flex justify-between">
                   <span>{competitorName} (our estimate, list pricing varies):</span>
-                  <span className="font-bold line-through text-rose-400">${competitorAnnualCost.toLocaleString()}/yr</span>
+                  <span className={`font-bold text-rose-400 ${dollarSavings >= 0 ? "line-through" : ""}`}>${competitorAnnualCost.toLocaleString()}/yr</span>
                 </div>
                 <div className="flex justify-between">
                   <span>CamperRoster Pro All-Inclusive:</span>
@@ -251,7 +264,7 @@ Estimate, not a quote
                 </div>
                 <div className="flex justify-between">
                   <span>Setup / Onboarding Fee:</span>
-                  <span className="font-bold text-emerald-400">$0 (Save ${competitorSetupFee.toLocaleString()})</span>
+                  <span className="font-bold text-emerald-400">$0{competitorSetupFee > 0 ? ` (Save $${competitorSetupFee.toLocaleString()})` : ""}</span>
                 </div>
               </div>
 

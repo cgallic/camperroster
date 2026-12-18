@@ -45,7 +45,7 @@ export default function DeepSeoLandingPage() {
   },
   {
     "q": "How does CamperRoster help non-profit Christian camp budgets?",
-    "a": "By eliminating the $275\u2013$975/mo winter retainer tax and bundling registration, medical eMAR, and bunk notes into one platform, camps save $4,000 to $8,000 every year."
+    "a": "By skipping year-round monthly fees (CampSite, for example, runs about $250 a month all year) and bundling registration, medical eMAR, and bunk notes into one platform, camps stop paying for software in the months nobody registers."
   }
 ];
 
@@ -136,7 +136,7 @@ export default function DeepSeoLandingPage() {
           <h3 className="font-display font-black text-lg text-stone-950">Winter Budget Drain on Non-Profit Ministries</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Paying $500+/month in software retainers during off-season winter months drains funds that could be used for camper scholarships.
+          Paying $250+/month in software retainers during off-season winter months drains funds that could be used for camper scholarships.
         </p>
       </div>
 
@@ -191,7 +191,7 @@ export default function DeepSeoLandingPage() {
       </tr>
       <tr>
         <td className="p-4 sm:p-5 font-bold">Winter Off-Season Retainer</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">$275 – $975 / month ($3,300–$11,700/yr)</td>
+        <td className="p-4 sm:p-5 text-rose-700 font-bold">~$250–$355+ / month all year (e.g. CampSite, CampDoc)</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 / month (100% Free Off-Season)</td>
       </tr>
       <tr>

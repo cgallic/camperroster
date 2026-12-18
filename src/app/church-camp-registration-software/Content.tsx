@@ -156,7 +156,7 @@ export default function DeepSeoLandingPage() {
           <h3 className="font-display font-black text-lg text-stone-950">Year-Round Monthly Retainer Bills</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Software vendors billing $300+/month in the dead of winter when church camp registration is closed.
+          Software vendors billing $250+/month in the dead of winter when church camp registration is closed.
         </p>
       </div>
         </div>
@@ -191,7 +191,7 @@ export default function DeepSeoLandingPage() {
       </tr>
       <tr>
         <td className="p-4 sm:p-5 font-bold">Winter Off-Season Retainer</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">$275 – $975 / month</td>
+        <td className="p-4 sm:p-5 text-rose-700 font-bold">~$250–$355+ / month all year (e.g. CampSite, CampDoc)</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 / month (100% Free in Winter)</td>
       </tr>
       <tr>

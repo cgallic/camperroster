@@ -34,11 +34,11 @@ export default function UltraCampAlternativePage() {
   const faqs = [
     {
       q: "Why do summer camps switch from UltraCamp to CamperRoster?",
-      a: "Camps switch to eliminate off-season monthly retainers, replace outdated desktop forms with mobile-first registration, organize staff reference reviews, and shorten opening-day check-in lines."
+      a: "Camps switch to avoid setup fees and annual minimums, replace outdated desktop forms with mobile-first registration, organize staff reference reviews, and shorten opening-day check-in lines."
     },
     {
       q: "How does the CamperRoster $0 off-season pricing model compare to UltraCamp?",
-      a: "UltraCamp charges camps year-round retainers regardless of whether registration is open. In contrast, CamperRoster charges $0/month during your 7 to 9 off-season months. Camps only pay a flat $4 to $6 per registered camper when parents actually register, which would save a 350-camper camp about $5,150 a year in our example."
+      a: "UltraCamp charges a $299 setup fee, $4.00 per reservation with a $1,200 annual minimum whether or not you fill, and $199 to $399 to import your data. CamperRoster has no setup fee, no annual minimum and no import fee, and charges $0/month during your 7 to 9 off-season months. Camps only pay a flat $4 to $6 per registered camper when parents actually register, with health records, eMAR and cabins included."
     },
     {
       q: "How do we move our roster over from UltraCamp?",
@@ -77,11 +77,11 @@ export default function UltraCampAlternativePage() {
         </span>
         
         <h1 className="font-display font-black text-3xl sm:text-5xl lg:text-6xl text-stone-950 tracking-tight leading-[1.1]">
-          Stop paying the <span className="text-rose-700">"Winter Retainer Tax."</span> Upgrade to CamperRoster OS.
+          Stop paying <span className="text-rose-700">before a single camper registers.</span> Upgrade to CamperRoster OS.
         </h1>
         
         <p className="text-base sm:text-xl text-stone-600 font-medium max-w-3xl mx-auto leading-relaxed">
-          UltraCamp bills camps $275–$975 every month during dead winter months while forcing parents through old desktop forms. CamperRoster delivers mobile registration, volunteer reference tracking, and <b>$0/month in the off-season.</b>
+          UltraCamp charges a $299 setup fee, a $1,200 annual minimum whether or not you fill, and $199–$399 to import your data, while forcing parents through old desktop forms. CamperRoster delivers mobile registration, volunteer reference tracking, and <b>$0/month in the off-season.</b>
         </p>
 
         <div className="pt-2 flex flex-col sm:flex-row justify-center items-center gap-3.5">
@@ -96,14 +96,14 @@ export default function UltraCampAlternativePage() {
             href="/pricing"
             className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold text-sm flex items-center justify-center w-full sm:w-auto"
           >
-            <span>Calculate Your Exact Savings vs UltraCamp →</span>
+            <span>Compare Your Costs vs UltraCamp →</span>
           </Link>
         </div>
 
         <div className="pt-4 flex flex-wrap justify-center items-center gap-6 text-xs font-bold text-stone-500">
           <span className="flex items-center gap-1.5 text-stone-800">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>$0 Off-Season Monthly Retainers</span>
+            <span>$0 Setup, No Annual Minimum</span>
           </span>
           <span className="flex items-center gap-1.5 text-stone-800">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -132,7 +132,7 @@ export default function UltraCampAlternativePage() {
             Why Hundreds of Camp Directors Are Leaving UltraCamp
           </h2>
           <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            UltraCamp was built in the early 2000s desktop era. Today's parents register on iPhones, and today's directors cannot afford wasted winter software retainers.
+            UltraCamp was built in the early 2000s desktop era. Today's parents register on iPhones, and today's directors cannot afford setup fees and annual minimums before a single camper signs up.
           </p>
         </div>
 
@@ -140,10 +140,10 @@ export default function UltraCampAlternativePage() {
           <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">1</div>
-              <h3 className="font-display font-black text-lg text-stone-950">The $4,200 Off-Season Retainer Drain</h3>
+              <h3 className="font-display font-black text-lg text-stone-950">The $1,200 Minimum, Full or Not</h3>
             </div>
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              UltraCamp forces camps into 12-month billing agreements ($350–$650/mo minimum), billing non-profit youth camps thousands of dollars between October and March when zero registrations take place.
+              UltraCamp bills a $1,200 annual minimum in reservation fees whether or not your sessions fill, on top of a $299 setup fee, $199–$399 to import your data, and card statement and gateway fees of about $20 a month all year.
             </p>
           </div>
 
@@ -202,9 +202,9 @@ export default function UltraCampAlternativePage() {
             </thead>
             <tbody className="divide-y divide-stone-200 text-stone-800">
               <tr>
-                <td className="p-4 sm:p-5 font-bold">Off-Season Monthly Retainer</td>
-                <td className="p-4 sm:p-5 text-rose-700 font-bold">$275 – $975 / month ($3,300–$11,700/yr)</td>
-                <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 / month (Guaranteed $0 Off-Season)</td>
+                <td className="p-4 sm:p-5 font-bold">Setup Fee &amp; Annual Minimum</td>
+                <td className="p-4 sm:p-5 text-rose-700 font-bold">$299 setup + $4/reservation, $1,200/yr minimum</td>
+                <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0 setup, no minimum, $0.00 / month off-season</td>
               </tr>
               <tr>
                 <td className="p-4 sm:p-5 font-bold">Volunteer Staff Reference Checks</td>
@@ -218,12 +218,12 @@ export default function UltraCampAlternativePage() {
               </tr>
               <tr>
                 <td className="p-4 sm:p-5 font-bold">Health Lodge Medication Dispenser (eMAR)</td>
-                <td className="p-4 sm:p-5 text-stone-600">Requires 3rd-Party Add-on (CampDoc $1,200+)</td>
+                <td className="p-4 sm:p-5 text-stone-600">Separate Health-Records Tool (e.g. CampDoc)</td>
                 <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Built-in Tablet eMAR (Breakfast, Lunch, Dinner, Bedtime)</td>
               </tr>
               <tr>
                 <td className="p-4 sm:p-5 font-bold">Daily Bunk Notes Mail Call</td>
-                <td className="p-4 sm:p-5 text-stone-600">Requires 3rd-Party Add-on (Bunk1 $800+)</td>
+                <td className="p-4 sm:p-5 text-stone-600">Separate Bunk-Notes Tool (e.g. Bunk1)</td>
                 <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Staff-Entered Bunk Notes + One-Click Printing</td>
               </tr>
               <tr>
@@ -254,7 +254,7 @@ export default function UltraCampAlternativePage() {
               REAL-WORLD FINANCIAL AUDIT
             </span>
             <h3 className="font-display font-black text-2xl sm:text-3xl text-white">
-              How Camp Hope Cuts $5,150 in Annual Costs
+              Camp Hope's First Year, Priced Honestly
             </h3>
           </div>
           <Link
@@ -268,26 +268,26 @@ export default function UltraCampAlternativePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-2">
-            <span className="text-xs font-bold text-stone-400 block">UltraCamp + Add-ons Total</span>
-            <b className="font-display font-black text-3xl text-rose-400 block">$8,250 / year</b>
+            <span className="text-xs font-bold text-stone-400 block">UltraCamp, First Year (350 campers)</span>
+            <b className="font-display font-black text-3xl text-rose-400 block">~$2,140–$2,340</b>
             <p className="text-xs text-stone-400 leading-relaxed pt-1">
-              $4,200 in winter retainers + $1,050 registration fees + $1,200 CampDoc + $800 Bunk1 + $1,000 staff reference calling labor.
+              $299 setup + $1,400 in reservation fees ($4 x 350, above the $1,200 minimum) + about $240 in card statement and gateway fees + $199–$399 to import your data. Published at ultracamp.com/pricing.
             </p>
           </div>
 
           <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-2">
             <span className="text-xs font-bold text-stone-400 block">CamperRoster Pro All-Inclusive</span>
-            <b className="font-display font-black text-3xl text-emerald-400 block">$3,100 / year</b>
+            <b className="font-display font-black text-3xl text-emerald-400 block">$2,100 / year</b>
             <p className="text-xs text-stone-400 leading-relaxed pt-1">
-              $2,100 in per-camper pricing covering registration, medical eMAR, and Bunk Notes, plus the same $1,000 of staff reference calling.
+              $6 x 350 campers covering registration, medical eMAR, cabins, and Bunk Notes. $0 setup, $0 import, no annual minimum.
             </p>
           </div>
 
           <div className="p-6 rounded-2xl bg-emerald-950/40 border border-emerald-500/50 space-y-2">
-            <span className="text-xs font-bold text-emerald-300 block">Total Net Savings for Camp Hope</span>
-            <b className="font-display font-black text-3xl text-emerald-400 block">SAVE $5,150 / YR</b>
+            <span className="text-xs font-bold text-emerald-300 block">The Honest Difference</span>
+            <b className="font-display font-black text-3xl text-emerald-400 block">ABOUT EVEN IN YEAR ONE</b>
             <p className="text-xs text-emerald-200/80 leading-relaxed pt-1">
-              62% reduction in annual software overhead, freeing up critical budget for camp scholarships and facilities.
+              UltraCamp&apos;s per-camper fee is lower after the first year. CamperRoster includes health records, eMAR and cabins with no setup fee or annual minimum, so a small camp never pays for empty bunks.
             </p>
           </div>
         </div>
@@ -384,7 +384,7 @@ export default function UltraCampAlternativePage() {
           Launch your camp portal in 3 minutes.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup, $0 off-season retainers, and free help moving your roster over from UltraCamp. Join the modern standard for camp management.
+          $0 setup, no annual minimum, and free help moving your roster over from UltraCamp. Join the modern standard for camp management.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link

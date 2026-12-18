@@ -33,7 +33,7 @@ export default function DeepSeoLandingPage() {
   const faqs = [
   {
     "q": "How does CamperRoster compare in price to CampBrain?",
-    "a": "CampBrain charges $2,000\u2013$5,000 in upfront setup fees plus $3,000\u2013$8,000 in annual retainers. CamperRoster has $0 setup fees, $0 off-season retainers, and charges a simple $4 to $6 per registered camper, saving mid-sized camps over $5,000 every year."
+    "a": "CampBrain doesn't publish prices; you get a quote after a demo, so the only way to compare is to put that quote next to ours. CamperRoster publishes its price: $0 setup fees, $0 off-season retainers, and a simple $4 to $6 per registered camper."
   },
   {
     "q": "Can we bring over our existing CampBrain records?",
@@ -60,11 +60,11 @@ export default function DeepSeoLandingPage() {
         </span>
         
         <h1 className="font-display font-black text-3xl sm:text-5xl lg:text-6xl text-stone-950 tracking-tight leading-[1.1]">
-          Replace $5,000 Setup Fees with a Modern $0 Off-Season Camp OS.
+          Replace Quote-Only Pricing with a Modern $0 Off-Season Camp OS.
         </h1>
         
         <p className="text-base sm:text-xl text-stone-600 font-medium max-w-3xl mx-auto leading-relaxed">
-          CampBrain is expensive, desktop-heavy, and requires weeks of seasonal staff training. CamperRoster is mobile-first, sets up in 3 minutes, and charges $0 in the winter.
+          CampBrain doesn't publish prices, is desktop-heavy, and requires weeks of seasonal staff training. CamperRoster is mobile-first, sets up in 3 minutes, and charges $0 in the winter.
         </p>
 
         <div className="pt-2 flex flex-col sm:flex-row justify-center items-center gap-3.5">
@@ -123,10 +123,10 @@ export default function DeepSeoLandingPage() {
           <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">1</div>
-          <h3 className="font-display font-black text-lg text-stone-950">$2,000–$5,000 Setup & Implementation Fees</h3>
+          <h3 className="font-display font-black text-lg text-stone-950">Setup Costs You Only See in a Quote</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          CampBrain requires mandatory onboarding fees and extensive staff training contracts before you can accept your first camper registration.
+          CampBrain doesn't publish prices; you get a quote after a demo, so you can't budget setup and training costs before you commit.
         </p>
       </div>
 
@@ -146,7 +146,7 @@ export default function DeepSeoLandingPage() {
           <h3 className="font-display font-black text-lg text-stone-950">Year-Round Monthly Retainer Bills</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Camps pay thousands in fixed software fees during the 8 off-season months when camper registrations are closed.
+          Many vendors bill a fixed monthly fee all year (CampSite runs about $250 a month), even during the 8 off-season months when camper registrations are closed.
         </p>
       </div>
 
@@ -186,12 +186,12 @@ export default function DeepSeoLandingPage() {
             <tbody className="divide-y divide-stone-200 text-stone-800">
               <tr>
         <td className="p-4 sm:p-5 font-bold">Setup / Onboarding Fee</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">$2,000 – $5,000 Mandatory Setup</td>
+        <td className="p-4 sm:p-5 text-rose-700 font-bold">Not published (quote after a demo)</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 (Self-Serve in Under 3 Minutes)</td>
       </tr>
       <tr>
-        <td className="p-4 sm:p-5 font-bold">Off-Season Monthly Retainer</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">$3,000 – $8,000 / year ($300+/mo)</td>
+        <td className="p-4 sm:p-5 font-bold">Annual / Off-Season Cost</td>
+        <td className="p-4 sm:p-5 text-rose-700 font-bold">Not published (quote after a demo)</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 / month (Guaranteed $0 Off-Season)</td>
       </tr>
       <tr>
