@@ -9,10 +9,10 @@ export default function JsonLd() {
     "description": "Modern camp registration software and operations platform with zero off-season retainers, health lodge eMAR, and cashless canteen POS.",
     "offers": {
       "@type": "Offer",
-      "price": "4.00",
+      "price": "3.00",
       "priceCurrency": "USD",
       "unitText": "per registered camper",
-      "description": "Per-camper pricing from $4.00; $0/month during the off-season"
+      "description": "$3 per registered camper, first 25 campers free every camp year; $0/month when nobody registers"
     },
     "featureList": [
       "5-Step Camper Registration Wizard",

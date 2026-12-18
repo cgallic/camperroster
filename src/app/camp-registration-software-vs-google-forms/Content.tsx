@@ -33,7 +33,7 @@ export default function DeepSeoLandingPage() {
   const faqs = [
   {
     "q": "How does CamperRoster pricing compare to free Google Forms?",
-    "a": "While Google Forms has no software fee, it costs directors 100+ hours in manual payment reconciliation and risk. CamperRoster charges $0 in the off-season and a flat $4 to $6 per registered camper, which can be passed through in the registration fee."
+    "a": "While Google Forms has no software fee, it costs directors 100+ hours in manual payment reconciliation and risk. CamperRoster charges $0 in the off-season and a flat $3 per registered camper, which can be passed through in the registration fee. The first 25 campers every camp year are free, so a camp with fewer than 25 campers a year pays nothing."
   },
   {
     "q": "Can we bring our existing Google Forms spreadsheet into CamperRoster?",

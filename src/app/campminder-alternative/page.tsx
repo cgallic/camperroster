@@ -3,7 +3,7 @@ import Content from "./Content";
 
 const title = "CampMinder Alternative for Small Camps | CamperRoster";
 const description =
-  "A lighter CampMinder alternative for church, nonprofit, day and overnight camps. Published pricing: $4-$6 per camper, $0/month off-season, $0 setup.";
+  "A lighter CampMinder alternative for church, nonprofit, day and overnight camps. Published pricing: $3 per camper, first 25 free every year, $0/month off-season, $0 setup.";
 const url = "https://camperroster.com/campminder-alternative";
 
 export const metadata: Metadata = {

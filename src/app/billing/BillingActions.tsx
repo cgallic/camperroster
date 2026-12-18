@@ -15,8 +15,8 @@ interface Props {
 }
 
 const PLAN_COPY: Record<Plan, { label: string; price: string }> = {
-  starter: { label: "Starter", price: "$4.00 / registered camper" },
-  pro: { label: "Pro", price: "$6.00 / registered camper" },
+  starter: { label: "Camper Roster", price: "$3 / registered camper, first 25 free each year" },
+  pro: { label: "Camper Roster (legacy Pro)", price: "$3 / registered camper, first 25 free each year" },
 };
 
 /**

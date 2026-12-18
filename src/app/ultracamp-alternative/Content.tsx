@@ -38,7 +38,7 @@ export default function UltraCampAlternativePage() {
     },
     {
       q: "How does the CamperRoster $0 off-season pricing model compare to UltraCamp?",
-      a: "UltraCamp charges a $299 setup fee, $4.00 per reservation with a $1,200 annual minimum whether or not you fill, and $199 to $399 to import your data. CamperRoster has no setup fee, no annual minimum and no import fee, and charges $0/month during your 7 to 9 off-season months. Camps only pay a flat $4 to $6 per registered camper when parents actually register, with health records, eMAR and cabins included."
+      a: "UltraCamp charges a $299 setup fee, $4.00 per reservation with a $1,200 annual minimum whether or not you fill, and $199 to $399 to import your data. CamperRoster has no setup fee, no annual minimum and no import fee, and charges $0/month during your 7 to 9 off-season months. Camps only pay $3 per registered camper when parents actually register, with the first 25 campers free every camp year, with health records, eMAR and cabins included."
     },
     {
       q: "How do we move our roster over from UltraCamp?",
@@ -197,7 +197,7 @@ export default function UltraCampAlternativePage() {
               <tr>
                 <th className="p-4 sm:p-5">Feature & Operational Dimension</th>
                 <th className="p-4 sm:p-5 text-stone-600">UltraCamp</th>
-                <th className="p-4 sm:p-5 bg-emerald-50 text-emerald-950 font-black">CamperRoster Standard</th>
+                <th className="p-4 sm:p-5 bg-emerald-50 text-emerald-950 font-black">CamperRoster</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200 text-stone-800">
@@ -276,22 +276,22 @@ export default function UltraCampAlternativePage() {
           </div>
 
           <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-2">
-            <span className="text-xs font-bold text-stone-400 block">CamperRoster Pro All-Inclusive</span>
-            <b className="font-display font-black text-3xl text-emerald-400 block">$2,100 / year</b>
+            <span className="text-xs font-bold text-stone-400 block">CamperRoster, Every Year (350 campers)</span>
+            <b className="font-display font-black text-3xl text-emerald-400 block">$975 / year</b>
             <p className="text-xs text-stone-400 leading-relaxed pt-1">
-              $6 x 350 campers covering registration, medical eMAR, cabins, and Bunk Notes. $0 setup, $0 import, no annual minimum.
+              (350 - 25 free) x $3 = $975, covering registration, medical eMAR, cabins, and Bunk Notes. $0 setup, $0 import, no annual minimum.
             </p>
           </div>
 
           <div className="p-6 rounded-2xl bg-emerald-950/40 border border-emerald-500/50 space-y-2">
             <span className="text-xs font-bold text-emerald-300 block">The Honest Difference</span>
-            <b className="font-display font-black text-3xl text-emerald-400 block">ABOUT EVEN IN YEAR ONE</b>
+            <b className="font-display font-black text-3xl text-emerald-400 block">LESS IN YEAR ONE AND AFTER</b>
             <p className="text-xs text-emerald-200/80 leading-relaxed pt-1">
-              About even in year one; UltraCamp&apos;s total cost is lower from year two ($4 vs our $6 per camper). CamperRoster includes health records, eMAR and cabins with no setup fee or annual minimum.
+              CamperRoster costs less in year one ($975 vs ~$1,898–$2,297) and every year after ($975 vs UltraCamp&apos;s $1,400 in reservation fees from year two). Health records, eMAR and cabins are included, with no setup fee or annual minimum.
             </p>
           </div>
         </div>
-        <p className="text-xs text-stone-400">Card processing not included for either; both are about 2.5%.</p>
+        <p className="text-xs text-stone-400">Card processing not included for either: UltraCamp&apos;s is about 2.5%, ours is Stripe&apos;s rate (2.9% + 30¢) with no extra fee.</p>
       </section>
 
       {/* 5. ROSTER MIGRATION BLUEPRINT */}
