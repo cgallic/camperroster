@@ -27,8 +27,8 @@ const PROTECTED_PREFIXES = [
 ];
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-// Signing out is the one write the demo account needs.
-const DEMO_ALLOWED_WRITES = new Set(["/api/auth/logout"]);
+// Signing out, and pressing "Open the demo camp" again, are the writes the demo account needs.
+const DEMO_ALLOWED_WRITES = new Set(["/api/auth/logout", "/api/demo/enter"]);
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));

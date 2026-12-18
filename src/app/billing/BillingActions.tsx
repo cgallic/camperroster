@@ -3,20 +3,19 @@
 import { useState } from "react";
 import { ArrowRight, ExternalLink, Loader2 } from "lucide-react";
 
-type Plan = "starter" | "pro";
+type Plan = "standard";
 
 interface Props {
   /** Plans whose Stripe Price id is configured on the server. */
   availablePlans: Plan[];
   /** True when the camp already has a Stripe customer to manage. */
   hasBillingAccount: boolean;
-  /** Plan to pre-highlight, e.g. arriving from /pricing?plan=pro. */
+  /** Plan to pre-highlight, e.g. arriving from /pricing?plan=standard. */
   suggestedPlan?: Plan | null;
 }
 
 const PLAN_COPY: Record<Plan, { label: string; price: string }> = {
-  starter: { label: "Camper Roster", price: "$3 / registered camper, first 25 free each year" },
-  pro: { label: "Camper Roster (legacy Pro)", price: "$3 / registered camper, first 25 free each year" },
+  standard: { label: "billing: add a card", price: "$3 per registered camper after your first 25 each camp year" },
 };
 
 /**
@@ -113,7 +112,7 @@ export default function BillingActions({ availablePlans, hasBillingAccount, sugg
               >
                 <span className="space-y-0.5">
                   <span className="block">
-                    {hasBillingAccount ? `Switch to ${PLAN_COPY[plan].label}` : `Start ${PLAN_COPY[plan].label}`}
+                    {hasBillingAccount ? "Restart billing: add a card" : "Start billing: add a card"}
                   </span>
                   <span className="block text-xs font-bold text-stone-500">{PLAN_COPY[plan].price}</span>
                 </span>

@@ -3,14 +3,14 @@ import { NextResponse } from "next/server";
 import { getCurrentCamp, getCurrentUser, isSetupIncompleteError } from "@/lib/auth";
 import {
   BILLING_PLANS,
-  getPriceId,
+  ensureStandardPrice,
+  FREE_CAMPERS_PER_YEAR,
   getSiteUrl,
   getStripe,
   isBillingPlan,
   isStripeNotConfiguredError,
 } from "@/lib/stripe";
 import {
-  countRegisteredCampers,
   getCampDirectorEmail,
   getCampStripeCustomerId,
   isBillingSetupIncomplete,
@@ -24,9 +24,9 @@ export const dynamic = "force-dynamic";
  * POST /api/billing/checkout
  *
  * Starts a real Stripe Checkout Session in subscription mode for the signed-in
- * director's camp. The published price is per registered camper, so the
- * subscription is a per-unit recurring price with quantity = the camp's
- * current registered-camper count.
+ * director's camp: one monthly metered price, $3 per billable camper. Checkout
+ * only puts a card on file; nothing is charged until the usage job reports
+ * campers past the free 25 of the camp year.
  *
  * Two rules this route exists to enforce:
  *
@@ -39,7 +39,7 @@ export const dynamic = "force-dynamic";
  *     thing that may ever mark a camp as paid is the signature-verified
  *     webhook at /api/stripe/webhook.
  *
- * Request body: { "plan": "starter" | "pro" }
+ * Request body: { "plan": "standard" } (optional; it is the only plan)
  * Response:     { success: true, checkout_url, session_id }
  */
 export async function POST(req: Request) {
@@ -78,10 +78,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const requestedPlan = (body as { plan?: unknown } | null)?.plan;
+  // "starter" and "pro" are the retired plan names; old links and buttons that
+  // still send them get the one plan.
+  const rawPlan = (body as { plan?: unknown } | null)?.plan ?? "standard";
+  const requestedPlan = rawPlan === "starter" || rawPlan === "pro" ? "standard" : rawPlan;
   if (!isBillingPlan(requestedPlan)) {
     return NextResponse.json(
-      { success: false, error: 'plan must be "starter" or "pro". Network pricing is a sales conversation, not a checkout.' },
+      { success: false, error: 'plan must be "standard".' },
       { status: 400 }
     );
   }
@@ -89,11 +92,9 @@ export async function POST(req: Request) {
 
   // ---- 3. Is Stripe actually configured -----------------------------------
   let stripe: ReturnType<typeof getStripe>;
-  let priceId: string;
   let siteUrl: string;
   try {
     stripe = getStripe();
-    priceId = getPriceId(plan);
     siteUrl = getSiteUrl();
   } catch (err) {
     if (isStripeNotConfiguredError(err)) {
@@ -111,7 +112,7 @@ export async function POST(req: Request) {
 
   try {
     // ---- 4. Quantity = registered campers ---------------------------------
-    const quantity = await countRegisteredCampers(camp.campId);
+    const priceId = await ensureStandardPrice(stripe);
 
     // ---- 5. Reuse or create the Stripe Customer ---------------------------
     let customerId = await getCampStripeCustomerId(camp.campId);
@@ -149,7 +150,7 @@ export async function POST(req: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: customerId,
-      line_items: [{ price: priceId, quantity }],
+      line_items: [{ price: priceId }],
       client_reference_id: camp.campId,
       metadata: {
         camp_id: camp.campId,
@@ -184,8 +185,8 @@ export async function POST(req: Request) {
       session_id: session.id,
       checkout_url: session.url,
       plan,
-      quantity,
       unit_price_usd: BILLING_PLANS[plan].unitPriceUsd,
+      free_campers_per_year: FREE_CAMPERS_PER_YEAR,
     });
   } catch (err) {
     if (isBillingSetupIncomplete(err)) {

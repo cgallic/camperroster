@@ -5,7 +5,7 @@ import {
   getStripe,
   getBillingWebhookSecret,
   isStripeNotConfiguredError,
-  planForPriceId,
+  planForPrice,
   type BillingPlan,
 } from "@/lib/stripe";
 import {
@@ -104,7 +104,7 @@ async function syncSubscription(subscription: Stripe.Subscription): Promise<"syn
   const priceId = item?.price?.id ?? null;
   const metadataPlan = subscription.metadata?.plan;
   const plan: BillingPlan | null =
-    metadataPlan === "starter" || metadataPlan === "pro" ? metadataPlan : planForPriceId(priceId);
+    metadataPlan === "standard" ? metadataPlan : planForPrice(item?.price);
 
   const customerId = idOf(subscription.customer);
 

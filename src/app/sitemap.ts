@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import { articles } from "@/content/articles";
+import { HELP_TOPICS } from "@/lib/help-topics";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://camperroster.com";
@@ -9,6 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "",
     "/pricing",
     "/demo",
+    "/help",
+    ...HELP_TOPICS.map((t) => `/help/${t.id}`),
     "/blog",
     "/ultracamp-alternative",
     "/campbrain-alternative",

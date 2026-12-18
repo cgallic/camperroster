@@ -11,7 +11,7 @@ import {
   Gift
 } from "lucide-react";
 
-type CheckoutPlan = "starter" | "pro";
+type CheckoutPlan = "standard";
 
 export default function PricingAndRoiPage() {
   // Checkout wiring for the plan card (it checks out as the "starter" plan). The button copy below is
@@ -351,7 +351,7 @@ ONE PLAN, EVERY FEATURE
 
               <button
                 type="button"
-                onClick={() => startCheckout("starter")}
+                onClick={() => startCheckout("standard")}
                 disabled={checkoutPending !== null}
                 className="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-stone-950 font-black text-sm text-center shadow-lg active:scale-98"
               >
@@ -457,9 +457,9 @@ ONE PLAN, EVERY FEATURE
 
       <section id="walkthrough" className="px-3 sm:px-6 lg:px-8 scroll-mt-24">
         <div className="max-w-3xl mx-auto bg-forest-950 rounded-3xl p-6 sm:p-12 space-y-5 text-center border-2 border-emerald-400 shadow-2xl">
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-white">Want to see it with your own camp in mind?</h2>
+          <h2 className="font-display font-black text-2xl sm:text-4xl text-white">Have a question about your camp?</h2>
           <p className="text-sm text-stone-300 max-w-xl mx-auto">
-            Tell us a little about your camp and we will walk you through registration, forms, health records and cabins in 20 minutes.
+            Tell us a little about your camp and what you want to know. We answer by email, usually the same day. Or <Link href="/help" className="underline font-bold text-white">read the how-to guides</Link> and open the demo camp yourself.
           </p>
           <WalkthroughForm source="pricing" tone="dark" />
         </div>

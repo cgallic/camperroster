@@ -11,6 +11,10 @@
       "schedule": "0 14 * * *"
     },
     {
+      "path": "/api/billing/report-usage",
+      "schedule": "17 * * * *"
+    },
+    {
       "path": "/api/demo/reset",
       "schedule": "0 8 * * *"
     }
