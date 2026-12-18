@@ -37,7 +37,7 @@ export default function DeepSeoLandingPage() {
   },
   {
     "q": "How much does a camp save by replacing CampDoc?",
-    "a": "CampDoc starts at $355 a month. CamperRoster includes health records in its flat $3 per-camper fee (first 25 campers free every year), so there is no second subscription to pay."
+    "a": "CampDoc starts at $355 a month. CamperRoster includes health records in its flat $3 per-camper fee (first 25 campers free each camp year (September to August)), so there is no second subscription to pay."
   },
   {
     "q": "Can parents upload PDF physical forms and immunization cards?",

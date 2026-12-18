@@ -323,7 +323,7 @@ ONE PLAN, EVERY FEATURE
                     <span className="text-xs font-bold text-stone-400">/ registered camper</span>
                   </div>
                   <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-0.5 rounded-md inline-block mt-1">
-                    First 25 campers free every year
+                    First 25 campers free each camp year (September to August)
                   </span>
                   <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-0.5 rounded-md inline-block mt-1 ml-1">
                     $0/month when nobody registers
