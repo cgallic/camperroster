@@ -129,7 +129,7 @@ export default function UltraCampAlternativePage() {
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <span className="font-mono text-xs font-bold uppercase text-rose-800 tracking-wider">LEGACY SHORTCOMINGS</span>
           <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Why Hundreds of Camp Directors Are Leaving UltraCamp
+            Why Camp Directors Look for an UltraCamp Alternative
           </h2>
           <p className="text-xs sm:text-sm text-stone-600 font-medium">
             UltraCamp was built in the early 2000s desktop era. Today's parents register on iPhones, and today's directors cannot afford setup fees and annual minimums before a single camper signs up.
@@ -251,10 +251,10 @@ export default function UltraCampAlternativePage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-800 pb-6">
           <div className="space-y-1">
             <span className="font-mono text-xs font-bold text-amber-400 uppercase tracking-widest">
-              REAL-WORLD FINANCIAL AUDIT
+              WORKED EXAMPLE: 350 CAMPERS
             </span>
             <h3 className="font-display font-black text-2xl sm:text-3xl text-white">
-              Camp Hope's First Year, Priced Honestly
+              A 350-Camper Camp's First Year, Priced Honestly
             </h3>
           </div>
           <Link
