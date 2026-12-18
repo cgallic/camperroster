@@ -28,7 +28,7 @@ export default function B2BSaasHomePage() {
   const faqs = [
     {
       q: "How does the $0 off-season pricing model work for our camp?",
-      a: "Unlike legacy systems like UltraCamp that bill camps $275 to $975 every month year-round, CamperRoster charges $0/month during your 7 to 9 off-season months. You only pay a flat $4 to $6 per registered camper during active registration seasons."
+      a: "Unlike systems that bill a flat monthly fee (CampSite is $249/month, billed monthly), CamperRoster charges $0/month during your 7 to 9 off-season months, with no setup fee and no annual minimum. You only pay a flat $4 to $6 per registered camper during active registration seasons."
     },
     {
       q: "How does the volunteer reference check work?",
@@ -373,7 +373,7 @@ export default function B2BSaasHomePage() {
               <b className="font-display font-black text-3xl sm:text-4xl text-emerald-400 block">$0 / mo</b>
               <span className="text-xs font-bold text-stone-300 block">What You Pay Off-Season</span>
               <p className="text-xs text-stone-400 leading-relaxed pt-1">
-                Our published price, not a projection. Put your own camper count into the pricing calculator and compare it against the retainer you pay UltraCamp today.
+                Our published price, not a projection. Put your own camper count into the pricing calculator and compare it against what you pay your current vendor today.
               </p>
             </div>
 
