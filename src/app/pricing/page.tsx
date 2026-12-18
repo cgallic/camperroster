@@ -67,12 +67,13 @@ export default function PricingAndRoiPage() {
     competitorName = "UltraCamp";
     // Published pricing (ultracamp.com/pricing.html, checked 2026-12-18): no monthly
     // subscription; $299 one-time setup; $4.00 per reservation with a $1,200 annual
-    // minimum in reservation fees; plus ~$20/mo card statement + gateway fees ($240/yr).
-    competitorAnnualCost = Math.max(1200, camperCount * 4) + 240;
+    // minimum in reservation fees; $3.75 per reservation at 1,000-1,999. Card processing
+    // (~2.5% on both sides) is left out of both totals.
+    competitorAnnualCost = Math.max(1200, camperCount * (camperCount >= 1000 ? 3.75 : 4));
     competitorSetupFee = 299;
   } else if (currentSoftware === "campsite") {
     competitorName = "CampSite";
-    // Flat fee of about $250/mo billed all year (Software Advice listing) = ~$3,000/yr
+    // $249/mo, billed monthly (Software Advice listing); $249 x 12 if billed every month = ~$3,000/yr
     competitorAnnualCost = 3000;
     competitorSetupFee = 0;
   } else {
@@ -255,7 +256,7 @@ Estimate, not a quote
 
               <div className="space-y-2 pt-4 border-t border-white/10 text-xs text-stone-300 font-medium">
                 <div className="flex justify-between">
-                  <span>{competitorName} (our estimate, list pricing varies):</span>
+                  <span>{competitorName} {currentSoftware === "campsite" ? "($249/mo × 12, if billed every month)" : "(our estimate, list pricing varies)"}:</span>
                   <span className={`font-bold text-rose-400 ${dollarSavings >= 0 ? "line-through" : ""}`}>${competitorAnnualCost.toLocaleString()}/yr</span>
                 </div>
                 <div className="flex justify-between">
@@ -266,6 +267,9 @@ Estimate, not a quote
                   <span>Setup / Onboarding Fee:</span>
                   <span className="font-bold text-emerald-400">$0{competitorSetupFee > 0 ? ` (Save $${competitorSetupFee.toLocaleString()})` : ""}</span>
                 </div>
+                {currentSoftware === "ultracamp" && (
+                  <p className="text-[11px] text-stone-400">Card processing not included for either; both are about 2.5%.</p>
+                )}
               </div>
 
               <Link
@@ -465,7 +469,7 @@ BUILT TO REPLACE ULTRACAMP
             <div className="p-4 rounded-xl bg-white border border-amber-200 flex items-start gap-3">
               <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <b>Zero Winter Retainers</b>: You will never receive a bill in November, December, January, or February. Ever.
+                <b>Zero Winter Retainers</b>: You pay nothing in months when no campers register.
               </div>
             </div>
           </div>

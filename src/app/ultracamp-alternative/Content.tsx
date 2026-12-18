@@ -132,7 +132,7 @@ export default function UltraCampAlternativePage() {
             Why Camp Directors Look for an UltraCamp Alternative
           </h2>
           <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            UltraCamp was built in the early 2000s desktop era. Today's parents register on iPhones, and today's directors cannot afford setup fees and annual minimums before a single camper signs up.
+            Today's parents register on their phones, and many directors would rather not pay setup fees and annual minimums before a single camper signs up.
           </p>
         </div>
 
@@ -143,17 +143,17 @@ export default function UltraCampAlternativePage() {
               <h3 className="font-display font-black text-lg text-stone-950">The $1,200 Minimum, Full or Not</h3>
             </div>
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              UltraCamp bills a $1,200 annual minimum in reservation fees whether or not your sessions fill, on top of a $299 setup fee, $199–$399 to import your data, and card statement and gateway fees of about $20 a month all year.
+              UltraCamp bills a $1,200 annual minimum in reservation fees whether or not your sessions fill, on top of a $299 setup fee, $199–$399 to import your data, and about $20 a month in statement and gateway fees if you open a new merchant account with them.
             </p>
           </div>
 
           <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">2</div>
-              <h3 className="font-display font-black text-lg text-stone-950">High Parent Mobile Drop-Off Rates</h3>
+              <h3 className="font-display font-black text-lg text-stone-950">Registration Built for Phones</h3>
             </div>
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              UltraCamp's multi-step registration forms are not mobile-optimized. Small 12px form fields trigger auto-zoom bugs on Safari, leading to frustrated parents abandoning registration midway.
+              CamperRoster was built for phones first. Parents can finish the whole registration form on an iPhone or Android without pinching or zooming.
             </p>
           </div>
 
@@ -269,9 +269,9 @@ export default function UltraCampAlternativePage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-2">
             <span className="text-xs font-bold text-stone-400 block">UltraCamp, First Year (350 campers)</span>
-            <b className="font-display font-black text-3xl text-rose-400 block">~$2,140–$2,340</b>
+            <b className="font-display font-black text-3xl text-rose-400 block">~$1,898–$2,297</b>
             <p className="text-xs text-stone-400 leading-relaxed pt-1">
-              $299 setup + $1,400 in reservation fees ($4 x 350, above the $1,200 minimum) + about $240 in card statement and gateway fees + $199–$399 to import your data. Published at ultracamp.com/pricing.
+              $299 setup + $1,400 in reservation fees ($4 x 350, above the $1,200 minimum) + $199 to import your data ($598 if you need both imports). Published at ultracamp.com/pricing.
             </p>
           </div>
 
@@ -287,10 +287,11 @@ export default function UltraCampAlternativePage() {
             <span className="text-xs font-bold text-emerald-300 block">The Honest Difference</span>
             <b className="font-display font-black text-3xl text-emerald-400 block">ABOUT EVEN IN YEAR ONE</b>
             <p className="text-xs text-emerald-200/80 leading-relaxed pt-1">
-              UltraCamp&apos;s per-camper fee is lower after the first year. CamperRoster includes health records, eMAR and cabins with no setup fee or annual minimum, so a small camp never pays for empty bunks.
+              About even in year one; UltraCamp&apos;s total cost is lower from year two ($4 vs our $6 per camper). CamperRoster includes health records, eMAR and cabins with no setup fee or annual minimum.
             </p>
           </div>
         </div>
+        <p className="text-xs text-stone-400">Card processing not included for either; both are about 2.5%.</p>
       </section>
 
       {/* 5. ROSTER MIGRATION BLUEPRINT */}

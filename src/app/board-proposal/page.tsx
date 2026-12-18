@@ -46,7 +46,7 @@ EXAMPLE BRIEFING • PREPARED FOR YOUR BOARD
               Camp Hope 2027: Platform Modernization & Cost Reduction
             </h1>
             <p className="text-xs sm:text-sm text-stone-600 font-medium max-w-xl">
-An example evaluation of moving a camp off fragmented legacy tools (UltraCamp, spreadsheets, paper health forms) onto CamperRoster. Camp Hope is our sample camp; the figures below are our estimates, not a customer&apos;s results.
+An example evaluation of moving a camp off fragmented legacy tools (a monthly-fee vendor such as CampSite, spreadsheets, paper health forms) onto CamperRoster. Camp Hope is our sample camp; the figures below are our estimates, not a customer&apos;s results.
             </p>
           </div>
           <div className="text-right hidden sm:block">
@@ -65,7 +65,7 @@ An example evaluation of moving a camp off fragmented legacy tools (UltraCamp, s
             <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-1">
               <b className="font-bold text-rose-900 block">The &quot;Winter Tax&quot;</b>
               <p className="text-stone-600 leading-relaxed">
-                Paying $250+/month in software fees (CampSite, for example, runs about $250/mo all year) during off-season months (Nov–March) when zero campers are registering.
+                Paying $250+/month in software fees (CampSite, for example, is $249/month, billed monthly) during the 7 to 9 off-season months (e.g. Nov–March) when zero campers are registering.
               </p>
             </div>
             <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-1">

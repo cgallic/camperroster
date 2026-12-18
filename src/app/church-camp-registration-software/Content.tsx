@@ -191,7 +191,7 @@ export default function DeepSeoLandingPage() {
       </tr>
       <tr>
         <td className="p-4 sm:p-5 font-bold">Winter Off-Season Retainer</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">~$250–$355+ / month all year (e.g. CampSite, CampDoc)</td>
+        <td className="p-4 sm:p-5 text-rose-700 font-bold">$249/month, billed monthly (e.g. CampSite)</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 / month (100% Free in Winter)</td>
       </tr>
       <tr>

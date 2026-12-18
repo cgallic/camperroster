@@ -45,7 +45,7 @@ export default function DeepSeoLandingPage() {
   },
   {
     "q": "How does CamperRoster help non-profit Christian camp budgets?",
-    "a": "By skipping year-round monthly fees (CampSite, for example, runs about $250 a month all year) and bundling registration, medical eMAR, and bunk notes into one platform, camps stop paying for software in the months nobody registers."
+    "a": "By skipping year-round monthly fees (CampSite, for example, is $249/month, billed monthly) and bundling registration, medical eMAR, and bunk notes into one platform, camps stop paying for software in the months nobody registers."
   }
 ];
 
@@ -191,7 +191,7 @@ export default function DeepSeoLandingPage() {
       </tr>
       <tr>
         <td className="p-4 sm:p-5 font-bold">Winter Off-Season Retainer</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">~$250–$355+ / month all year (e.g. CampSite, CampDoc)</td>
+        <td className="p-4 sm:p-5 text-rose-700 font-bold">$249/month, billed monthly (e.g. CampSite)</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 / month (100% Free Off-Season)</td>
       </tr>
       <tr>

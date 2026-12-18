@@ -40,8 +40,8 @@ export default function DeepSeoLandingPage() {
     "a": "There is no automatic import yet. Export your camper and guardian records from CampBrain and we help you move your roster over during setup."
   },
   {
-    "q": "Does CamperRoster require multi-year contracts like CampBrain?",
-    "a": "No. CamperRoster does not lock camps into restrictive multi-year contracts. You pay only when campers register."
+    "q": "Does CamperRoster require a long-term contract?",
+    "a": "No. CamperRoster has no long-term contract. You pay only when campers register."
   },
   {
     "q": "Is CamperRoster easy for seasonal college counselors to use?",
@@ -64,7 +64,7 @@ export default function DeepSeoLandingPage() {
         </h1>
         
         <p className="text-base sm:text-xl text-stone-600 font-medium max-w-3xl mx-auto leading-relaxed">
-          CampBrain doesn't publish prices, is desktop-heavy, and requires weeks of seasonal staff training. CamperRoster is mobile-first, sets up in 3 minutes, and charges $0 in the winter.
+          CampBrain doesn't publish prices; you get a quote after a demo. CamperRoster is mobile-first, sets up in 3 minutes, and charges $0 in the winter.
         </p>
 
         <div className="pt-2 flex flex-col sm:flex-row justify-center items-center gap-3.5">
@@ -146,7 +146,7 @@ export default function DeepSeoLandingPage() {
           <h3 className="font-display font-black text-lg text-stone-950">Year-Round Monthly Retainer Bills</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Many vendors bill a fixed monthly fee all year (CampSite runs about $250 a month), even during the 8 off-season months when camper registrations are closed.
+          Many vendors bill a flat monthly fee (CampSite is $249/month, billed monthly), even during the 7 to 9 off-season months when camper registrations are closed.
         </p>
       </div>
 
@@ -201,7 +201,7 @@ export default function DeepSeoLandingPage() {
       </tr>
       <tr>
         <td className="p-4 sm:p-5 font-bold">Health Lodge eMAR Tablet Dispenser</td>
-        <td className="p-4 sm:p-5 text-stone-600">Additional Module Cost</td>
+        <td className="p-4 sm:p-5 text-stone-600">Not published</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Included Native for Camp Nurses</td>
       </tr>
       <tr>
@@ -211,7 +211,7 @@ export default function DeepSeoLandingPage() {
       </tr>
       <tr>
         <td className="p-4 sm:p-5 font-bold">Roster Migration</td>
-        <td className="p-4 sm:p-5 text-stone-600">Paid Implementation Required</td>
+        <td className="p-4 sm:p-5 text-stone-600">Quote after a demo</td>
         <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">We Help You Move It Over During Setup, No Charge</td>
       </tr>
             </tbody>
