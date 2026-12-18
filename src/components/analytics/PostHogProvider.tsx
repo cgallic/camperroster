@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
 import { isTrackedPath } from "@/lib/analytics";
-import { ctaTarget, scrubEvent, siteArea } from "@/lib/posthog-privacy";
+import { campSlugFromLocation, ctaTarget, scrubEvent, siteArea } from "@/lib/posthog-privacy";
 
 export { POSTHOG_KEY } from "@/lib/posthog-key";
 import { POSTHOG_KEY } from "@/lib/posthog-key";
@@ -16,6 +16,14 @@ function onPrivatePage() {
 /** Replay text is readable on the public site only; everywhere else every character becomes "*". */
 function maskText(text: string) {
   return onPrivatePage() ? text.replace(/\S/g, "*") : text;
+}
+
+/** site_area and camp_slug for the page in view; camp_slug is cleared off camp pages. */
+function registerPage(ph: Pick<typeof posthog, "register" | "unregister">, pathname: string) {
+  ph.register({ site_area: siteArea(pathname) });
+  const camp = campSlugFromLocation(window.location.host, pathname, window.location.search);
+  if (camp) ph.register({ camp_slug: camp });
+  else ph.unregister("camp_slug");
 }
 
 let started = false;
@@ -39,6 +47,9 @@ function start() {
     mask_all_text: onPrivatePage(),
     mask_all_element_attributes: onPrivatePage(),
     capture_performance: false,
+    // Uncaught errors and promise rejections go to PostHog Error tracking.
+    // Messages and stacks only; URLs still pass through before_send's scrub.
+    capture_exceptions: true,
     enable_recording_console_log: false,
     session_recording: {
       maskAllInputs: true,
@@ -54,7 +65,7 @@ function start() {
     },
     before_send: (event) => scrubEvent(event, window.location.pathname),
     loaded: (ph) => {
-      ph.register({ site_area: siteArea(window.location.pathname) });
+      registerPage(ph, window.location.pathname);
     },
   });
 }
@@ -76,7 +87,7 @@ export default function PostHogProvider() {
     if (!started || !pathname) return;
     const priv = !isTrackedPath(pathname);
     posthog.set_config({ mask_all_text: priv, mask_all_element_attributes: priv });
-    posthog.register({ site_area: siteArea(pathname) });
+    registerPage(posthog, pathname);
   }, [pathname]);
 
   useEffect(() => {

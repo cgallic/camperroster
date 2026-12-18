@@ -1,4 +1,5 @@
 import { isTrackedPath } from "./analytics.ts";
+import { campSlugForHost } from "./custom-domains.ts";
 
 /**
  * What PostHog is allowed to keep. Camper Roster holds minors' medical and
@@ -106,6 +107,24 @@ export function siteArea(pathname: string): "marketing" | "family" | "staff" | "
   if (/^\/(portal|register|c|volunteer|pay)(\/|$)/.test(pathname)) return "family";
   if (/^\/(auth|reset-password|no-access|setup-incomplete)(\/|$)/.test(pathname)) return "auth";
   return "staff";
+}
+
+const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
+
+/**
+ * Which camp a page belongs to, for the camp_slug super property, so a camp's
+ * own funnel (camp page -> form started -> steps -> submitted) can be filtered
+ * in PostHog. The scrubber drops ?camp= from URLs, so this is the only place
+ * the camp survives. Order: the camp's own web address, /c/<slug>, ?camp=<slug>.
+ * A slug is a public camp handle, not personal data.
+ */
+export function campSlugFromLocation(host: string, pathname: string, search: string): string | null {
+  const fromHost = campSlugForHost(host);
+  if (fromHost) return fromHost;
+  const page = /^\/c\/([^/?#]+)/.exec(pathname)?.[1]?.toLowerCase();
+  if (page && SLUG.test(page)) return page;
+  const param = new URLSearchParams(search).get("camp")?.trim().toLowerCase();
+  return param && SLUG.test(param) ? param : null;
 }
 
 /** Links that count as a signup or demo call to action. */
