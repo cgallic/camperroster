@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Download, X, Smartphone, CheckCircle2 } from "lucide-react";
+import { isFamilyPath } from "./FamilyChrome";
 
 export default function PwaInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
+  // Families on a camp's own page should not be asked to install "CamperRoster".
+  const onCampPage = isFamilyPath(usePathname() ?? "/");
 
   useEffect(() => {
     // Check if already running in standalone mode (installed)
@@ -59,7 +63,7 @@ export default function PwaInstallPrompt() {
     localStorage.setItem("pwa_prompt_dismissed", "true");
   };
 
-  if (isStandalone || !showPrompt) return null;
+  if (isStandalone || !showPrompt || onCampPage) return null;
 
   return (
     <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
