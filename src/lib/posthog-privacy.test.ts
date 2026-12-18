@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ctaTarget, scrubEvent, scrubUrl, siteArea } from "./posthog-privacy.ts";
+import { campSlugFromLocation, ctaTarget, scrubEvent, scrubUrl, siteArea } from "./posthog-privacy.ts";
 
 test("urls keep campaign tags and drop every other query value", () => {
   assert.equal(
@@ -59,4 +59,13 @@ test("site areas and CTA targets", () => {
   assert.equal(ctaTarget("https://camperroster.com/demo"), "/demo");
   assert.equal(ctaTarget("/blog/x"), null);
   assert.equal(ctaTarget("mailto:director@camperroster.com"), "email");
+});
+
+test("camp slug comes from the camp's own address, /c/<slug>, or ?camp=", () => {
+  assert.equal(campSlugFromLocation("portal.camphoperegistration.com", "/c/camphope", ""), "camphope");
+  assert.equal(campSlugFromLocation("portal.camphoperegistration.com", "/register/family", ""), "camphope");
+  assert.equal(campSlugFromLocation("camperroster.com", "/c/camphope", ""), "camphope");
+  assert.equal(campSlugFromLocation("camperroster.com", "/register/family", "?camp=CampHope&token=x"), "camphope");
+  assert.equal(campSlugFromLocation("camperroster.com", "/pricing", ""), null);
+  assert.equal(campSlugFromLocation("camperroster.com", "/register/family", "?camp=a%20b@c.com"), null);
 });

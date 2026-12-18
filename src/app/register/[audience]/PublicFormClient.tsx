@@ -120,6 +120,16 @@ export default function PublicFormClient({
   const scrollPending = useRef(false);
   const goToStep = (index: number) => {
     scrollPending.current = index !== step;
+    if (index > step && !preview) {
+      // Step reached, 1-based within the steps shown. Section titles are the camp's, never a family's answers.
+      const shown = activeSteps.includes(index) ? activeSteps : [...activeSteps, index].sort((a, b) => a - b);
+      track("registration_form_step", {
+        form_type: audience,
+        step: shown.indexOf(index) + 1,
+        step_count: shown.length,
+        step_title: steps[index]?.title?.slice(0, 60) ?? null,
+      });
+    }
     setStep(index);
   };
   useEffect(() => {
