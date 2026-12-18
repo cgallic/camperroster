@@ -156,7 +156,7 @@ export default function DeepSeoLandingPage() {
           <h3 className="font-display font-black text-lg text-stone-950">Unforgiving Winter Software Retainers</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Paying $400–$900 every month in winter when zero registrations are taking place drains non-profit camp reserves.
+          Paying $249+ every month in winter (CampSite, for example, is $249/month, billed monthly) when zero registrations are taking place drains non-profit camp reserves.
         </p>
       </div>
         </div>
@@ -186,8 +186,8 @@ export default function DeepSeoLandingPage() {
             <tbody className="divide-y divide-stone-200 text-stone-800">
               <tr>
         <td className="p-4 sm:p-5 font-bold">Annual Software Overhead</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">$6,000 – $12,000 / year across 4 tools</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0 Retainer + Flat $4–$6/camper (Save $6k+)</td>
+        <td className="p-4 sm:p-5 text-rose-700 font-bold">Separate fees for registration, health records and mail tools</td>
+        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0 Retainer + Flat $4–$6/camper</td>
       </tr>
       <tr>
         <td className="p-4 sm:p-5 font-bold">Mobile Registration UX</td>
