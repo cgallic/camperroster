@@ -156,7 +156,7 @@ export default function DeepSeoLandingPage() {
           <h3 className="font-display font-black text-lg text-stone-950">Unforgiving Winter Software Retainers</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Paying $250+ every month in winter (CampSite, for example, is $249/month, billed monthly) when zero registrations are taking place drains non-profit camp reserves.
+          Paying $249+ every month in winter (CampSite, for example, is $249/month, billed monthly) when zero registrations are taking place drains non-profit camp reserves.
         </p>
       </div>
         </div>

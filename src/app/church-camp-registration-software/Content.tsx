@@ -156,7 +156,7 @@ export default function DeepSeoLandingPage() {
           <h3 className="font-display font-black text-lg text-stone-950">Year-Round Monthly Retainer Bills</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Software vendors billing $250+/month in the dead of winter when church camp registration is closed.
+          Software vendors billing $249+/month in the dead of winter when church camp registration is closed.
         </p>
       </div>
         </div>

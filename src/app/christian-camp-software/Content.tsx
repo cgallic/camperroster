@@ -136,7 +136,7 @@ export default function DeepSeoLandingPage() {
           <h3 className="font-display font-black text-lg text-stone-950">Winter Budget Drain on Non-Profit Ministries</h3>
         </div>
         <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Paying $250+/month in software retainers during off-season winter months drains funds that could be used for camper scholarships.
+          Paying $249+/month in software retainers during off-season winter months drains funds that could be used for camper scholarships.
         </p>
       </div>
 

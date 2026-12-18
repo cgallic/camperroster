@@ -65,7 +65,7 @@ An example evaluation of moving a camp off fragmented legacy tools (a monthly-fe
             <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-1">
               <b className="font-bold text-rose-900 block">The &quot;Winter Tax&quot;</b>
               <p className="text-stone-600 leading-relaxed">
-                Paying $250+/month in software fees (CampSite, for example, is $249/month, billed monthly) during the 7 to 9 off-season months (e.g. Nov–March) when zero campers are registering.
+                Paying $249+/month in software fees (CampSite, for example, is $249/month, billed monthly) during the 7 to 9 off-season months (e.g. Nov–March) when zero campers are registering.
               </p>
             </div>
             <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-1">
