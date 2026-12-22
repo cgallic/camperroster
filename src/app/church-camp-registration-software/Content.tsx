@@ -107,202 +107,109 @@ export default function DeepSeoLandingPage() {
         </p>
       </section>
 
-      {/* 2. THE 4 CORE PAIN POINTS OF THE OLD WAY */}
-      <section className="bg-stone-100 rounded-3xl p-6 sm:p-12 border border-stone-200 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-rose-800 tracking-wider">THE OLD WAY</span>
+      {/* 2. WHO DOES WHAT DURING SIGN-UPS */}
+      <section className="space-y-8">
+        <div className="max-w-3xl space-y-2">
+          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">ONE LINK, THREE JOBS</span>
           <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Where Church Camp Registration Breaks Down on Generic Forms
+            How a Youth Group Signs Up for Church Camp
           </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Generic event tools don't understand health forms, cabin buddy requests, or pastoral volunteer references.
+          <p className="text-sm text-stone-600 leading-relaxed">
+            Church camp registration has three people in it: the youth pastor who recruits the group, the parent who fills in the form, and the camp office that has to turn it all into a roster.
           </p>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">1</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Medical Forms Chased by Email</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="p-6 rounded-2xl bg-forest-50 border-2 border-forest-200 space-y-3">
+            <Users className="w-6 h-6 text-forest-800" />
+            <h3 className="font-display font-black text-lg text-stone-950">The youth pastor</h3>
+            <p className="text-sm text-stone-700 leading-relaxed">
+              Gets one session link and posts it in the church group chat, the bulletin, or a Sunday announcement slide. There is no group roster to type in and no spreadsheet to send the camp afterward.
+            </p>
+          </div>
+          <div className="p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-3">
+            <Tablet className="w-6 h-6 text-amber-800" />
+            <h3 className="font-display font-black text-lg text-stone-950">The parent</h3>
+            <p className="text-sm text-stone-700 leading-relaxed">
+              Opens the link on a phone in the church parking lot and finishes it there: camper details, allergies and medications, a cabin buddy request, a typed signature, and a payment plan.
+            </p>
+          </div>
+          <div className="p-6 rounded-2xl bg-stone-50 border-2 border-stone-200 space-y-3">
+            <FileSpreadsheet className="w-6 h-6 text-stone-700" />
+            <h3 className="font-display font-black text-lg text-stone-950">The camp office</h3>
+            <p className="text-sm text-stone-700 leading-relaxed">
+              Sees each registration land in Current Intake, with flagged answers (a peanut allergy, a seizure history) marked for review and every family&apos;s balance on the finance screen.
+            </p>
+          </div>
         </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Youth leaders chase immunization records and insurance cards by email the week before camp, and some never arrive.
+        <p className="text-xs text-stone-500 max-w-3xl">
+          Families from several churches can use the same link. Each family registers its own kids and carries its own balance; CamperRoster does not bill a church as a group.
         </p>
-      </div>
+      </section>
 
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">2</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Calling 50+ Pastors for Volunteer Screening</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Youth pastors spending weeks leaving voicemails with senior pastors and mentors to vet volunteer cabin leaders.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">3</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Forgotten Parent Passwords & Incomplete Forms</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Parents giving up during registration because they can't remember passwords from the previous summer.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">4</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Year-Round Monthly Retainer Bills</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Software vendors billing $249+/month in the dead of winter when church camp registration is closed.
-        </p>
-      </div>
+      {/* 3. SIBLINGS, RETURNING FAMILIES, PAYMENT PLANS */}
+      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-200 space-y-10">
+        <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950 max-w-3xl">
+          The Three Registration Details Church Camps Ask About Most
+        </h2>
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-[12rem_1fr] gap-3 md:gap-8">
+            <b className="font-display font-black text-base text-forest-900">Brothers and sisters</b>
+            <p className="text-sm text-stone-700 leading-relaxed">
+              A parent adds a second or third child to the same family instead of starting over, so the guardian, address, and emergency contacts are entered once. If you give a family discount, set the amount in Camp settings and it applies to the household&apos;s total.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-[12rem_1fr] gap-3 md:gap-8">
+            <b className="font-display font-black text-base text-forest-900">Families who came last year</b>
+            <p className="text-sm text-stone-700 leading-relaxed">
+              Returning families are matched to their household from the previous season, and a file such as last year&apos;s insurance card can be kept for this one. The Returning screen lists last summer&apos;s campers who have not signed up yet, so the youth pastor knows who to nudge.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-[12rem_1fr] gap-3 md:gap-8">
+            <b className="font-display font-black text-base text-forest-900">Paying over the spring</b>
+            <p className="text-sm text-stone-700 leading-relaxed">
+              At checkout the parent picks pay in full, two payments, or monthly. Each installment gets a due date, and parents pay it by card from the family portal through Stripe. When a church covers part of a camper&apos;s cost, an admin can set that family&apos;s total by hand.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* 3. DEEP COMPARISON MATRIX */}
+      {/* 4. PHONE-FIRST FORM CHECKLIST */}
       <section className="space-y-6">
         <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-emerald-800 tracking-wider">SIDE-BY-SIDE EVALUATION</span>
           <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Generic Registration vs CamperRoster Church Camp OS
+            What Has to Work on a Parent&apos;s Phone
           </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Built specifically for youth ministries, retreats, and denomination camps.
-          </p>
+          <p className="text-sm text-stone-600">Most church camp forms are filled in on a phone between other things. These are the parts that usually break, and how the CamperRoster form handles them.</p>
         </div>
-
-        <div className="overflow-x-auto border-2 border-stone-200 rounded-3xl bg-white shadow-xl">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-stone-100 text-stone-900 font-black border-b-2 border-stone-200">
-              <tr>
-                <th className="p-4 sm:p-5">Feature & Operational Dimension</th>
-                <th className="p-4 sm:p-5 text-stone-600">Generic Event Tools</th>
-                <th className="p-4 sm:p-5 bg-emerald-50 text-emerald-950 font-black">CamperRoster Standard</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-200 text-stone-800">
-              <tr>
-        <td className="p-4 sm:p-5 font-bold">Pastoral Reference Verification</td>
-        <td className="p-4 sm:p-5 text-stone-600">Manual Staff Calling (40+ hours)</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Reference Details + Manual Review</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Winter Off-Season Retainer</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">$249/month, billed monthly (e.g. CampSite)</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 / month (100% Free in Winter)</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Parent Login Experience</td>
-        <td className="p-4 sm:p-5 text-stone-600">Forgotten Password Resets Required</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Shareable Registration Links</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Family Balances</td>
-        <td className="p-4 sm:p-5 text-stone-600">Manual Workarounds</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Per-Family Balances, With Custom Totals Set by Hand</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Mutual Cabin Buddy Matching</td>
-        <td className="p-4 sm:p-5 text-stone-600">Manual Spreadsheet Sorting</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Buddy Requests Captured at Registration</td>
-      </tr>
-            </tbody>
-          </table>
-        </div>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-4xl mx-auto">
+          <li className="flex gap-3 p-5 rounded-2xl border border-stone-200 bg-white">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <span className="text-sm text-stone-700"><b className="text-stone-950">Short pages, not one long scroll.</b> The form is split into steps, so a parent who stops halfway can see where they are.</span>
+          </li>
+          <li className="flex gap-3 p-5 rounded-2xl border border-stone-200 bg-white">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <span className="text-sm text-stone-700"><b className="text-stone-950">Photos as uploads.</b> A physical form or insurance card can be a photo from the phone camera.</span>
+          </li>
+          <li className="flex gap-3 p-5 rounded-2xl border border-stone-200 bg-white">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <span className="text-sm text-stone-700"><b className="text-stone-950">A typed signature.</b> No printing, signing, and scanning a release form.</span>
+          </li>
+          <li className="flex gap-3 p-5 rounded-2xl border border-stone-200 bg-white">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <span className="text-sm text-stone-700"><b className="text-stone-950">Buddy requests in a box.</b> The camper&apos;s friend from youth group goes on the form, not in an email to the office.</span>
+          </li>
+        </ul>
       </section>
 
-      {/* 4. THE 4 PILLARS OF MODERN CAMP OPERATIONS */}
-      <section className="space-y-8">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">ALL-IN-ONE ARCHITECTURE</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Purpose-Built for Youth Pastors & Retreat Leaders
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Everything needed to run smooth, safe church camps and retreats.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">🎙️ Pastoral Reference Review</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Collect pastoral reference details with the application and keep the camp director's manual review attached to the applicant.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">⛪ Family Payment Plans</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Families pick pay in full, two payments, or monthly. Admins can set a custom total for a family by hand when a church helps cover the cost.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">⚡ Fast Gate Drop-Off</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Gate staff search the camper by name, see their cabin and counselor, and confirm arrival with one tap.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">💌 Daily Bunk Notes Mail Call</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Staff enter bunk notes for campers and print the day&apos;s notes in one click for mail call.
-        </p>
-      </div>
-        </div>
-      </section>
-
-      {/* 5. 3-STEP ADOPTION / MIGRATION BLUEPRINT */}
-      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-300 shadow-xl space-y-8">
-        <div className="max-w-3xl space-y-2">
-          <span className="eyebrow-pill bg-emerald-100 text-emerald-950 border border-emerald-300">
-            RAPID ONBOARDING
-          </span>
-          <h3 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            How Church Camp Registration Runs, Step by Step
-          </h3>
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            From opening the session to a completed roster, without a spreadsheet or a single password reset.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 1</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Open the Session &amp; Set Pricing</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Set session dates, grade tiers, and pricing at /start. Families choose their payment plan when they register.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 2</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Send One Link to the Youth Group</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Families open the shared registration link and complete the form, including cabin buddy requests.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 3</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Track Balances and Missing Forms</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Watch each family's balance and each camper's outstanding medical uploads. Parents pay each dated installment by card from the portal.
-            </p>
-          </div>
-        </div>
-
-        <div className="pt-2 flex flex-col sm:flex-row gap-4">
-          <Link href="/start" className="btn-primary-agency text-xs sm:text-sm py-4 px-8">
-            <Sparkles className="w-4 h-4" />
-            <span>Launch Your Camp ($0 Setup)</span>
-          </Link>
-          <Link href="/pricing" className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs sm:text-sm text-center">
-            Calculate Your Camp's Savings →
-          </Link>
-        </div>
+      {/* 5. RELATED PAGES */}
+      <section className="rounded-3xl bg-stone-100 border border-stone-200 p-6 sm:p-10 space-y-4">
+        <h2 className="font-display font-black text-xl sm:text-2xl text-stone-950">Planning more than registration?</h2>
+        <ul className="space-y-2 text-sm text-stone-700">
+          <li>If you also staff the week, run chapel and cabin groups, and staff a health lodge, read about <Link href="/christian-camp-software" className="font-bold text-forest-900 underline underline-offset-4">Christian camp software for the whole ministry week</Link>.</li>
+          <li>Still collecting sign-ups in a shared form? See <Link href="/camp-registration-software-vs-google-forms" className="font-bold text-forest-900 underline underline-offset-4">where Google Forms runs out for camp registration</Link>.</li>
+          <li>Running a summer VBS too? There is a page on <Link href="/vacation-bible-school-registration-software" className="font-bold text-forest-900 underline underline-offset-4">VBS registration</Link>.</li>
+          <li>Related guide: <Link href="/blog/camp-software-off-season-fees" className="font-bold text-forest-900 underline underline-offset-4">why camps pay for software in February</Link>.</li>
+        </ul>
       </section>
 
       {/* 6. FAQ ACCORDION */}
@@ -338,21 +245,18 @@ export default function DeepSeoLandingPage() {
 
       {/* 7. BOTTOM CTA */}
       <section className="bg-forest-950 text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 shadow-2xl border-2 border-emerald-400">
-        <span className="eyebrow-pill bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-          READY FOR MODERN CAMP MANAGEMENT?
-        </span>
         <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
-          Launch your camp portal in 3 minutes.
+          Send your youth group one link this week.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup, $0 off-season retainers, and free help moving your roster over. Join the modern standard for summer camp operations.
+          $3 per registered camper, and the first 25 each camp year are free. No setup fee and no monthly minimum, so a single church retreat costs what its sign-ups cost.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link
             href="/start"
             className="px-10 py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-black text-sm shadow-xl active:scale-98 transition-transform"
           >
-            Create Camp Portal ($0 Setup) →
+            Open Church Camp Registration →
           </Link>
         </div>
       </section>

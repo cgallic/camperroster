@@ -301,6 +301,13 @@ export default function DeepSeoLandingPage() {
         </div>
       </section>
 
+      {/* RELATED PAGES */}
+      <section className="rounded-3xl bg-stone-100 border border-stone-200 p-6 sm:p-10 space-y-2 text-sm text-stone-700 max-w-4xl mx-auto">
+        <h2 className="font-display font-black text-xl text-stone-950">Other comparisons</h2>
+        <p>CampBrain also quotes after a demo; the <Link href="/campbrain-alternative" className="font-bold text-forest-900 underline underline-offset-4">CampBrain alternative</Link> page lists the questions to ask. UltraCamp publishes a per-reservation price, compared on the <Link href="/ultracamp-alternative" className="font-bold text-forest-900 underline underline-offset-4">UltraCamp alternative</Link> page.</p>
+        <p>Related guide: <Link href="/blog/camp-software-off-season-fees" className="font-bold text-forest-900 underline underline-offset-4">what camp software costs in the months nobody registers</Link>.</p>
+      </section>
+
       {/* 6. FAQ ACCORDION */}
       <section className="space-y-6 max-w-3xl mx-auto">
         <div className="text-center space-y-2">
