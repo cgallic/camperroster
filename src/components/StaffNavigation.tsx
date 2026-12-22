@@ -4,26 +4,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import type { StaffNavigationItem } from "@/lib/staff-navigation";
+import { navigationEntries, type NavigationEntry, type StaffNavigationItem } from "@/lib/staff-navigation";
 
 function isCurrent(pathname: string, href: string): boolean {
   if (href === "/admin") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-type Entry = { kind: "link"; item: StaffNavigationItem } | { kind: "group"; name: string; items: StaffNavigationItem[] };
-
-/** Consecutive items sharing a group become one menu; a group with one visible page is just a link. */
-function toEntries(items: StaffNavigationItem[]): Entry[] {
-  const entries: Entry[] = [];
-  for (const item of items) {
-    const last = entries[entries.length - 1];
-    if (item.group && last?.kind === "group" && last.name === item.group) last.items.push(item);
-    else if (item.group) entries.push({ kind: "group", name: item.group, items: [item] });
-    else entries.push({ kind: "link", item });
-  }
-  return entries.map((entry) => (entry.kind === "group" && entry.items.length === 1 ? { kind: "link", item: entry.items[0] } : entry));
-}
+type Entry = NavigationEntry;
+const toEntries = navigationEntries;
 
 const base = "rounded-lg px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun-400 ";
 const active = "bg-forest-900 text-white shadow-sm";

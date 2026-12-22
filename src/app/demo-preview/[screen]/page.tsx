@@ -3,6 +3,10 @@ import StaffNavigation from "@/components/StaffNavigation";
 import { navigationForRole } from "@/lib/staff-navigation";
 import { buildTriageItems, campersDisplayCount, volsDisplayCount } from "@/app/admin/triage";
 import AdminDashboardClient from "@/app/admin/AdminDashboardClient";
+import NextStepCard from "@/app/admin/NextStepCard";
+import { NeedsActionPanel } from "@/app/admin/HomeStatusPanels";
+import { pickNextStep } from "@/lib/next-step";
+import { buildActionItems } from "@/lib/setup-status";
 import CabinBoardClient from "@/app/admin/cabins/CabinBoardClient";
 import EmarClient from "@/app/nurse/emar/EmarClient";
 import CanteenPosClient from "@/app/canteen/pos/CanteenPosClient";
@@ -19,6 +23,8 @@ import { demoCabins, demoCampers, demoStaff } from "@/lib/demo/fixtures";
  * so it never exists in production.
  */
 export const dynamic = "force-dynamic";
+
+const demoActions = buildActionItems({ registrations: 3, documents: 2, mail: 1 });
 
 const SCREENS: Record<string, () => React.ReactNode> = {
   admin: () => {
@@ -44,6 +50,8 @@ const SCREENS: Record<string, () => React.ReactNode> = {
         initialCampersCount={campersDisplayCount(demoCampers.length)}
         initialVolsCount={volsDisplayCount(demoStaff.length)}
         initialTriageItems={buildTriageItems(health, refs)}
+        nextStep={<NextStepCard step={pickNextStep({ actionItems: demoActions, setupItems: null })} />}
+        statusPanels={<NeedsActionPanel items={demoActions.slice(1)} />}
       />
     );
   },

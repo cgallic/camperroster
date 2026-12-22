@@ -12,9 +12,11 @@ import { formatDateTime, formatShortDate } from "@/lib/setup-status";
 export default function RegistrationStatusPanel({
   forms,
   title = "Registration status",
+  className,
 }: {
   forms: FormStatus;
   title?: string;
+  className?: string;
 }) {
   const accepting = forms.rows.filter((r) => r.status.accepting).length;
   const description = !forms.season
@@ -25,6 +27,7 @@ export default function RegistrationStatusPanel({
 
   return (
     <Panel
+      className={className}
       title={title}
       description={description}
       actions={
