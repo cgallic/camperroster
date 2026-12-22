@@ -144,7 +144,7 @@ export default function VbsRegistrationContent() {
         <ol className="space-y-4 text-sm sm:text-base text-stone-700 leading-relaxed list-decimal pl-5">
           <li><b>Create your portal at /start.</b> Add your VBS dates as a session and set the age groups you take.</li>
           <li><b>Edit the registration form.</b> Keep it short. Guardian details, child details, allergies and medications, a photo permission question if you use photos, and a consent signature.</li>
-          <li><b>Import last year&apos;s list if you have one.</b> A CSV or Excel roster can be imported so returning families are recognized.</li>
+          <li><b>Bring last year&apos;s list if you have one.</b> There is no automatic import yet; send us the spreadsheet and we help you move it over during setup.</li>
           <li><b>Share the link.</b> Put it in the bulletin, the church email and the website. Families register from their phone.</li>
           <li><b>Open volunteer applications.</b> Send the volunteer link to your team so references and clearances are done before the week.</li>
         </ol>
