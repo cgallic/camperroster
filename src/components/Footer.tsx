@@ -37,6 +37,9 @@ export default function Footer() {
               <li><Link href="/camp-health-records-software" className="hover:text-white transition-colors">Camp Health Records &amp; eMAR</Link></li>
               <li><Link href="/cashless-camp-canteen-pos" className="hover:text-white transition-colors">Camp POS &amp; Cashless Canteen</Link></li>
               <li><Link href="/camp-volunteer-reference-check-software" className="hover:text-white transition-colors">Volunteer Reference Checks</Link></li>
+              <li><Link href="/camp-check-in-software" className="hover:text-white transition-colors">Camp Check-In Software</Link></li>
+              <li><Link href="/vacation-bible-school-registration-software" className="hover:text-white transition-colors">VBS Registration Software</Link></li>
+              <li><Link href="/free-camp-registration-software" className="hover:text-white transition-colors">Free Camp Registration Software</Link></li>
               <li><Link href="/portal" rel="nofollow" className="text-amber-400 hover:text-amber-300 font-bold transition-colors">Parent Portal Sign-In</Link></li>
             </ul>
           </div>

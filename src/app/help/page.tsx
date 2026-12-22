@@ -4,16 +4,16 @@ import { PlayCircle } from "lucide-react";
 import TryDemoButton from "@/components/TryDemoButton";
 import { HELP_TOPICS, helpVideoUrl } from "@/lib/help-topics";
 
-const title = "Camper Roster Help Center: How Every Screen Works";
+const title = "CamperRoster Help Center: How Every Screen Works";
 const description =
-  "Step-by-step guides and short videos for running summer camp registration, cabins, documents, medications, the canteen and your team in Camper Roster.";
+  "Step-by-step guides and short videos for running summer camp registration, cabins, documents, medications, the canteen and your team in CamperRoster.";
 const url = "https://camperroster.com/help";
 
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", siteName: "CamperRoster" },
+  openGraph: { title, description, url, type: "website", siteName: "CamperRoster", images: ["/images/camp_hero.jpg"] },
 };
 
 /**
@@ -27,7 +27,7 @@ export default function HelpCenter() {
       <section className="text-center max-w-3xl mx-auto space-y-4">
         <span className="eyebrow-pill bg-forest-100 text-forest-950 border border-forest-300">HELP CENTER</span>
         <h1 className="font-display font-black text-3xl sm:text-5xl text-stone-950 tracking-tight leading-[1.1]">
-          How to run your camp in Camper Roster
+          How to run your camp in CamperRoster
         </h1>
         <p className="text-base sm:text-lg text-stone-600 font-medium leading-relaxed">
           Short steps for every screen. Read a guide, then open the same screen in our demo camp and click around. Nothing you do there is saved.

@@ -107,202 +107,81 @@ export default function DeepSeoLandingPage() {
         </p>
       </section>
 
-      {/* 2. THE 4 CORE PAIN POINTS OF THE OLD WAY */}
-      <section className="bg-stone-100 rounded-3xl p-6 sm:p-12 border border-stone-200 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-rose-800 tracking-wider">THE OLD WAY</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            The Spring Hiring Bottleneck Every Camp Director Faces
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Manual volunteer reference checking is the single most time-consuming task in camp administration.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">1</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Endless Phone Tag with Pastors & Mentors</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Directors spend 40 to 60 hours leaving voicemails, coordinating callback times, and chasing references across multiple time zones.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">2</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Email Reference Forms Trapped in Spam</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Online web forms sent via email frequently land in junk folders, resulting in low response rates and delayed counselor hiring.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">3</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Inconsistent & Subjective Screening</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Different staff members take different handwritten notes, leaving gaps in child safety verification and ACA compliance documentation.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">4</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Hiring Deadlines Missed Before Staff Week</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Counselors arrive for orientation without fully vetted reference files, creating liability risks for the camp board.
-        </p>
-      </div>
-        </div>
-      </section>
-
-      {/* 3. DEEP COMPARISON MATRIX */}
-      <section className="space-y-6">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-emerald-800 tracking-wider">SIDE-BY-SIDE EVALUATION</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Manual reference calling, organized in one place
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            See what changes when reference details live in one system.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto border-2 border-stone-200 rounded-3xl bg-white shadow-xl">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-stone-100 text-stone-900 font-black border-b-2 border-stone-200">
-              <tr>
-                <th className="p-4 sm:p-5">Feature & Operational Dimension</th>
-                <th className="p-4 sm:p-5 text-stone-600">Spreadsheet and Email</th>
-                <th className="p-4 sm:p-5 bg-emerald-50 text-emerald-950 font-black">CamperRoster Standard</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-200 text-stone-800">
-              <tr>
-        <td className="p-4 sm:p-5 font-bold">Collecting Reference Contacts</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Emails and Spreadsheets</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Captured on the Volunteer Application</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Interview Delivery Method</td>
-        <td className="p-4 sm:p-5 text-stone-600">Manual Dialing & Voicemails</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Director Calls Using the Number on File</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Where the Record Lives</td>
-        <td className="p-4 sm:p-5 text-stone-600">Hand-Written Notes in a Folder</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Attached to the Applicant&apos;s Record</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Approval Status</td>
-        <td className="p-4 sm:p-5 text-stone-600">Remembered or Lost</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Marked Approved by the Director</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Retry & Follow-up Status</td>
-        <td className="p-4 sm:p-5 text-stone-600">Manual Sticky Notes & Reminders</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Director-managed follow-up today</td>
-      </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 4. THE 4 PILLARS OF MODERN CAMP OPERATIONS */}
+      {/* 2. THE WORKFLOW */}
       <section className="space-y-8">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">ALL-IN-ONE ARCHITECTURE</span>
+        <div className="max-w-3xl space-y-2">
+          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">FROM APPLICATION TO DECISION</span>
           <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            How Volunteer Reference Tracking Works
+            The Volunteer Reference Check Workflow, Step by Step
           </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            A simple record of who vouched for each volunteer.
+          <p className="text-sm text-stone-600 leading-relaxed">
+            This page is only about one job: getting from a volunteer&apos;s application to a reference you have actually spoken to and a yes or no on file.
           </p>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">🎙️ Reference on the Application</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          The application captures a reference contact so a camp leader can ask consistent questions about reliability, character with children, and work ethic.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">📋 Director Command Dashboard</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          References waiting on review show up in the director dashboard next to medical holds. The director approves each one after the call.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">📱 Follow-up Tracking</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          If a reference does not answer, the camp team decides when to try again. The reference stays waiting for review until the director approves it.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">🔒 Medical Data Stays Separate</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Volunteer records sit in the same system as campers, but camper medical data stays visible only to the health staff you assign.
-        </p>
-      </div>
+        <div className="space-y-4">
+          <div className="flex gap-5 p-5 sm:p-6 rounded-2xl bg-white border-2 border-stone-200">
+            <span className="font-mono text-2xl font-black text-forest-700 w-10 shrink-0">01</span>
+            <div className="space-y-1">
+              <h3 className="font-display font-black text-lg text-stone-950">The volunteer applies</h3>
+              <p className="text-sm text-stone-700 leading-relaxed">They fill in name, email, mobile, date of birth, and the role they want, then name one pastor or professional reference with a phone number and email. The confirmation screen tells them a director reviews references before anyone is contacted.</p>
+            </div>
+          </div>
+          <div className="flex gap-5 p-5 sm:p-6 rounded-2xl bg-white border-2 border-stone-200">
+            <span className="font-mono text-2xl font-black text-forest-700 w-10 shrink-0">02</span>
+            <div className="space-y-1">
+              <h3 className="font-display font-black text-lg text-stone-950">It lands in Current Intake</h3>
+              <p className="text-sm text-stone-700 leading-relaxed">The Volunteers tab lists each application with its status and background-check status, next to the camper registrations your office is already working through.</p>
+            </div>
+          </div>
+          <div className="flex gap-5 p-5 sm:p-6 rounded-2xl bg-white border-2 border-stone-200">
+            <span className="font-mono text-2xl font-black text-forest-700 w-10 shrink-0">03</span>
+            <div className="space-y-1">
+              <h3 className="font-display font-black text-lg text-stone-950">A person makes the call</h3>
+              <p className="text-sm text-stone-700 leading-relaxed">The director, or a staff member with the Red shirt role, phones the reference from the number on file and asks your camp&apos;s questions. CamperRoster does not dial, text, or record anyone.</p>
+            </div>
+          </div>
+          <div className="flex gap-5 p-5 sm:p-6 rounded-2xl bg-white border-2 border-stone-200">
+            <span className="font-mono text-2xl font-black text-forest-700 w-10 shrink-0">04</span>
+            <div className="space-y-1">
+              <h3 className="font-display font-black text-lg text-stone-950">Accept or Not accepted</h3>
+              <p className="text-sm text-stone-700 leading-relaxed">Accept shows you the welcome email first and sends it when you confirm. Not accepted records the decision quietly, with no email to the applicant.</p>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 5. 3-STEP ADOPTION / MIGRATION BLUEPRINT */}
-      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-300 shadow-xl space-y-8">
-        <div className="max-w-3xl space-y-2">
-          <span className="eyebrow-pill bg-emerald-100 text-emerald-950 border border-emerald-300">
-            RAPID ONBOARDING
-          </span>
-          <h3 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            How to Get Started in 3 Simple Steps
-          </h3>
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            Zero setup fees, zero mandatory sales pitches. Get your camp registration portal live in under 3 minutes.
+      {/* 3. CLEARANCES */}
+      <section className="bg-stone-100 rounded-3xl p-6 sm:p-12 border border-stone-200 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="space-y-3">
+          <Lock className="w-6 h-6 text-forest-800" />
+          <h2 className="font-display font-black text-2xl text-stone-950">Clearances that expire before camp</h2>
+          <p className="text-sm text-stone-700 leading-relaxed">
+            Background checks, PGC, and VIRTUS certificates are uploaded as documents and reviewed in the same queue as camper medical forms. The Expiring soon list shows the ones that run out before your camp dates, so you chase them in April instead of at staff orientation.
           </p>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 1</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Create Your Camp Portal</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Enter your camp name, set your session dates and grade tiers at /start. Your custom portal URL (/c/[slug]) is generated instantly.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 2</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Bring Over Past Rosters (Optional)</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Automatic imports are not available yet. Send us your past spreadsheet or UltraCamp export and we help you move it over during setup.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 3</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Accept Registrations & Payments</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Share your mobile-friendly registration link with parents. Accept $100 deposits, installment schedules, and medical uploads with $0 off-season fees.
-            </p>
-          </div>
+        <div className="space-y-3">
+          <Users className="w-6 h-6 text-forest-800" />
+          <h2 className="font-display font-black text-2xl text-stone-950">Volunteers who come back</h2>
+          <p className="text-sm text-stone-700 leading-relaxed">
+            Clearances last five years. A returning volunteer who applies with the same email keeps the clearances already on file, and the Returning screen lists last year&apos;s volunteers who have not applied yet.
+          </p>
         </div>
+      </section>
 
-        <div className="pt-2 flex flex-col sm:flex-row gap-4">
-          <Link href="/start" className="btn-primary-agency text-xs sm:text-sm py-4 px-8">
-            <Sparkles className="w-4 h-4" />
-            <span>Launch Your Camp ($0 Setup)</span>
-          </Link>
-          <Link href="/pricing" className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs sm:text-sm text-center">
-            Calculate Your Camp's Savings →
-          </Link>
-        </div>
+      {/* 4. WHAT IT DOES NOT DO */}
+      <section className="max-w-3xl mx-auto space-y-4">
+        <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950">What this does not replace</h2>
+        <ul className="space-y-3 text-sm text-stone-700">
+          <li className="flex gap-3"><XCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" /><span>It does not run criminal background checks. You order those from your usual provider and track the result here.</span></li>
+          <li className="flex gap-3"><XCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" /><span>It does not interview references for you. The questions and the judgment stay with your staff.</span></li>
+          <li className="flex gap-3"><CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" /><span>It keeps the reference, the clearances, and your decision in one record you can find next summer.</span></li>
+        </ul>
+      </section>
+
+      {/* 5. RELATED */}
+      <section className="rounded-3xl bg-white border-2 border-stone-200 p-6 sm:p-10 space-y-3">
+        <p className="text-sm text-stone-700"><b className="text-stone-950">Related guide:</b> <Link href="/blog/camp-counselor-reference-check-questions" className="font-bold text-forest-900 underline underline-offset-4">camp counselor reference check questions that actually tell you something</Link>.</p>
+        <p className="text-sm text-stone-700">Faith-based camp screening pastoral references? See <Link href="/christian-camp-software" className="font-bold text-forest-900 underline underline-offset-4">Christian camp software</Link>. Want the whole season in one place? Read about <Link href="/summer-camp-management-software" className="font-bold text-forest-900 underline underline-offset-4">summer camp management software</Link>.</p>
       </section>
 
       {/* 6. FAQ ACCORDION */}
@@ -338,21 +217,18 @@ export default function DeepSeoLandingPage() {
 
       {/* 7. BOTTOM CTA */}
       <section className="bg-forest-950 text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 shadow-2xl border-2 border-emerald-400">
-        <span className="eyebrow-pill bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-          READY FOR MODERN CAMP MANAGEMENT?
-        </span>
         <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
-          Launch your camp portal in 3 minutes.
+          Publish your volunteer form before hiring season.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup, $0 off-season retainers, and free help moving your roster over. Join the modern standard for summer camp operations.
+          Volunteer applications and reference tracking come with the same $3-per-camper price as registration. Volunteers themselves are not billed.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link
             href="/start"
             className="px-10 py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-black text-sm shadow-xl active:scale-98 transition-transform"
           >
-            Create Camp Portal ($0 Setup) →
+            Create Your Volunteer Form →
           </Link>
         </div>
       </section>

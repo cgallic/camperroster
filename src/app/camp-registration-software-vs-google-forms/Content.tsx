@@ -33,7 +33,7 @@ export default function DeepSeoLandingPage() {
   const faqs = [
   {
     "q": "How does CamperRoster pricing compare to free Google Forms?",
-    "a": "While Google Forms has no software fee, it costs directors 100+ hours in manual payment reconciliation and risk. CamperRoster charges $0 in the off-season and a flat $3 per registered camper, which can be passed through in the registration fee. The first 25 campers every camp year are free, so a camp with fewer than 25 campers a year pays nothing."
+    "a": "While Google Forms has no software fee, it costs directors hours of matching payments to spreadsheet rows by hand. CamperRoster charges $0 in the off-season and a flat $3 per registered camper, which can be passed through in the registration fee. The first 25 campers every camp year are free, so a camp with fewer than 25 campers a year pays nothing."
   },
   {
     "q": "Can we bring our existing Google Forms spreadsheet into CamperRoster?",
@@ -107,202 +107,91 @@ export default function DeepSeoLandingPage() {
         </p>
       </section>
 
-      {/* 2. THE 4 CORE PAIN POINTS OF THE OLD WAY */}
-      <section className="bg-stone-100 rounded-3xl p-6 sm:p-12 border border-stone-200 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-rose-800 tracking-wider">THE OLD WAY</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            The Hidden Costs of 'Free' Google Forms & Venmo
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            What looks free upfront costs camp directors 100+ hours in manual administrative labor.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">1</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Manual Venmo & Check Payment Matching</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Directors spending dozens of hours cross-referencing Venmo handles and un-notated bank deposits against spreadsheet rows.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">2</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Medical Privacy Liability</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Storing sensitive child medical histories, EpiPen plans, and insurance cards in shared Google Sheets violates standard privacy rules.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">3</div>
-          <h3 className="font-display font-black text-lg text-stone-950">No Cabin Waitlist (Accidental Over-Booking)</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Google Forms has no cabin waitlist, so when beds run out you are left making awkward phone calls to turn families away.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">4</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Chaotic Sunday Gate Drop-Off Lines</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Staff printing 50-page spreadsheets and manually flipping pages to confirm check-in while vehicles back up on the road.
-        </p>
-      </div>
-        </div>
-      </section>
-
-      {/* 3. DEEP COMPARISON MATRIX */}
-      <section className="space-y-6">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-emerald-800 tracking-wider">SIDE-BY-SIDE EVALUATION</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Google Forms vs CamperRoster Comparison
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Why purpose-built camp management software pays for itself in week one.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto border-2 border-stone-200 rounded-3xl bg-white shadow-xl">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-stone-100 text-stone-900 font-black border-b-2 border-stone-200">
-              <tr>
-                <th className="p-4 sm:p-5">Feature & Operational Dimension</th>
-                <th className="p-4 sm:p-5 text-stone-600">Google Forms & Venmo</th>
-                <th className="p-4 sm:p-5 bg-emerald-50 text-emerald-950 font-black">CamperRoster Standard</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-200 text-stone-800">
-              <tr>
-        <td className="p-4 sm:p-5 font-bold">Payment & Deposit Processing</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Manual Venmo/Check Matching</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Dated Payment Plans Paid by Card Through Stripe</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Medical Health Disclosures</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Unencrypted Public Spreadsheets</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Row-level security: health staff only</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Full Cabins</td>
-        <td className="p-4 sm:p-5 text-stone-600">Manual (Over-Booking Risk)</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Cabin Waitlist You Promote From During Placement</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Sunday Opening Gate Drop-Off</td>
-        <td className="p-4 sm:p-5 text-stone-600">30-Min Paper Spreadsheet Lines</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Name Search Check-In on Any Phone</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Staff Volunteer Reference Checks</td>
-        <td className="p-4 sm:p-5 text-stone-600">40+ Hours Manual Calling</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Reference Details + Manual Review</td>
-      </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 4. THE 4 PILLARS OF MODERN CAMP OPERATIONS */}
+      {/* 2. FOUR CONCRETE GOOGLE FORMS LIMITS */}
       <section className="space-y-8">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">ALL-IN-ONE ARCHITECTURE</span>
+        <div className="max-w-3xl space-y-2">
+          <span className="font-mono text-xs font-bold uppercase text-rose-800 tracking-wider">WHERE THE FREE FORM STOPS</span>
           <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            What Changes When You Leave Google Forms
+            Four Things Google Forms Was Never Built to Do for a Camp
           </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Registration, payments, health forms, and check-in in one system.
+          <p className="text-sm text-stone-600 leading-relaxed">
+            Google Forms is a good survey tool. Camp registration is not a survey: it is a family, one or more campers, money owed over time, and health details that have to reach the nurse and nobody else.
           </p>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">✍️ Typed E-Signature at Registration</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Parents type their signature and check the consent boxes inside registration, and both are stored with the camper&apos;s record.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">💳 Payment Plans</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Families pick pay in full, two payments, or monthly. Each installment has a due date, and parents pay it by card from the portal.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">💊 Health Lodge Tablet eMAR</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Your nurse adds scheduled doses, sees them by meal window, and records who gave each one and when, instead of using a paper binder.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">⚡ Fast Gate Drop-Off</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Gate staff search the camper by name, see their cabin and counselor, and confirm arrival with one tap.
-        </p>
-      </div>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden border-2 border-stone-200">
+            <div className="p-6 bg-rose-50 space-y-2">
+              <span className="text-xs font-black uppercase text-rose-800">Google Forms</span>
+              <h3 className="font-display font-black text-lg text-stone-950">Every response is a separate row</h3>
+              <p className="text-sm text-stone-700">Two siblings mean two submissions with the parent&apos;s phone typed twice, sometimes differently. There is no family record to tie them together.</p>
+            </div>
+            <div className="p-6 bg-emerald-50 space-y-2">
+              <span className="text-xs font-black uppercase text-emerald-800">CamperRoster</span>
+              <h3 className="font-display font-black text-lg text-stone-950">One household, several campers</h3>
+              <p className="text-sm text-stone-700">Guardians and emergency contacts are entered once for the family, and each child is a camper under it.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden border-2 border-stone-200">
+            <div className="p-6 bg-rose-50 space-y-2">
+              <span className="text-xs font-black uppercase text-rose-800">Google Forms</span>
+              <h3 className="font-display font-black text-lg text-stone-950">Payments live somewhere else</h3>
+              <p className="text-sm text-stone-700">Parents pay by Venmo, check, or PayPal, and someone matches each payment to a spreadsheet row by name and memo line.</p>
+            </div>
+            <div className="p-6 bg-emerald-50 space-y-2">
+              <span className="text-xs font-black uppercase text-emerald-800">CamperRoster</span>
+              <h3 className="font-display font-black text-lg text-stone-950">The balance sits on the family</h3>
+              <p className="text-sm text-stone-700">Families pick pay in full, two payments, or monthly. Each installment has a due date and is paid by card through Stripe, so the balance updates itself.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden border-2 border-stone-200">
+            <div className="p-6 bg-rose-50 space-y-2">
+              <span className="text-xs font-black uppercase text-rose-800">Google Forms</span>
+              <h3 className="font-display font-black text-lg text-stone-950">Health answers in a shared sheet</h3>
+              <p className="text-sm text-stone-700">Allergies and medications end up in the same response sheet as T-shirt sizes, open to whoever has the link, and copied into a binder for the nurse.</p>
+            </div>
+            <div className="p-6 bg-emerald-50 space-y-2">
+              <span className="text-xs font-black uppercase text-emerald-800">CamperRoster</span>
+              <h3 className="font-display font-black text-lg text-stone-950">Health records behind a role</h3>
+              <p className="text-sm text-stone-700">Health profiles and the medication log open only for the director and nurse roles. A registrar can run registrations without seeing medical details.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden border-2 border-stone-200">
+            <div className="p-6 bg-rose-50 space-y-2">
+              <span className="text-xs font-black uppercase text-rose-800">Google Forms</span>
+              <h3 className="font-display font-black text-lg text-stone-950">Every summer starts from zero</h3>
+              <p className="text-sm text-stone-700">You copy last year&apos;s form, and returning families type everything again into a new response sheet.</p>
+            </div>
+            <div className="p-6 bg-emerald-50 space-y-2">
+              <span className="text-xs font-black uppercase text-emerald-800">CamperRoster</span>
+              <h3 className="font-display font-black text-lg text-stone-950">Returning families are recognized</h3>
+              <p className="text-sm text-stone-700">Families are matched to last season&apos;s household, and the Returning screen lists last year&apos;s campers who have not signed up yet.</p>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 5. 3-STEP ADOPTION / MIGRATION BLUEPRINT */}
-      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-300 shadow-xl space-y-8">
-        <div className="max-w-3xl space-y-2">
-          <span className="eyebrow-pill bg-emerald-100 text-emerald-950 border border-emerald-300">
-            RAPID ONBOARDING
-          </span>
-          <h3 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            How to Get Started in 3 Simple Steps
-          </h3>
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            Zero setup fees, zero mandatory sales pitches. Get your camp registration portal live in under 3 minutes.
-          </p>
+      {/* 3. WHEN GOOGLE FORMS IS ENOUGH */}
+      <section className="bg-white rounded-3xl p-6 sm:p-10 border-2 border-stone-300 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="space-y-3">
+          <h2 className="font-display font-black text-2xl text-stone-950">When a Google Form is fine</h2>
+          <p className="text-sm text-stone-700 leading-relaxed">A free day event with no payment, no overnight stay, and no medications. If that is your camp, keep the form.</p>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 1</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Create Your Camp Portal</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Enter your camp name, set your session dates and grade tiers at /start. Your custom portal URL (/c/[slug]) is generated instantly.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 2</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Bring Over Past Rosters (Optional)</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Automatic imports are not available yet. Send us your past spreadsheet or UltraCamp export and we help you move it over during setup.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 3</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Accept Registrations & Payments</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Share your mobile-friendly registration link with parents. Accept $100 deposits, installment schedules, and medical uploads with $0 off-season fees.
-            </p>
-          </div>
+        <div className="space-y-3">
+          <h2 className="font-display font-black text-2xl text-stone-950">When it starts costing you</h2>
+          <p className="text-sm text-stone-700 leading-relaxed">The first time you charge money, put kids in cabins, or hand a nurse a list of medications. A camp with 25 or fewer campers a year pays nothing on CamperRoster, because the first 25 each camp year are free; after that it is $3 per registered camper.</p>
         </div>
+      </section>
 
-        <div className="pt-2 flex flex-col sm:flex-row gap-4">
-          <Link href="/start" className="btn-primary-agency text-xs sm:text-sm py-4 px-8">
-            <Sparkles className="w-4 h-4" />
-            <span>Launch Your Camp ($0 Setup)</span>
-          </Link>
-          <Link href="/pricing" className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs sm:text-sm text-center">
-            Calculate Your Camp's Savings →
-          </Link>
-        </div>
+      {/* 4. SWITCHING */}
+      <section className="max-w-3xl mx-auto space-y-4">
+        <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950">Moving off the response spreadsheet</h2>
+        <p className="text-sm text-stone-700 leading-relaxed">
+          Download your Google Forms responses as a CSV or XLSX file and send them over; the roster is brought in during setup. Then rebuild your questions in the CamperRoster form editor, preview the draft as a parent would see it, and publish it when it looks right.
+        </p>
+        <p className="text-sm text-stone-700 leading-relaxed">
+          Church groups switching from a form often start with <Link href="/church-camp-registration-software" className="font-bold text-forest-900 underline underline-offset-4">church camp registration software</Link>. If health paperwork is the reason you are leaving, see <Link href="/camp-health-records-software" className="font-bold text-forest-900 underline underline-offset-4">camp health records software</Link>.
+        </p>
+        <p className="text-sm text-stone-700">Related guide: <Link href="/blog/camp-medication-administration-record" className="font-bold text-forest-900 underline underline-offset-4">what belongs on a camp medication administration record</Link>.</p>
       </section>
 
       {/* 6. FAQ ACCORDION */}
@@ -338,21 +227,18 @@ export default function DeepSeoLandingPage() {
 
       {/* 7. BOTTOM CTA */}
       <section className="bg-forest-950 text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 shadow-2xl border-2 border-emerald-400">
-        <span className="eyebrow-pill bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-          READY FOR MODERN CAMP MANAGEMENT?
-        </span>
         <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
-          Launch your camp portal in 3 minutes.
+          Retire the response spreadsheet.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup, $0 off-season retainers, and free help moving your roster over. Join the modern standard for summer camp operations.
+          Build your form, send families the link, and watch registrations, balances, and missing paperwork in one place. No setup fee, no monthly minimum.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link
             href="/start"
             className="px-10 py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-black text-sm shadow-xl active:scale-98 transition-transform"
           >
-            Create Camp Portal ($0 Setup) →
+            Build Your Camp Form →
           </Link>
         </div>
       </section>

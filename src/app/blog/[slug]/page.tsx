@@ -27,7 +27,8 @@ export async function generateMetadata({
       url: `/blog/${article.slug}`,
       type: "article",
       publishedTime: article.published,
-      modifiedTime: article.updated ?? article.published
+      modifiedTime: article.updated ?? article.published,
+      images: ["/images/camp_hero.jpg"]
     }
   };
 }
@@ -56,12 +57,28 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       datePublished: article.published,
       dateModified: article.updated ?? article.published,
       mainEntityOfPage: `https://camperroster.com/blog/${article.slug}`,
+      image: "https://camperroster.com/images/camp_hero.jpg",
       author: { "@type": "Organization", name: "CamperRoster" },
       publisher: {
         "@type": "Organization",
         name: "CamperRoster",
-        url: "https://camperroster.com"
+        url: "https://camperroster.com",
+        logo: { "@type": "ImageObject", url: "https://camperroster.com/icons/icon-512x512.png" }
       }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://camperroster.com/" },
+        { "@type": "ListItem", position: 2, name: "Guides", item: "https://camperroster.com/blog" },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: article.title,
+          item: `https://camperroster.com/blog/${article.slug}`
+        }
+      ]
     }
   ];
   if (faqBlock && faqBlock.type === "faq") {

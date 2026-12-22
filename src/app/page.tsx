@@ -85,7 +85,7 @@ export default function B2BSaasHomePage() {
             </h1>
 
             <p className="text-base sm:text-xl text-stone-200 font-medium leading-relaxed max-w-2xl drop-shadow-sm">
-              The camp OS for registration, health records, and day-to-day operations. Built to simplify parent registration, keep staff reference work organized, and cut winter software retainers to $0.
+              Camp registration software and a camp OS for health records and day-to-day operations. Built to simplify parent registration, keep staff reference work organized, and cut winter software retainers to $0.
             </p>
 
             {/* ACTION BUTTONS */}
@@ -133,6 +133,37 @@ export default function B2BSaasHomePage() {
           </div>
 
         </div>
+      </section>
+
+      {/* WHO IT'S FOR: links to the use-case and comparison pages */}
+      <section aria-labelledby="who-its-for" className="px-3 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+        <h2 id="who-its-for" className="font-mono text-xs font-bold uppercase text-stone-500 tracking-wider text-center">
+          Who it&apos;s for
+        </h2>
+        <ul className="mt-4 flex flex-wrap justify-center gap-2">
+          {[
+            { href: "/church-camp-registration-software", label: "Church camps" },
+            { href: "/christian-camp-software", label: "Christian camps & retreats" },
+            { href: "/summer-camp-management-software", label: "Summer camps" },
+            { href: "/camp-health-records-software", label: "Camp health records" },
+            { href: "/camp-check-in-software", label: "Camp check-in" },
+            { href: "/vacation-bible-school-registration-software", label: "VBS registration" },
+            { href: "/free-camp-registration-software", label: "Free for small camps" },
+            { href: "/campminder-alternative", label: "CampMinder alternative" },
+            { href: "/campbrain-alternative", label: "CampBrain alternative" },
+            { href: "/campdoc-alternative", label: "CampDoc alternative" },
+            { href: "/ultracamp-alternative", label: "UltraCamp alternative" }
+          ].map((l) => (
+            <li key={l.href}>
+              <Link
+                href={l.href}
+                className="inline-block text-xs font-bold text-forest-900 bg-forest-100 hover:bg-forest-200 border border-forest-200 px-3.5 py-1.5 rounded-full transition-colors"
+              >
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* 2. THE COMPLETE SOFTWARE OPERATIONS SUITE WITH AUTHENTIC PHOTOGRAPHY */}
@@ -213,8 +244,8 @@ export default function B2BSaasHomePage() {
                   Frictionless registration wizard with 16px touch inputs (no iOS zoom bugs), insurance card and immunization uploads, and pay-in-full, two-payment, or monthly plans.
                 </p>
               </div>
-              <Link href="/c/camphope" className="text-xs font-black text-forest-900 flex items-center gap-1 hover:underline pt-3">
-                <span>See the sample camp portal →</span>
+              <Link href="/demo" className="text-xs font-black text-forest-900 flex items-center gap-1 hover:underline pt-3">
+                <span>See registration in the product tour →</span>
               </Link>
             </div>
           </div>
@@ -366,10 +397,10 @@ export default function B2BSaasHomePage() {
               </p>
             </div>
             <Link
-              href="/c/camphope"
+              href="/demo"
               className="px-5 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-black text-xs sm:text-sm shrink-0 flex items-center gap-1.5"
             >
-              <span>Open the Camp Hope Portal</span>
+              <span>Take the Product Tour</span>
               <ArrowRight className="w-4 h-4 stroke-[3]" />
             </Link>
           </div>

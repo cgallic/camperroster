@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 
+const title = "Camp Software Pricing: $3 per Camper, First 25 Free";
+const description =
+  "$3 per registered camper, and the first 25 campers are free each camp year. No setup fee, and $0 in the off-season when nobody is registering.";
+
 export const metadata: Metadata = {
-  title: "Pricing - Pay Per Camper, $0 Off-Season",
-  description: "Pay only when campers register and nothing through the winter. Includes volunteer reference tracking, health lodge eMAR, and bunk notes printing.",
+  title: { absolute: title },
+  description,
   alternates: { canonical: "/pricing" },
   openGraph: {
-    title: "Pricing - Pay Per Camper, $0 Off-Season",
-    description: "Pay only when campers register and nothing through the winter. Includes volunteer reference tracking, health lodge eMAR, and bunk notes printing.",
+    title,
+    description,
     url: "/pricing",
-    type: "website"
+    type: "website",
+    images: ["/images/camp_hero.jpg"]
   }
 };
 

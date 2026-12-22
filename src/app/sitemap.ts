@@ -4,7 +4,9 @@ import { HELP_TOPICS } from "@/lib/help-topics";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://camperroster.com";
-  const now = new Date();
+  // Fixed per-route dates: a lastModified that changes on every build tells
+  // crawlers nothing. Bump the date when page content actually changes.
+  const STATIC_LAST_MODIFIED = "2026-12-22";
 
   const routes = [
     "",
@@ -24,18 +26,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/camp-volunteer-reference-check-software",
     "/cashless-camp-canteen-pos",
     "/camp-registration-software-vs-google-forms",
-    "/board-proposal",
-    "/start",
-    "/c/camphope",
-    "/c/pinetrail",
-    "/c/evergreen"
+    "/camp-check-in-software",
+    "/vacation-bible-school-registration-software",
+    "/free-camp-registration-software",
+    "/board-proposal"
   ];
+
+  const highPriority = new Set([
+    "/camp-check-in-software",
+    "/vacation-bible-school-registration-software",
+    "/free-camp-registration-software"
+  ]);
 
   const staticEntries: MetadataRoute.Sitemap = routes.map((r) => ({
     url: `${baseUrl}${r}`,
-    lastModified: now,
+    lastModified: new Date(`${STATIC_LAST_MODIFIED}T12:00:00Z`),
     changeFrequency: r === "" ? "daily" : "weekly",
-    priority: r === "" ? 1.0 : r.startsWith("/c/") || r.includes("alternative") ? 0.9 : 0.8
+    priority: r === "" ? 1.0 : r.includes("alternative") || highPriority.has(r) ? 0.9 : 0.8
   }));
 
   const articleEntries: MetadataRoute.Sitemap = articles.map((a) => ({

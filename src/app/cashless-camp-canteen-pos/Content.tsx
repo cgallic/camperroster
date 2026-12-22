@@ -107,197 +107,67 @@ export default function DeepSeoLandingPage() {
         </p>
       </section>
 
-      {/* 2. THE 4 CORE PAIN POINTS OF THE OLD WAY */}
-      <section className="bg-stone-100 rounded-3xl p-6 sm:p-12 border border-stone-200 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-rose-800 tracking-wider">THE OLD WAY</span>
+      {/* 2. AT THE COUNTER */}
+      <section className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-8 items-start">
+        <div className="space-y-3">
+          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">AT THE COUNTER</span>
           <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            The Headache of Cash & Paper Canteen Ledgers
+            Ringing Up a Sale on the Camp Canteen POS
           </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Managing physical cash at summer camp is inefficient, error-prone, and frustrating for parents.
+          <p className="text-sm text-stone-600 leading-relaxed">
+            Twenty campers are in line after rest hour. The counselor at the register has a tablet and a box of freeze pops. Here is the whole sale.
           </p>
         </div>
+        <ol className="space-y-3">
+          <li className="flex gap-4 p-4 rounded-xl bg-white border border-stone-200"><b className="font-mono text-forest-800">1</b><span className="text-sm text-stone-700">Type the first few letters of the camper&apos;s name. Their wallet and available balance appear.</span></li>
+          <li className="flex gap-4 p-4 rounded-xl bg-white border border-stone-200"><b className="font-mono text-forest-800">2</b><span className="text-sm text-stone-700">Enter the sale total and a short receipt note, like &ldquo;2 freeze pops, 1 postcard.&rdquo; The note is required, so every charge says what was bought.</span></li>
+          <li className="flex gap-4 p-4 rounded-xl bg-white border border-stone-200"><b className="font-mono text-forest-800">3</b><span className="text-sm text-stone-700">Press Charge. The new balance shows on screen right away, and the charge is saved to that camper&apos;s wallet history with who rang it up.</span></li>
+        </ol>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">1</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Lost Cash at the Lake and Cabins</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Campers losing dollar bills from their swim trunks or cabin bunks during active outdoor recreation.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">2</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Hours of Nightly Paper Ledger Reconciliation</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Camp staff spending 2 hours every night counting physical bills and manually tallying paper snack shack index cards.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">3</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Day 1 Budget Blowouts by Campers</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Campers spending their entire $30 weekly allowance on candy and soda on Monday, leaving nothing for Friday camp hoodies.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">4</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Slow Opening Day Canteen Drop-Off Tables</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Parents waiting in a separate 15-minute line on Sunday to write paper checks or hand cash envelopes to the camp banker.
-        </p>
-      </div>
+      {/* 3. GUARDRAILS */}
+      <section className="bg-stone-100 rounded-3xl p-6 sm:p-12 border border-stone-200 space-y-6">
+        <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950">Built-in limits at the register</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="p-5 rounded-2xl bg-white border border-stone-200 space-y-2">
+            <ShieldCheck className="w-5 h-5 text-forest-800" />
+            <b className="block text-sm text-stone-950">No negative balances</b>
+            <p className="text-xs text-stone-600 leading-relaxed">A charge larger than what the camper has left is refused, so you never send a parent a bill for candy.</p>
+          </div>
+          <div className="p-5 rounded-2xl bg-white border border-stone-200 space-y-2">
+            <Zap className="w-5 h-5 text-forest-800" />
+            <b className="block text-sm text-stone-950">No double charges</b>
+            <p className="text-xs text-stone-600 leading-relaxed">If the camp Wi-Fi drops mid-tap and the counselor presses Charge again, the same sale is not saved twice.</p>
+          </div>
+          <div className="p-5 rounded-2xl bg-white border border-stone-200 space-y-2">
+            <Users className="w-5 h-5 text-forest-800" />
+            <b className="block text-sm text-stone-950">Only your staff</b>
+            <p className="text-xs text-stone-600 leading-relaxed">Counselors and staff roles can use the register; it only shows campers registered at your camp. A single charge is capped at $1,000.</p>
+          </div>
         </div>
       </section>
 
-      {/* 3. DEEP COMPARISON MATRIX */}
-      <section className="space-y-6">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-emerald-800 tracking-wider">SIDE-BY-SIDE EVALUATION</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Paper Camp Bank vs CamperRoster Cashless POS
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Modern digital store management for iPads, phones, and tablets.
+      {/* 4. DEPOSITS AND LEFTOVERS, HONESTLY */}
+      <section className="max-w-3xl mx-auto space-y-6">
+        <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950">Deposits and leftover balances</h2>
+        <div className="space-y-4 text-sm text-stone-700 leading-relaxed">
+          <p>
+            <b className="text-stone-950">Parent deposits.</b> Parents cannot add money to a wallet from the family portal yet, and the register itself only takes charges. Most camps collect canteen money the way they already do, for example as a set amount alongside the session fee.
+          </p>
+          <p>
+            <b className="text-stone-950">Checking a balance.</b> The camper&apos;s canteen balance shows on the check-in screen, so the gate staff can answer a parent at drop-off or pickup.
+          </p>
+          <p>
+            <b className="text-stone-950">What is left at the end of the week.</b> CamperRoster does not refund, donate, or roll over leftover money on its own. The balance stays on the camper&apos;s wallet record, and you settle it with the family under your own policy.
           </p>
         </div>
-
-        <div className="overflow-x-auto border-2 border-stone-200 rounded-3xl bg-white shadow-xl">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-stone-100 text-stone-900 font-black border-b-2 border-stone-200">
-              <tr>
-                <th className="p-4 sm:p-5">Feature & Operational Dimension</th>
-                <th className="p-4 sm:p-5 text-stone-600">Paper Cash & Ledgers</th>
-                <th className="p-4 sm:p-5 bg-emerald-50 text-emerald-950 font-black">CamperRoster Standard</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-200 text-stone-800">
-              <tr>
-        <td className="p-4 sm:p-5 font-bold">Camper Payment Method</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Physical Cash or Paper Cards</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Camper Name Search on Any Device</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Overspending</td>
-        <td className="p-4 sm:p-5 text-stone-600">Cashier Has to Check a Paper Card</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Register Blocks Charges Above the Balance</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Purchase History</td>
-        <td className="p-4 sm:p-5 text-stone-600">Handwritten Tally Sheets</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Every Charge Saved With a Note and Staff Name</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Nightly Financial Balancing</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">2+ Hours Manual Counting</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Balances Update the Moment a Sale Is Made</td>
-      </tr>
-                  </tbody>
-          </table>
-        </div>
+        <p className="text-xs text-stone-500">The canteen is a switch in Camp settings. Camps that do not run a store can turn it off.</p>
       </section>
 
-      {/* 4. THE 4 PILLARS OF MODERN CAMP OPERATIONS */}
-      <section className="space-y-8">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">ALL-IN-ONE ARCHITECTURE</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            How CamperRoster Cashless Canteen POS Operates
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Runs in any web browser on iPads, tablets, and smartphones.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">📱 1-Tap Canteen POS Register</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Fast camper lookup by name. Teenage canteen staff can ring up a sale in a few taps, with the balance on screen.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">🧾 Every Charge on the Record</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Each sale is saved with the amount, what was bought, and who rang it up, so the end-of-day count is already done.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">🛑 No Overdrawn Wallets</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          The register won&apos;t accept a charge bigger than what&apos;s left in the camper&apos;s wallet, so nobody has to chase a parent for a negative balance.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">💻 No Special Hardware</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Runs in the browser on the iPad, phone or laptop you already own. No card reader or proprietary terminal to rent.
-        </p>
-      </div>
-        </div>
-      </section>
-
-      {/* 5. 3-STEP ADOPTION / MIGRATION BLUEPRINT */}
-      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-300 shadow-xl space-y-8">
-        <div className="max-w-3xl space-y-2">
-          <span className="eyebrow-pill bg-emerald-100 text-emerald-950 border border-emerald-300">
-            RAPID ONBOARDING
-          </span>
-          <h3 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            How to Get Started in 3 Simple Steps
-          </h3>
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            Zero setup fees, zero mandatory sales pitches. Get your camp registration portal live in under 3 minutes.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 1</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Create Your Camp Portal</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Enter your camp name, set your session dates and grade tiers at /start. Your custom portal URL (/c/[slug]) is generated instantly.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 2</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Bring Over Past Rosters (Optional)</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Automatic imports are not available yet. Send us your past spreadsheet or UltraCamp export and we help you move it over during setup.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 3</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Accept Registrations & Payments</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Share your mobile-friendly registration link with parents. Accept $100 deposits, installment schedules, and medical uploads with $0 off-season fees.
-            </p>
-          </div>
-        </div>
-
-        <div className="pt-2 flex flex-col sm:flex-row gap-4">
-          <Link href="/start" className="btn-primary-agency text-xs sm:text-sm py-4 px-8">
-            <Sparkles className="w-4 h-4" />
-            <span>Launch Your Camp ($0 Setup)</span>
-          </Link>
-          <Link href="/pricing" className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs sm:text-sm text-center">
-            Calculate Your Camp's Savings →
-          </Link>
-        </div>
+      {/* 5. RELATED */}
+      <section className="rounded-3xl bg-white border-2 border-stone-200 p-6 sm:p-10 space-y-2 text-sm text-stone-700">
+        <p>The register is one screen in a larger system. See how it fits into <Link href="/summer-camp-management-software" className="font-bold text-forest-900 underline underline-offset-4">summer camp management software</Link>, or how balances show up at <Link href="/camp-check-in-software" className="font-bold text-forest-900 underline underline-offset-4">camp check-in</Link>.</p>
+        <p>Related guide: <Link href="/blog/camp-software-off-season-fees" className="font-bold text-forest-900 underline underline-offset-4">what camp software really costs in the off-season</Link>.</p>
       </section>
 
       {/* 6. FAQ ACCORDION */}
@@ -333,21 +203,24 @@ export default function DeepSeoLandingPage() {
 
       {/* 7. BOTTOM CTA */}
       <section className="bg-forest-950 text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 shadow-2xl border-2 border-emerald-400">
-        <span className="eyebrow-pill bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-          READY FOR MODERN CAMP MANAGEMENT?
-        </span>
         <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
-          Launch your camp portal in 3 minutes.
+          Put the cash box away this summer.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup, $0 off-season retainers, and free help moving your roster over. Join the modern standard for summer camp operations.
+          The canteen register is included in the $3-per-camper price, with no card reader to rent. Try it in the demo camp first.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link
             href="/start"
             className="px-10 py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-black text-sm shadow-xl active:scale-98 transition-transform"
           >
-            Create Camp Portal ($0 Setup) →
+            Start Your Camp ($0 Setup) →
+          </Link>
+          <Link
+            href="/demo"
+            className="px-10 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-black text-sm"
+          >
+            See the Register in the Demo
           </Link>
         </div>
       </section>
