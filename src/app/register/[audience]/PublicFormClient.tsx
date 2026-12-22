@@ -57,6 +57,7 @@ export default function PublicFormClient({
   formVersion,
   campSlug,
   preview = false,
+  prefill = null,
 }: {
   formId: string;
   audience: FormAudience;
@@ -70,8 +71,11 @@ export default function PublicFormClient({
   campSlug?: string | null;
   /** Staff preview: fill it in to try it, but nothing is ever sent. */
   preview?: boolean;
+  /** A verified returning family's answers from last year, to confirm rather than retype. */
+  prefill?: FormAnswers | null;
 }) {
-  const [answers, setAnswers] = useState<FormAnswers>(() => emptyAnswers(fields));
+  const startingAnswers = () => ({ ...emptyAnswers(fields), ...(prefill ?? {}) });
+  const [answers, setAnswers] = useState<FormAnswers>(startingAnswers);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -149,7 +153,9 @@ export default function PublicFormClient({
         const raw = window.localStorage.getItem(storageKey);
         const saved = raw ? restoreProgress(fields, steps, JSON.parse(raw)) : null;
         if (saved && Object.values(saved.answers).some((v) => !isBlank(v))) {
-          setAnswers(saved.answers);
+          // What the family typed on this device wins; last year's answers fill the gaps.
+          const typed = Object.fromEntries(Object.entries(saved.answers).filter(([, v]) => !isBlank(v) && v !== false));
+          setAnswers({ ...startingAnswers(), ...typed });
           setStep(saved.step);
           setRestored(true);
         }
@@ -178,7 +184,7 @@ export default function PublicFormClient({
   const startOver = () => {
     if (!window.confirm("Start over? This clears the answers saved on this device.")) return;
     clearSaved();
-    setAnswers(emptyAnswers(fields));
+    setAnswers(startingAnswers());
     setErrors({});
     setFormError(null);
     setRestored(false);
@@ -250,6 +256,7 @@ export default function PublicFormClient({
         track("registration_form_submitted", {
           form_type: audience,
           billed: Boolean(body?.billing),
+          prefilled: Boolean(prefill),
           camper_count: typeof body?.billing?.camperCount === "number" ? body.billing.camperCount : null,
         });
       } else {

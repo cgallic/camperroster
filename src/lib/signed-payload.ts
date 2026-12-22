@@ -72,3 +72,44 @@ export function verifyKaiCallsSignature(input: {
   const supplied = input.signature.startsWith("sha256=") ? input.signature.slice(7) : input.signature;
   return safeEqual(supplied, hmacHex(secret, `${input.timestamp}.${input.rawBody}`));
 }
+
+/**
+ * Short-lived signed claims for a named purpose. The purpose is inside the
+ * signed payload, so a token issued for one job (an emailed link) cannot be
+ * replayed as another (a browser session).
+ */
+export function signPurposeToken(
+  purpose: string,
+  claims: Record<string, string>,
+  ttlSeconds: number,
+  secret: string | null | undefined,
+  nowSeconds = Math.floor(Date.now() / 1000)
+): string | null {
+  if (!secret) return null;
+  const payload = Buffer.from(JSON.stringify({ ...claims, p: purpose, exp: nowSeconds + ttlSeconds }), "utf8").toString("base64url");
+  return `${payload}.${hmacHex(secret, payload)}`;
+}
+
+export function verifyPurposeToken(
+  purpose: string,
+  token: string | null | undefined,
+  secret: string | null | undefined,
+  nowSeconds = Math.floor(Date.now() / 1000)
+): Record<string, string> | null {
+  if (!secret || !token) return null;
+  const [payload, signature, extra] = token.split(".");
+  if (!payload || !signature || extra || !safeEqual(signature, hmacHex(secret, payload))) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
+    if (claims.p !== purpose || typeof claims.exp !== "number" || claims.exp <= nowSeconds) return null;
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(claims)) {
+      if (key === "p" || key === "exp") continue;
+      if (typeof value !== "string") return null;
+      out[key] = value;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
