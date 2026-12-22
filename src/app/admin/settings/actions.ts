@@ -11,6 +11,8 @@ import {
   parseTiers,
 } from "@/lib/camp-settings";
 import { parseCampFeatures } from "@/lib/camp-features";
+import { copySeasonToNextYear, syncSessionsToSeason } from "@/lib/season-copy";
+import { applyStarterSetup } from "@/lib/starter-camp-server";
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -143,7 +145,7 @@ export async function setActiveSeason(seasonId: string): Promise<ActionResult> {
     .update({ is_active: true })
     .eq("id", seasonId)
     .eq("camp_id", guard.campId)
-    .select("id, name")
+    .select("id, name, year")
     .maybeSingle();
   if (error) return { ok: false, message: friendlyDbError(error) };
   if (!data) return NOTHING_SAVED;
@@ -158,10 +160,69 @@ export async function setActiveSeason(seasonId: string): Promise<ActionResult> {
     return { ok: false, message: `${data.name} is active, but the previous season could not be switched off: ${clearError.message}` };
   }
 
+  // Families register into the open week, so the season's own weeks open with it.
+  const weeks = await syncSessionsToSeason(supabase, guard.campId, data.year);
+
   revalidatePath(PATH);
   revalidatePath("/admin/forms");
   revalidatePath("/admin");
-  return { ok: true, message: `${data.name} is now the active season.` };
+  revalidatePath("/admin/cabins");
+  if (weeks.error) {
+    return { ok: false, message: `${data.name} is active, but its weeks could not be switched over: ${weeks.error}. Check Sessions below.` };
+  }
+  return {
+    ok: true,
+    message: weeks.switched ? `${data.name} is now the active season, and its weeks are open.` : `${data.name} is now the active season.`,
+  };
+}
+
+/**
+ * One click to next year: a new, inactive season with this season's forms,
+ * windows, prices, meetings, weeks and cabins, all a year later.
+ */
+export async function copySeason(seasonId: string): Promise<ActionResult> {
+  const guard = await directorCamp();
+  if ("error" in guard) return guard.error;
+
+  const supabase = await createClient();
+  const result = await copySeasonToNextYear(supabase, guard.campId, seasonId);
+  if (!result.ok) return { ok: false, message: result.message };
+
+  revalidatePath(PATH);
+  revalidatePath("/admin/forms");
+  const c = result.counts;
+  const parts = [
+    `${c.forms} form${c.forms === 1 ? "" : "s"}`,
+    `${c.sessions} week${c.sessions === 1 ? "" : "s"} with ${c.cabins} cabin${c.cabins === 1 ? "" : "s"}`,
+    c.prices ? "family prices" : null,
+    c.meetings ? `${c.meetings} meeting${c.meetings === 1 ? "" : "s"}` : null,
+  ].filter(Boolean);
+  return {
+    ok: true,
+    message: `${result.name} is ready with ${parts.join(", ")}, all moved a year later. Nothing changes for families until you make it active. Check dates and prices first.`,
+  };
+}
+
+/** For a camp with no season yet: the same ready-made setup new sign-ups get. */
+export async function applyReadyMadeSetup(): Promise<ActionResult> {
+  const guard = await directorCamp();
+  if ("error" in guard) return guard.error;
+
+  const supabase = await createClient();
+  const result = await applyStarterSetup(supabase, guard.campId);
+  if (result.starter?.status === "skipped") return { ok: false, message: "This camp already has a season, so nothing was added." };
+  if (!result.starter || result.starter.status !== "created") {
+    return { ok: false, message: `The ready-made setup could not be added${result.error ? `: ${result.error}` : "."}` };
+  }
+
+  revalidatePath(PATH);
+  revalidatePath("/admin/forms");
+  revalidatePath("/admin/cabins");
+  revalidatePath("/admin");
+  return {
+    ok: true,
+    message: `Added ${result.starter.forms} draft forms, a week with ${result.starter.cabins} cabins, and standard emails. Change the dates below, then read and publish each form in Forms.`,
+  };
 }
 
 // Sessions ------------------------------------------------------------------------------

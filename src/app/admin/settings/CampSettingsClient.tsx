@@ -14,6 +14,8 @@ import {
 import { formatCents } from "@/lib/pricing";
 import { CAMP_FEATURES, CAMP_FEATURE_LABELS, type CampFeatures } from "@/lib/camp-features";
 import {
+  applyReadyMadeSetup,
+  copySeason,
   createSeason,
   createSession,
   saveCampDetails,
@@ -226,7 +228,7 @@ function SeasonFields({ value, onChange }: { value: SeasonForm; onChange: (next:
   );
 }
 
-function SeasonRow({ season }: { season: Season }) {
+function SeasonRow({ season, nextYearTaken }: { season: Season; nextYearTaken: boolean }) {
   const { pending, run, notice } = useAction();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<SeasonForm>({
@@ -261,6 +263,32 @@ function SeasonRow({ season }: { season: Season }) {
               }}
             >
               Make active
+            </Button>
+          )}
+          {!season.is_active && (
+            <a
+              href={`/admin/forms?season=${season.id}`}
+              className="inline-flex items-center rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50"
+            >
+              Review forms
+            </a>
+          )}
+          {!nextYearTaken && (
+            <Button
+              size="sm"
+              disabled={pending}
+              title={`Start ${season.year + 1} with this season's forms, weeks, cabins and prices`}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    `Copy ${season.name} to ${season.year + 1}?\n\nThis makes a new season with the same forms, registration dates, weeks, cabins, prices and meetings, all a year later. No families or registrations are copied, and nothing changes for families until you make the new season active.`,
+                  )
+                ) {
+                  run(() => copySeason(season.id));
+                }
+              }}
+            >
+              {`Copy to ${season.year + 1}`}
             </Button>
           )}
           <Button size="sm" disabled={pending} onClick={() => setEditing((v) => !v)}>{editing ? "Close" : "Edit"}</Button>
@@ -298,8 +326,29 @@ function SeasonsPanel({ seasons }: { seasons: Season[] }) {
       bodyClassName="p-0"
     >
       <div className="divide-y divide-stone-100">
-        {seasons.map((season) => <SeasonRow key={season.id} season={season} />)}
-        {seasons.length === 0 && <p className="p-4 text-sm text-stone-500">No seasons yet. Add your first one below.</p>}
+        {seasons.map((season) => (
+          <SeasonRow key={season.id} season={season} nextYearTaken={seasons.some((s) => s.year === season.year + 1)} />
+        ))}
+        {seasons.length === 0 && (
+          <div className="space-y-3 p-4">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+              <h3 className="text-sm font-black text-stone-900">Start with a ready-made camp</h3>
+              <p className="mt-1 text-sm text-stone-700">
+                We'll add this summer's season, a week with boys' and girls' cabins, a registration form for families and
+                volunteers, and the standard emails. Everything is yours to change, and forms stay unpublished until you read them.
+              </p>
+              <Button
+                className="mt-3"
+                variant="primary"
+                disabled={pending}
+                onClick={() => run(() => applyReadyMadeSetup(), () => setAdding(false))}
+              >
+                {pending ? "Setting up…" : "Use the ready-made setup"}
+              </Button>
+            </div>
+            <p className="text-sm text-stone-500">Or add your first season yourself below.</p>
+          </div>
+        )}
         {adding && (
           <form
             className="space-y-3 p-4"

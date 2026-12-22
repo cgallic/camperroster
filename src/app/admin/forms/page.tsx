@@ -45,20 +45,34 @@ const VISIBILITY_TONES: Record<string, StatusTone> = {
   closed: "neutral",
 };
 
-export default async function AdminFormsIndexPage() {
+export default async function AdminFormsIndexPage({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
   const membership = await requireArea("admin", "/admin/forms");
   const isDirector = membership.role === "director";
   const supabase = await createClient();
   const registrationOpen = await campRegistrationOpen(supabase, membership.campId);
 
-  const { data: season } = await supabase
+  // ?season=<id> opens another season's forms (e.g. next year's copy) for
+  // review before it is made active. Default: the active season.
+  const { season: requestedSeasonId } = await searchParams;
+  const { data: activeSeason } = await supabase
     .from("seasons")
-    .select("id, year, name")
+    .select("id, year, name, is_active")
     .eq("camp_id", membership.campId)
     .eq("is_active", true)
     .order("year", { ascending: false })
     .limit(1)
     .maybeSingle();
+  const { data: requestedSeason } =
+    requestedSeasonId && requestedSeasonId !== activeSeason?.id
+      ? await supabase
+          .from("seasons")
+          .select("id, year, name, is_active")
+          .eq("camp_id", membership.campId)
+          .eq("id", requestedSeasonId)
+          .maybeSingle()
+      : { data: null };
+  const season = requestedSeason ?? activeSeason;
+  const viewingInactive = Boolean(season && !season.is_active);
 
   const periods: RegistrationPeriod[] = season
     ? ((
@@ -111,7 +125,7 @@ export default async function AdminFormsIndexPage() {
     };
   });
 
-  const isAccepting = (p: RegistrationPeriod) => registrationOpen && isPeriodOpen(p);
+  const isAccepting = (p: RegistrationPeriod) => !viewingInactive && registrationOpen && isPeriodOpen(p);
   const accepting = periods.filter(isAccepting).length;
   const publishedCount = periods.filter((p) =>
     definitions.some((d) => d.period_id === p.id && d.published_at),
@@ -128,7 +142,11 @@ export default async function AdminFormsIndexPage() {
           eyebrow="Form builder"
           title="Registration Forms"
           description={
-            season ? `${season.name} (${season.year})` : "No active season — set one before building forms."
+            season
+              ? viewingInactive
+                ? `${season.name} (${season.year}) · not active yet. Families can't see these forms until you make this season active in Camp settings.`
+                : `${season.name} (${season.year})`
+              : "No active season — set one before building forms."
           }
           actions={
             <Link
@@ -172,12 +190,18 @@ export default async function AdminFormsIndexPage() {
           </div>
         ) : (
           <>
-            <RegistrationControls
-              registrationOpen={registrationOpen}
-              canManage={isDirector}
-              periods={periods.map((p) => ({ id: p.id, name: periodName(p) }))}
-              invites={invites}
-            />
+            {viewingInactive ? (
+              <Link href="/admin/forms" className="text-sm font-bold text-forest-700 hover:underline">
+                ← Back to the active season's forms
+              </Link>
+            ) : (
+              <RegistrationControls
+                registrationOpen={registrationOpen}
+                canManage={isDirector}
+                periods={periods.map((p) => ({ id: p.id, name: periodName(p) }))}
+                invites={invites}
+              />
+            )}
             <div className="grid gap-3">
               {periods.map((period) => {
                 const forms = definitions.filter((d) => d.period_id === period.id);
