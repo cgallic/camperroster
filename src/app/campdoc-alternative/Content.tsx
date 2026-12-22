@@ -107,206 +107,75 @@ export default function DeepSeoLandingPage() {
         </p>
       </section>
 
-      {/* 2. THE 4 CORE PAIN POINTS OF THE OLD WAY */}
-      <section className="bg-stone-100 rounded-3xl p-6 sm:p-12 border border-stone-200 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-rose-800 tracking-wider">THE OLD WAY</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            The Hidden Pains of Using Standalone CampDoc
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Siloed medical software adds extra costs, irritates parents with ads, and slows down camp staff.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">1</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Aggressive Product Upsells During Parent Checkout</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          CampDoc pushes travel insurance, luggage protection, and gear tags during medical checkout, creating a commercialized experience for families.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">2</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Double Login & Account Fatigue for Parents</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Parents must remember two separate accounts: one for registration and one for CampDoc, resulting in forgotten passwords and incomplete forms.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">3</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Starts at $355 a Month</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          CampDoc's published price starts at $355 a month. CamperRoster includes health records in the same per-camper fee as registration.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">4</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Siloed Data Disconnected from Check-In</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Gate check-in staff cannot easily see real-time RN medical clearance without switching between separate software windows.
-        </p>
-      </div>
-        </div>
-      </section>
-
-      {/* 3. DEEP COMPARISON MATRIX */}
+      {/* 2. HEALTH LODGE COMPARISON */}
       <section className="space-y-6">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-emerald-800 tracking-wider">SIDE-BY-SIDE EVALUATION</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            CampDoc vs CamperRoster Comparison
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            See why all-in-one camp operations beats fragmented third-party medical add-ons.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto border-2 border-stone-200 rounded-3xl bg-white shadow-xl">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-stone-100 text-stone-900 font-black border-b-2 border-stone-200">
-              <tr>
-                <th className="p-4 sm:p-5">Feature & Operational Dimension</th>
-                <th className="p-4 sm:p-5 text-stone-600">CampDoc</th>
-                <th className="p-4 sm:p-5 bg-emerald-50 text-emerald-950 font-black">CamperRoster Standard</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-200 text-stone-800">
-              <tr>
-        <td className="p-4 sm:p-5 font-bold">Platform Integration</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Separate Siloed Add-on</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">100% Native All-in-One Camp OS</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Parent Checkout Ads / Upsells</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Travel Insurance & Luggage Tag Ads</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">100% Ad-Free, Clean, and Mission-Focused</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Parent Login Requirements</td>
-        <td className="p-4 sm:p-5 text-stone-600">Separate CampDoc Password Required</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Shareable Registration Links</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Separate Health-Records Fee</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Starts at $355 a month</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0.00 Extra (Included in Flat Camper Fee)</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Health Lodge Nurse Tablet eMAR</td>
-        <td className="p-4 sm:p-5 text-stone-600">Requires CampDoc eMAR Add-on</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Included Native for Camp Health Lodge Staff</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Sunday Opening Gate Sync</td>
-        <td className="p-4 sm:p-5 text-stone-600">Manual Spreadsheet Export Required</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Same Records on the Gate Check-In Screen</td>
-      </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 4. THE 4 PILLARS OF MODERN CAMP OPERATIONS */}
-      <section className="space-y-8">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">ALL-IN-ONE ARCHITECTURE</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Health Lodge Operations, Health Staff Only
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Built specifically for camp registered nurses, first aiders, and health directors.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">💊 Tablet eMAR Medication Dispenser</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Camp nurses add scheduled doses, see them by meal window (Breakfast, Lunch, Dinner, Bedtime), and record who gave each one and when.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">📷 Mobile Insurance Card Photo Capture</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Parents snap front/back photos of their insurance cards and immunization forms directly from their phone camera during registration.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">🔒 PostgreSQL Row-Level Security (RLS)</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Confidential medical histories, EpiPen care plans, and doctor notes are encrypted and isolated strictly to authorized health staff.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">⚡ One System From Health Lodge to Gate</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Health forms, the nurse&apos;s medication log, and gate check-in share one camper record, so nothing is re-typed between the Health Lodge and the front gate.
-        </p>
-      </div>
-        </div>
-      </section>
-
-      {/* 5. 3-STEP ADOPTION / MIGRATION BLUEPRINT */}
-      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-300 shadow-xl space-y-8">
         <div className="max-w-3xl space-y-2">
-          <span className="eyebrow-pill bg-emerald-100 text-emerald-950 border border-emerald-300">
-            RAPID ONBOARDING
-          </span>
-          <h3 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            How to Get Started in 3 Simple Steps
-          </h3>
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            Zero setup fees, zero mandatory sales pitches. Get your camp registration portal live in under 3 minutes.
+          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">HEALTH AND MEDICAL RECORDS</span>
+          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
+            CampDoc vs CamperRoster for the Health Lodge
+          </h2>
+          <p className="text-sm text-stone-600 leading-relaxed">
+            CampDoc is a dedicated camp health records system, and camps usually run it next to separate registration software. CamperRoster keeps health profiles and the medication log on the same camper record as registration. This comparison is only about the nurse&apos;s side.
           </p>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 1</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Create Your Camp Portal</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Enter your camp name, set your session dates and grade tiers at /start. Your custom portal URL (/c/[slug]) is generated instantly.
-            </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="p-6 rounded-2xl border-2 border-stone-200 bg-stone-50 space-y-3">
+            <h3 className="font-display font-black text-lg text-stone-950">CampDoc</h3>
+            <ul className="space-y-2 text-sm text-stone-700">
+              <li>Published pricing from $355 a month.</li>
+              <li>A separate system from your registration software, so families keep a second account for health forms.</li>
+              <li>Built for health records first; the rest of camp lives elsewhere.</li>
+            </ul>
           </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 2</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Bring Over Past Rosters (Optional)</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Automatic imports are not available yet. Send us your past spreadsheet or UltraCamp export and we help you move it over during setup.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 3</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Accept Registrations & Payments</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Share your mobile-friendly registration link with parents. Accept $100 deposits, installment schedules, and medical uploads with $0 off-season fees.
-            </p>
+          <div className="p-6 rounded-2xl border-2 border-emerald-300 bg-emerald-50 space-y-3">
+            <h3 className="font-display font-black text-lg text-stone-950">CamperRoster</h3>
+            <ul className="space-y-2 text-sm text-stone-700">
+              <li>Health records included in $3 per registered camper, first 25 free each camp year. No monthly minimum.</li>
+              <li>Allergies, medications, and uploads are collected in the registration form parents already fill in.</li>
+              <li>The nurse&apos;s medication log reads the same camper record the gate and cabins use.</li>
+            </ul>
           </div>
         </div>
+      </section>
 
-        <div className="pt-2 flex flex-col sm:flex-row gap-4">
-          <Link href="/start" className="btn-primary-agency text-xs sm:text-sm py-4 px-8">
-            <Sparkles className="w-4 h-4" />
-            <span>Launch Your Camp ($0 Setup)</span>
-          </Link>
-          <Link href="/pricing" className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs sm:text-sm text-center">
-            Calculate Your Camp's Savings →
-          </Link>
+      {/* 3. THE NURSE'S DAY */}
+      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-300 space-y-6">
+        <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950">What the camp nurse actually does in CamperRoster</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-2">
+            <Tablet className="w-6 h-6 text-forest-800" />
+            <h3 className="font-display font-black text-base text-stone-950">Enter each order once</h3>
+            <p className="text-sm text-stone-700 leading-relaxed">Medication, dose, route, the times each day, start and end dates, and whether it is prescribed or parent-supplied over the counter.</p>
+          </div>
+          <div className="space-y-2">
+            <Clock className="w-6 h-6 text-forest-800" />
+            <h3 className="font-display font-black text-base text-stone-950">Work from the due list</h3>
+            <p className="text-sm text-stone-700 leading-relaxed">At each med pass the log lists what is due by time of day. Tapping a dose stamps it with the time and the nurse who gave it.</p>
+          </div>
+          <div className="space-y-2">
+            <Lock className="w-6 h-6 text-forest-800" />
+            <h3 className="font-display font-black text-base text-stone-950">Keep it to the health staff</h3>
+            <p className="text-sm text-stone-700 leading-relaxed">Only directors and nurses can open the medication screens. Counselors and registrars cannot see health records.</p>
+          </div>
+        </div>
+        <p className="text-xs text-stone-500">The medication log needs an internet connection; camp Wi-Fi or a phone hotspot in the health lodge is enough.</p>
+      </section>
+
+      {/* 4. PAPERWORK INTAKE */}
+      <section className="grid grid-cols-1 md:grid-cols-[1fr_1fr] gap-8 items-start">
+        <div className="space-y-3">
+          <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950">Physicals, insurance cards, and flagged answers</h2>
+          <p className="text-sm text-stone-700 leading-relaxed">
+            Parents upload a physical form or a photo of an insurance card during registration. Staff approve each upload or send it back with a reason, and a returning family can keep last year&apos;s insurance card for this season.
+          </p>
+          <p className="text-sm text-stone-700 leading-relaxed">
+            A form answer such as a severe allergy is flagged for review the moment the registration arrives, and you can require a document only when an answer calls for it, like an inhaler plan for a camper who reports asthma.
+          </p>
+        </div>
+        <div className="p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 space-y-2 text-sm text-stone-800">
+          <b className="block text-stone-950">Related reading</b>
+          <p>Related guide: <Link href="/blog/camp-medication-administration-record" className="font-bold text-forest-900 underline underline-offset-4">what belongs on a camp medication administration record</Link>.</p>
+          <p>The full health feature set is on <Link href="/camp-health-records-software" className="font-bold text-forest-900 underline underline-offset-4">camp health records software</Link>. Replacing your registration system too? Compare the <Link href="/campbrain-alternative" className="font-bold text-forest-900 underline underline-offset-4">CampBrain alternative</Link>.</p>
         </div>
       </section>
 
@@ -343,21 +212,24 @@ export default function DeepSeoLandingPage() {
 
       {/* 7. BOTTOM CTA */}
       <section className="bg-forest-950 text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 shadow-2xl border-2 border-emerald-400">
-        <span className="eyebrow-pill bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-          READY FOR MODERN CAMP MANAGEMENT?
-        </span>
         <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
-          Launch your camp portal in 3 minutes.
+          Open the medication log in the demo camp.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup, $0 off-season retainers, and free help moving your roster over. Join the modern standard for summer camp operations.
+          Have your nurse click through real doses before you decide. When you are ready, health records come with registration, not as a second subscription.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link
-            href="/start"
+            href="/demo"
             className="px-10 py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-black text-sm shadow-xl active:scale-98 transition-transform"
           >
-            Create Camp Portal ($0 Setup) →
+            Try the Demo Medication Log →
+          </Link>
+          <Link
+            href="/start"
+            className="px-10 py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-black text-sm"
+          >
+            Create Your Camp ($0 Setup)
           </Link>
         </div>
       </section>

@@ -33,7 +33,7 @@ export default function DeepSeoLandingPage() {
   const faqs = [
   {
     "q": "What size summer camps is CamperRoster designed for?",
-    "a": "CamperRoster is built for residential, day, and faith-based summer camps ranging from 100 to 2,500+ campers per season."
+    "a": "Residential, day, and faith-based camps of any size. Pricing is per registered camper, so a 40-camper retreat and a 900-camper summer pay by the same rule."
   },
   {
     "q": "How does the $0 off-season model work?",
@@ -64,7 +64,7 @@ export default function DeepSeoLandingPage() {
         </h1>
         
         <p className="text-base sm:text-xl text-stone-600 font-medium max-w-3xl mx-auto leading-relaxed">
-          Join residential and day camps across North America using CamperRoster to eliminate paper forms, keep volunteer references organized, and cut off-season software fees to $0.
+          Run registration, cabins, the health lodge, check-in, and the camp store for every session from one login, with $0 software fees in your off-season months.
         </p>
 
         <div className="pt-2 flex flex-col sm:flex-row justify-center items-center gap-3.5">
@@ -107,202 +107,93 @@ export default function DeepSeoLandingPage() {
         </p>
       </section>
 
-      {/* 2. THE 4 CORE PAIN POINTS OF THE OLD WAY */}
-      <section className="bg-stone-100 rounded-3xl p-6 sm:p-12 border border-stone-200 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-rose-800 tracking-wider">THE OLD WAY</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Why Legacy Camp Software Systems Fail Summer Camps
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Camps waste thousands of dollars every year juggling 4 to 5 separate software subscriptions.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">1</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Fragmented Software Subscriptions</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Paying for separate tools: UltraCamp for registration, CampDoc for medical records, Bunk1 for parent mail, and Square for canteen snacks.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">2</div>
-          <h3 className="font-display font-black text-lg text-stone-950">High Parent Drop-Off on Mobile Safari</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Legacy forms built for 2005 desktop browsers trigger zoom bugs and multi-page confusion, causing 25%+ of parents to abandon registration.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">3</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Opening Sunday Traffic Jams</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Parents waiting 30 minutes in line in the summer heat while staff shuffle through paper clipboards and medical binders.
-        </p>
-      </div>
-
-      <div className="bg-white p-6 rounded-2xl border-2 border-stone-200 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center font-black">4</div>
-          <h3 className="font-display font-black text-lg text-stone-950">Unforgiving Winter Software Retainers</h3>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Paying $249+ every month in winter (CampSite, for example, is $249/month, billed monthly) when zero registrations are taking place drains non-profit camp reserves.
-        </p>
-      </div>
-        </div>
-      </section>
-
-      {/* 3. DEEP COMPARISON MATRIX */}
+      {/* 2. SESSIONS */}
       <section className="space-y-6">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-emerald-800 tracking-wider">SIDE-BY-SIDE EVALUATION</span>
+        <div className="max-w-3xl space-y-2">
+          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">MULTI-SESSION SUMMERS</span>
           <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            Legacy Software vs CamperRoster Modern Camp OS
+            Summer Camp Management Across Every Session
           </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            All 6 core operational functions unified into one seamless platform.
+          <p className="text-sm text-stone-600 leading-relaxed">
+            A summer camp is not one event. It is four or eight back-to-back weeks, each with its own dates, its own cabins filling up, and a Sunday turnover in between.
           </p>
         </div>
-
-        <div className="overflow-x-auto border-2 border-stone-200 rounded-3xl bg-white shadow-xl">
+        <div className="overflow-x-auto border-2 border-stone-200 rounded-2xl bg-white">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-stone-100 text-stone-900 font-black border-b-2 border-stone-200">
+            <thead className="bg-stone-100 text-stone-900 font-black">
               <tr>
-                <th className="p-4 sm:p-5">Feature & Operational Dimension</th>
-                <th className="p-4 sm:p-5 text-stone-600">Fragmented Legacy Tools</th>
-                <th className="p-4 sm:p-5 bg-emerald-50 text-emerald-950 font-black">CamperRoster Standard</th>
+                <th className="p-4">Stage of the summer</th>
+                <th className="p-4">What the office is doing</th>
+                <th className="p-4">Where it happens in CamperRoster</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-200 text-stone-800">
-              <tr>
-        <td className="p-4 sm:p-5 font-bold">Annual Software Overhead</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Separate fees for registration, health records and mail tools</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">$0 Retainer + $3/camper, first 25 free</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Mobile Registration UX</td>
-        <td className="p-4 sm:p-5 text-stone-600">Desktop-Oriented (iOS Zoom Bugs)</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">5-Step Mobile-First Wizard with 16px Inputs</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Staff Reference Verification</td>
-        <td className="p-4 sm:p-5 text-stone-600">Manual Staff Calling (40+ hours)</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Reference Details + Manual Review</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Health Lodge eMAR Dispenser</td>
-        <td className="p-4 sm:p-5 text-stone-600">Requires Expensive Separate CampDoc Sub</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Built-in Tablet eMAR</td>
-      </tr>
-      <tr>
-        <td className="p-4 sm:p-5 font-bold">Opening-Day Gate Drop-Off</td>
-        <td className="p-4 sm:p-5 text-rose-700 font-bold">Paper Rosters (30-min delays)</td>
-        <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Name Search Check-In on Any Phone</td>
-      </tr>
+            <tbody className="divide-y divide-stone-200 text-stone-700">
+              <tr><td className="p-4 font-bold text-stone-950">January to May</td><td className="p-4">Taking registrations for every session, chasing paperwork</td><td className="p-4">Registration forms, Current Intake, Documents</td></tr>
+              <tr><td className="p-4 font-bold text-stone-950">When a week sells out</td><td className="p-4">Holding a line of families for open beds</td><td className="p-4">Cabins &amp; waitlist</td></tr>
+              <tr><td className="p-4 font-bold text-stone-950">Two weeks out</td><td className="p-4">Building cabins, pulling the allergy list for the kitchen</td><td className="p-4">Cabin board, Reports &amp; exports</td></tr>
+              <tr><td className="p-4 font-bold text-stone-950">Opening Sunday</td><td className="p-4">Checking campers in at the gate</td><td className="p-4">Check-in on any phone or tablet</td></tr>
+              <tr><td className="p-4 font-bold text-stone-950">During the week</td><td className="p-4">Giving medications, running the camp store</td><td className="p-4">Medication log, Canteen register</td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      {/* 4. THE 4 PILLARS OF MODERN CAMP OPERATIONS */}
-      <section className="space-y-8">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <span className="font-mono text-xs font-bold uppercase text-forest-800 tracking-wider">ALL-IN-ONE ARCHITECTURE</span>
-          <h2 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            The 4 Core Operational Engines
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium">
-            Built to serve Directors, Camp Nurses, Cabin Counselors, and Parents.
+      {/* 3. CABINS AND WAITLIST */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="p-6 sm:p-8 rounded-3xl bg-forest-50 border-2 border-forest-200 space-y-3">
+          <h2 className="font-display font-black text-2xl text-stone-950">Cabins that fill themselves</h2>
+          <p className="text-sm text-stone-700 leading-relaxed">
+            Add each cabin with its grades, gender, and bed cap. As registrations come in, campers are placed by grade and gender automatically, and the board shows beds left in each cabin. Your job shrinks to the handful of exceptions: a camper who needs to be near the health lodge, or two cousins who asked to be together.
           </p>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">📱 5-Step Mobile Registration Wizard</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          16px inputs prevent mobile Safari zoom. Insurance card photos and immunization uploads from the phone camera.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">💊 Health Lodge Tablet eMAR</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Tablet medication dispenser for camp nurses. Schedule and log doses with timestamped records only health staff can see.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">⚡ Fast Gate Check-In</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Cut Sunday drop-off lines. Gate staff search the camper by name, see their cabin and counselor, and confirm arrival with one tap.
-        </p>
-      </div>
-      <div className="p-6 rounded-2xl bg-white border-2 border-stone-200 space-y-2">
-        <b className="font-display font-black text-lg text-stone-950 block">🛒 Cashless Canteen Store POS</b>
-        <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-          Campers buy snacks from a prepaid canteen wallet. Staff find them by name, charge the sale, and every purchase is logged, with zero cash lost in the lake.
-        </p>
-      </div>
+        <div className="p-6 sm:p-8 rounded-3xl bg-amber-50 border-2 border-amber-200 space-y-3">
+          <h2 className="font-display font-black text-2xl text-stone-950">A waitlist you can work from</h2>
+          <p className="text-sm text-stone-700 leading-relaxed">
+            When a week is full, campers go onto the waitlist instead of a sticky note. When a family cancels, open the waitlist and move the next camper into the open bed.
+          </p>
         </div>
       </section>
 
-      {/* 5. 3-STEP ADOPTION / MIGRATION BLUEPRINT */}
-      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-300 shadow-xl space-y-8">
-        <div className="max-w-3xl space-y-2">
-          <span className="eyebrow-pill bg-emerald-100 text-emerald-950 border border-emerald-300">
-            RAPID ONBOARDING
-          </span>
-          <h3 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-            How to Get Started in 3 Simple Steps
-          </h3>
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            Zero setup fees, zero mandatory sales pitches. Get your camp registration portal live in under 3 minutes.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 1</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Create Your Camp Portal</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Enter your camp name, set your session dates and grade tiers at /start. Your custom portal URL (/c/[slug]) is generated instantly.
-            </p>
+      {/* 4. GATE, HEALTH LODGE, STORE, REPORTS */}
+      <section className="space-y-6">
+        <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950 text-center">The rest of the summer, on the same camper record</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 rounded-2xl border border-stone-200 bg-white space-y-2">
+            <QrCode className="w-5 h-5 text-forest-800" />
+            <b className="block text-sm text-stone-950">Gate check-in</b>
+            <p className="text-xs text-stone-600 leading-relaxed">Staff search a camper by name, see their cabin and counselor, and mark them arrived.</p>
           </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 2</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Bring Over Past Rosters (Optional)</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Automatic imports are not available yet. Send us your past spreadsheet or UltraCamp export and we help you move it over during setup.
-            </p>
+          <div className="p-5 rounded-2xl border border-stone-200 bg-white space-y-2">
+            <Clock className="w-5 h-5 text-forest-800" />
+            <b className="block text-sm text-stone-950">Nurse&apos;s medication log</b>
+            <p className="text-xs text-stone-600 leading-relaxed">Doses due by time of day, each one stamped with the time and the nurse who gave it.</p>
           </div>
-
-          <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-            <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 3</span>
-            <h4 className="font-display font-black text-base text-stone-950 pt-2">Accept Registrations & Payments</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Share your mobile-friendly registration link with parents. Accept $100 deposits, installment schedules, and medical uploads with $0 off-season fees.
-            </p>
+          <div className="p-5 rounded-2xl border border-stone-200 bg-white space-y-2">
+            <DollarSign className="w-5 h-5 text-forest-800" />
+            <b className="block text-sm text-stone-950">Camp store</b>
+            <p className="text-xs text-stone-600 leading-relaxed">Charge snacks to a camper&apos;s canteen wallet. A wallet can&apos;t go below zero.</p>
+          </div>
+          <div className="p-5 rounded-2xl border border-stone-200 bg-white space-y-2">
+            <FileSpreadsheet className="w-5 h-5 text-forest-800" />
+            <b className="block text-sm text-stone-950">Reports</b>
+            <p className="text-xs text-stone-600 leading-relaxed">Filter any list, like every camper with a food allergy in week three, and download it as a spreadsheet.</p>
           </div>
         </div>
+        <p className="text-sm text-stone-600 text-center max-w-3xl mx-auto">
+          Moving from another system? Send us your roster as a CSV or XLSX file and it is brought in during setup. There is more on the gate itself on the <Link href="/camp-check-in-software" className="font-bold text-forest-900 underline underline-offset-4">camp check-in software</Link> page.
+        </p>
+      </section>
 
-        <div className="pt-2 flex flex-col sm:flex-row gap-4">
-          <Link href="/start" className="btn-primary-agency text-xs sm:text-sm py-4 px-8">
-            <Sparkles className="w-4 h-4" />
-            <span>Launch Your Camp ($0 Setup)</span>
-          </Link>
-          <Link href="/pricing" className="px-6 py-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs sm:text-sm text-center">
-            Calculate Your Camp's Savings →
-          </Link>
-        </div>
+      {/* 5. PRICE + RELATED */}
+      <section className="bg-white rounded-3xl p-6 sm:p-12 border-2 border-stone-300 space-y-4">
+        <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950">Paying for a summer, not a year</h2>
+        <p className="text-sm text-stone-700 leading-relaxed max-w-3xl">
+          You pay $3 for each registered camper, and the first 25 each camp year are free. There is no setup fee and no monthly minimum, so the months between sessions and the whole off-season cost nothing.
+        </p>
+        <ul className="text-sm text-stone-700 space-y-1">
+          <li>Comparing vendors? See the <Link href="/ultracamp-alternative" className="font-bold text-forest-900 underline underline-offset-4">UltraCamp alternative</Link> and <Link href="/campminder-alternative" className="font-bold text-forest-900 underline underline-offset-4">CampMinder alternative</Link> pages.</li>
+          <li>Related guide: <Link href="/blog/camp-software-off-season-fees" className="font-bold text-forest-900 underline underline-offset-4">why you pay for camp software in February</Link>.</li>
+        </ul>
       </section>
 
       {/* 6. FAQ ACCORDION */}
@@ -338,21 +229,18 @@ export default function DeepSeoLandingPage() {
 
       {/* 7. BOTTOM CTA */}
       <section className="bg-forest-950 text-white rounded-3xl p-8 sm:p-14 text-center space-y-6 shadow-2xl border-2 border-emerald-400">
-        <span className="eyebrow-pill bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-          READY FOR MODERN CAMP MANAGEMENT?
-        </span>
         <h2 className="font-display font-black text-3xl sm:text-5xl text-white">
-          Launch your camp portal in 3 minutes.
+          Load your sessions before spring registration opens.
         </h2>
         <p className="text-sm sm:text-base text-stone-300 max-w-xl mx-auto leading-relaxed">
-          $0 setup, $0 off-season retainers, and free help moving your roster over. Join the modern standard for summer camp operations.
+          Create the camp, add your weeks and cabins, and publish the form. Card payments are switched on for you; until then families can pay by check.
         </p>
         <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
           <Link
             href="/start"
             className="px-10 py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-black text-sm shadow-xl active:scale-98 transition-transform"
           >
-            Create Camp Portal ($0 Setup) →
+            Set Up Your Summer ($0 Setup) →
           </Link>
         </div>
       </section>
