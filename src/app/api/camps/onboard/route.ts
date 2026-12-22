@@ -5,6 +5,7 @@ import { normalizeSlug, RESERVED_SLUGS, SLUG_PATTERN } from "@/lib/formContracts
 import { notifyInbound } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/server";
 import { createStaffInvitation, siteOrigin } from "@/lib/staff-invitations";
+import { applyStarterSetup } from "@/lib/starter-camp-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,8 +18,9 @@ const BodySchema = z.object({
 });
 
 /**
- * Sets up a camp for a new customer. The camp is created empty and its
- * director is invited by email; the person setting it up does NOT join it.
+ * Sets up a camp for a new customer. The camp gets the ready-made setup
+ * (season, week, cabins, draft forms, email wording) and its director is
+ * invited by email; the person setting it up does NOT join it.
  */
 export async function POST(req: Request) {
   const [camp, user] = await Promise.all([getCurrentCamp(), getCurrentUser()]);
@@ -47,6 +49,8 @@ export async function POST(req: Request) {
     await admin.from("camps").delete().eq("id", created.id);
     return NextResponse.json({ error: result.error }, { status: 500 });
   }
+
+  await applyStarterSetup(admin, created.id);
 
   await notifyInbound({
     kind: "camp_onboarded",
