@@ -35,7 +35,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary: "Everything to do between creating your camp and opening registration. Most camps finish in an afternoon.",
     steps: [
       "Create your camp at camperroster.com/start. It takes about two minutes and asks for no card.",
-      "You land on Director home. The setup checklist at the top lists what is left, and each line links to the screen that does it.",
+      "You land on Home. The card at the top shows the one next step, with a button that takes you to the screen that does it. The full setup checklist is folded underneath.",
       "Camp settings: fill in your camp details, pick the season you are registering for, and enter the price for one camper. Add family discount amounts if you give them.",
       "Registration forms: publish a form for each group that signs up, like campers and volunteers.",
       "Cabins & waitlist: add your cabins so campers are placed and bed counts work.",
@@ -44,7 +44,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     note: "Card payments for families are switched on for you by Camper Roster. Until then families pay you by check, and everything else works.",
     links: [
-      { href: "/admin", label: "Director home" },
+      { href: "/admin", label: "Home" },
       { href: "/admin/settings", label: "Camp settings" },
     ],
     videoUrl: "/videos/camperroster-overview.mp4",
@@ -230,7 +230,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "It is sent with the page you were on, so you do not need a screenshot.",
       "Connor reads every one.",
     ],
-    links: [{ href: "/admin", label: "Director home" }],
+    links: [{ href: "/admin", label: "Home" }],
     videoUrl: null,
   },
 ];
