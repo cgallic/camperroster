@@ -15,10 +15,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!topic) return {};
   const url = `https://camperroster.com/help/${topic.id}`;
   return {
-    title: { absolute: `${topic.title} | Camper Roster Help` },
+    title: { absolute: `${topic.title} | CamperRoster Help` },
     description: topic.summary,
     alternates: { canonical: url },
-    openGraph: { title: topic.title, description: topic.summary, url, type: "article", siteName: "CamperRoster" },
+    openGraph: { title: topic.title, description: topic.summary, url, type: "article", siteName: "CamperRoster", images: ["/images/camp_hero.jpg"] },
   };
 }
 
@@ -38,9 +38,19 @@ export default async function HelpTopicPage({ params }: { params: Promise<Params
     step: topic.steps.map((text, i) => ({ "@type": "HowToStep", position: i + 1, text })),
   };
 
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://camperroster.com/" },
+      { "@type": "ListItem", position: 2, name: "Help", item: "https://camperroster.com/help" },
+      { "@type": "ListItem", position: 3, name: topic.title, item: `https://camperroster.com/help/${topic.id}` },
+    ],
+  };
+
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 space-y-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howTo).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([howTo, breadcrumbs]).replace(/</g, "\\u003c") }} />
       <nav className="text-sm font-bold">
         <Link href="/help" className="text-forest-900 underline underline-offset-4">← Help center</Link>
       </nav>

@@ -13,7 +13,8 @@ export const metadata: Metadata = {
     description:
       "Practical guides for running a camp: staff reference checks, health lodge medication records, background-check rules by state, and camp software costs.",
     url: "/blog",
-    type: "website"
+    type: "website",
+    images: ["/images/camp_hero.jpg"]
   }
 };
 

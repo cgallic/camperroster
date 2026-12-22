@@ -16,10 +16,11 @@ export default function JsonLd() {
     },
     "featureList": [
       "5-Step Camper Registration Wizard",
-
+      "Camper Health Records and Immunization Uploads",
       "Health Lodge Electronic Medication Administration Records (eMAR)",
+      "Cabin Assignments by Grade and Gender",
+      "Volunteer Applications with Reference Checks",
       "Cashless Canteen Point of Sale (POS)",
-
       "Opening-Day Gate Check-In",
       "Daily Bunk Notes Batch Printing",
       "Counselor Mobile Cabin Roster"
@@ -31,7 +32,7 @@ export default function JsonLd() {
     "@type": "Organization",
     "name": "CamperRoster Inc.",
     "url": "https://camperroster.com",
-    "logo": "https://camperroster.com/images/camp_hero.jpg",
+    "logo": "https://camperroster.com/icons/icon-512x512.png",
     "sameAs": [
       "https://github.com/cgallic/camperroster"
     ],

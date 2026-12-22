@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   title: {
     // "camp os" was the homepage's best-ranked query (avg. position 12, Sep 2026).
-    default: "CamperRoster | Camp OS & Camp Registration Software",
+    default: "Camp Registration Software & Camp OS | CamperRoster",
     template: "%s | CamperRoster"
   },
   description: "Get every camper and volunteer ready before opening day with registration, paperwork tracking, health records, cabin assignments, and camp operations in one place.",
