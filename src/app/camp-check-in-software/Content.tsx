@@ -35,8 +35,8 @@ const timeline = [
   {
     when: "First afternoon",
     icon: Wallet,
-    title: "The canteen is open and the money is already there",
-    text: "Parents loaded canteen money when they registered, so the camp store opens on day one with balances in place. Staff search the camper, enter the sale and a note, and charge the wallet. A charge cannot go over what the camper has left."
+    title: "The canteen opens with each camper's balance on screen",
+    text: "The camp store works from each camper's canteen wallet. Staff search the camper, enter the sale and a note, and charge the wallet. A charge cannot go over what the camper has left."
   }
 ];
 

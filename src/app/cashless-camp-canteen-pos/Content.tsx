@@ -152,7 +152,7 @@ export default function DeepSeoLandingPage() {
         <h2 className="font-display font-black text-2xl sm:text-3xl text-stone-950">Deposits and leftover balances</h2>
         <div className="space-y-4 text-sm text-stone-700 leading-relaxed">
           <p>
-            <b className="text-stone-950">Parent deposits.</b> Parents cannot add money to a wallet from the family portal yet, and the register itself only takes charges. Most camps collect canteen money the way they already do, for example as a set amount alongside the session fee. Talk to us at setup about loading those opening balances onto each wallet.
+            <b className="text-stone-950">Parent deposits.</b> Parents cannot add money to a wallet from the family portal yet, and the register itself only takes charges. Most camps collect canteen money the way they already do, for example as a set amount alongside the session fee.
           </p>
           <p>
             <b className="text-stone-950">Checking a balance.</b> The camper&apos;s canteen balance shows on the check-in screen, so the gate staff can answer a parent at drop-off or pickup.

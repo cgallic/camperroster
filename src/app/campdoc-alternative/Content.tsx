@@ -60,7 +60,7 @@ export default function DeepSeoLandingPage() {
         </span>
         
         <h1 className="font-display font-black text-3xl sm:text-5xl lg:text-6xl text-stone-950 tracking-tight leading-[1.1]">
-          Built-in Health Lodge eMAR. Zero Parent Upsells. Zero Double Logins.
+          A CampDoc Alternative With the Nurse&apos;s eMAR Built In
         </h1>
         
         <p className="text-base sm:text-xl text-stone-600 font-medium max-w-3xl mx-auto leading-relaxed">
