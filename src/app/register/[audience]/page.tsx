@@ -16,6 +16,16 @@ import { getCampBrand, lookupCampBySlug } from "@/lib/campLookup";
 import CampBrandHeader from "@/components/CampBrandHeader";
 import { normalizeSlug } from "@/lib/formContracts";
 import { loadPeriodAccess } from "@/lib/registration-invites";
+import { cookies } from "next/headers";
+import {
+  RETURNING_SESSION_COOKIE,
+  buildReturningPrefill,
+  countFilled,
+  verifyReturningSession,
+} from "@/lib/returning-prefill";
+import { loadFamilyOnFile } from "@/lib/returning-prefill-server";
+import type { FormAnswers } from "@/lib/forms";
+import ReturningFamilyPanel from "./ReturningFamilyPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +34,10 @@ export default async function PublicRegistrationFormPage({
   searchParams,
 }: {
   params: Promise<{ audience: string }>;
-  searchParams: Promise<{ token?: string; camp?: string }>;
+  searchParams: Promise<{ token?: string; camp?: string; link?: string }>;
 }) {
   const { audience } = await params;
-  const { token, camp: rawCamp } = await searchParams;
+  const { token, camp: rawCamp, link } = await searchParams;
   if (!FORM_AUDIENCES.includes(audience as FormAudience)) notFound();
 
   const campSlug = normalizeSlug(rawCamp ?? "");
@@ -120,6 +130,25 @@ export default async function PublicRegistrationFormPage({
     options: normalizeOptions(f.options),
   }));
 
+  // A returning parent who opened their emailed link starts from last year's
+  // answers. The signed session names this camp and household; nothing on file
+  // is read without it.
+  let prefill: FormAnswers | null = null;
+  let welcomeName: string | null = null;
+  if (audience === "returning_family") {
+    const claims = verifyReturningSession((await cookies()).get(RETURNING_SESSION_COOKIE)?.value);
+    if (claims && claims.campId === campLookup.camp.id) {
+      const onFile = await loadFamilyOnFile(supabase, claims);
+      if (onFile) {
+        const answers = buildReturningPrefill(fields, onFile);
+        if (countFilled(answers) > 0) {
+          prefill = answers;
+          welcomeName = onFile.guardian.first_name;
+        }
+      }
+    }
+  }
+
   return (
     <>
     {header}
@@ -129,14 +158,19 @@ export default async function PublicRegistrationFormPage({
           {campLookup.camp.name} &bull; {label}
         </span>
         <h1 className="font-display font-black text-3xl sm:text-4xl text-stone-900 mt-3">{definition.title}</h1>
-        {definition.intro_text && <p className="text-stone-600 mt-2 whitespace-pre-line [overflow-wrap:anywhere]">{definition.intro_text}</p>}
         {/* Intake matches a returning household by parent email (and each child
-            by name and birth date). Nothing on file is shown to a visitor. */}
+            by name and birth date). Nothing on file is shown until the parent opens the emailed link.
+            It sits above the camp's intro, which can run a whole phone screen. */}
         {audience === "returning_family" && (
-          <p className="mt-3 text-sm text-forest-900 bg-forest-50 border border-forest-200 rounded-lg px-4 py-3">
-            Use the same parent email as last year so we can match your family.
-          </p>
+          <ReturningFamilyPanel
+            campSlug={campLookup.camp.slug}
+            invite={token ?? null}
+            filled={prefill ? countFilled(prefill) : 0}
+            firstName={welcomeName}
+            linkExpired={link === "expired"}
+          />
         )}
+        {definition.intro_text && <p className="text-stone-600 mt-2 whitespace-pre-line [overflow-wrap:anywhere]">{definition.intro_text}</p>}
       </div>
 
       <PublicFormClient
@@ -148,6 +182,7 @@ export default async function PublicRegistrationFormPage({
         campId={campLookup.camp.id}
         formVersion={definition.version}
         campSlug={campLookup.camp.slug}
+        prefill={prefill}
       />
     </main>
     </>
