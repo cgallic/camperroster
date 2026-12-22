@@ -52,6 +52,7 @@ const expectedFiles = [
   "20261203150200_scheduled_document_reminders.sql",
   "20261203150300_documents_carry_over.sql",
   "20261218170000_billing_usage_reports.sql",
+  "20261222120000_roster_spreadsheet_import.sql",
 ];
 
 assert.deepEqual(

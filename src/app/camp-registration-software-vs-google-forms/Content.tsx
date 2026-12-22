@@ -37,7 +37,7 @@ export default function DeepSeoLandingPage() {
   },
   {
     "q": "Can we bring our existing Google Forms spreadsheet into CamperRoster?",
-    "a": "There is no automatic import yet. Send us your Google Form response spreadsheet and we help you move your roster over during setup."
+    "a": "Yes. Download your Google Form responses as an Excel or CSV file and upload it on the Import a roster page. CamperRoster matches the columns, groups siblings into families and shows any rows that need fixing before anything is saved."
   },
   {
     "q": "How do parents pay if we switch from Venmo?",

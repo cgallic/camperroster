@@ -189,7 +189,7 @@ export default function CampCheckInContent() {
         <div className="p-6 sm:p-8 rounded-2xl bg-white border-2 border-stone-200 space-y-3">
           <h2 className="font-display font-black text-xl sm:text-2xl text-stone-950">If you are coming from paper</h2>
           <p className="text-sm text-stone-600 leading-relaxed">
-            Send us last year&apos;s roster and we help you move it over during setup (there is no automatic import yet). Open registration with the multi-page form, collect payments or payment plans through Stripe, and the check-in list builds itself from who registers.
+            Upload last year&apos;s roster from an Excel or CSV file and returning families are on file before registration opens. Open registration with the multi-page form, collect payments or payment plans through Stripe, and the check-in list builds itself from who registers.
           </p>
           <p className="text-sm text-stone-600 leading-relaxed">
             Want a walkthrough of each screen first? The <Link href="/demo" className="font-bold text-forest-800 underline">demo camp</Link> is a full sample camp you can click around in without signing up.

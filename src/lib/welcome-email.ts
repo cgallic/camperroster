@@ -27,7 +27,7 @@ export function welcomeEmail(input: { directorName: string; campName: string; sl
     "",
     `Step-by-step guides and short videos for every screen: ${SITE}/help`,
     "",
-    "Want your roster from last summer moved in? Reply to this email with the spreadsheet or export and we do it for you, free.",
+    `Have last summer's roster in a spreadsheet? Upload it and your families are on file in minutes: ${SITE}/admin/import. If it gives you trouble, reply with the file and we do it for you, free.`,
     "",
     "Any question at all, just reply. A person reads every email.",
     "",

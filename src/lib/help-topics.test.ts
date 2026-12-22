@@ -5,7 +5,7 @@ import { HELP_TOPICS, helpVideoUrl } from "./help-topics.ts";
 
 test("every topic Justin asked for is covered once, plus the self-serve ones", () => {
   const ids = HELP_TOPICS.map((t) => t.id);
-  assert.deepEqual(ids, ["getting-started", "registration", "intake", "forms", "cabins", "documents", "reports", "automatic-messages", "team", "medications", "canteen", "feedback"]);
+  assert.deepEqual(ids, ["getting-started", "import-roster", "registration", "intake", "forms", "cabins", "documents", "reports", "automatic-messages", "team", "medications", "canteen", "feedback"]);
   assert.equal(new Set(ids).size, ids.length);
 });
 

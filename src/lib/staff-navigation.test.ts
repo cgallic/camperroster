@@ -14,6 +14,7 @@ test("directors can discover every signed-in operational module", () => {
     "/admin/forms",
     "/admin/cabins",
     "/admin/returning",
+    "/admin/import",
     "/admin/history",
     "/admin/finance",
     "/admin/documents",

@@ -52,6 +52,23 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     demoPath: "/admin",
   },
   {
+    id: "import-roster",
+    title: "Import last year's roster from a spreadsheet",
+    summary: "Put your families and campers on file from an Excel or CSV file, so you don't start from a blank screen.",
+    steps: [
+      "Go to Import a roster under Registration. Export your roster from your old system, or download a Google Sheet as .xlsx or .csv.",
+      "Drop the file in. Camper Roster reads the header row and guesses which column is the camper's name, birth date, gender, grade, parent email and so on.",
+      "Check the matches. Fix any column that's wrong and set the ones you don't need, like T-shirt size, to Leave out.",
+      "Say which summer these campers came, so they show under Returning people and you can invite them back.",
+      "The next screen shows how many families are new, who is already on file, and any rows that need fixing, with the reason. Press Import.",
+      "Made a mistake? Undo the import from Past imports on the same page.",
+    ],
+    note: "Parents are matched by email and campers by name and birth date, so importing the same file twice adds nobody twice. An import never creates registrations, invoices or emails.",
+    links: [{ href: "/admin/import", label: "Import a roster" }],
+    videoUrl: null,
+    demoPath: "/admin/import",
+  },
+  {
     id: "registration",
     title: "Open or close registration, and send private links",
     summary: "Turn sign-ups on for everyone, or let a few people in early with a private link.",

@@ -37,7 +37,7 @@ export default function B2BSaasHomePage() {
     },
     {
       q: "How do we migrate our existing roster data from UltraCamp or spreadsheets?",
-      a: "There is no automatic import yet. Send us your UltraCamp, CampBrain, or spreadsheet export and we help you move your roster over during setup. Families who register through your CamperRoster portal are added directly."
+      a: "Yes. Upload your UltraCamp, CampBrain, CampMinder or spreadsheet export as an Excel or CSV file, check how the columns match, and your families and campers are on file in minutes. Families already on file are matched, not added twice, and we help if your sheet is messy. Families who register through your CamperRoster portal are added directly."
     },
     {
       q: "Who can see campers' medical records?",
@@ -443,10 +443,10 @@ export default function B2BSaasHomePage() {
               MIGRATION MADE SIMPLE
             </span>
             <h3 className="font-display font-black text-2xl sm:text-4xl text-stone-950">
-              We help you move your roster over during setup.
+              Upload last year&apos;s roster in minutes.
             </h3>
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              Automatic imports are not available yet. Send us your existing roster export and we work through it with you while you set up your camp, at no extra charge. New families register through your portal directly.
+              Drop in your existing roster as an Excel or CSV file. CamperRoster guesses which column is which, shows you any rows that need fixing, and adds your families and campers, with an undo if something looks off. Need a hand? We help at no extra charge. New families register through your portal directly.
             </p>
           </div>
 

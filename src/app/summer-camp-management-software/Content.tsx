@@ -41,7 +41,7 @@ export default function DeepSeoLandingPage() {
   },
   {
     "q": "Can we bring over our past rosters from spreadsheets or UltraCamp?",
-    "a": "Yes, with our help. There is no automatic import yet, so send us your export and we help you move your roster over during setup."
+    "a": "Yes. Upload your export as an Excel or CSV file, check the column matches, and your families and campers are on file in minutes."
   },
   {
     "q": "How fast can our camp go live on CamperRoster?",

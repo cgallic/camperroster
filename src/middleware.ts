@@ -28,7 +28,8 @@ const PROTECTED_PREFIXES = [
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 // Signing out, and pressing "Open the demo camp" again, are the writes the demo account needs.
-const DEMO_ALLOWED_WRITES = new Set(["/api/auth/logout", "/api/demo/enter"]);
+// Reading a roster spreadsheet saves nothing, so the demo can try the import up to the save step.
+const DEMO_ALLOWED_WRITES = new Set(["/api/auth/logout", "/api/demo/enter", "/api/admin/import/parse"]);
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
