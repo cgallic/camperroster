@@ -5,6 +5,7 @@ import { isSetupIncompleteError, setupIncompleteResponse } from "@/lib/auth";
 import { getPublicCampConfiguration, lookupCampBySlug } from "@/lib/campLookup";
 import { notifyInbound } from "@/lib/notify";
 import { welcomeEmail } from "@/lib/welcome-email";
+import { applyStarterSetup } from "@/lib/starter-camp-server";
 import type { CampSignupPayload } from "@/lib/formContracts";
 import { isValidEmail, MIN_PASSWORD_LENGTH, normalizeSlug, RESERVED_SLUGS, SLUG_PATTERN } from "@/lib/formContracts";
 
@@ -179,6 +180,12 @@ export async function POST(req: Request) {
     });
 
     if (memberErr) throw memberErr;
+
+    // ---- 3a. ready-made setup ---------------------------------------------
+    // This summer's season, a week, cabins, draft forms and email wording, so
+    // the director edits a nearly finished camp instead of a blank one. Never
+    // undoes a camp that was created fine.
+    await applyStarterSetup(supabaseAdmin, camp.id);
 
     // ---- 3b. welcome email -------------------------------------------------
     // Queued approved, so the dispatch cron sends it within five minutes. A
