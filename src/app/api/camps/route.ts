@@ -4,7 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { isSetupIncompleteError, setupIncompleteResponse } from "@/lib/auth";
 import { getPublicCampConfiguration, lookupCampBySlug } from "@/lib/campLookup";
 import { notifyInbound } from "@/lib/notify";
-import { welcomeEmail } from "@/lib/welcome-email";
+import { WELCOME_REPLY_TO, welcomeEmail } from "@/lib/welcome-email";
 import type { CampSignupPayload } from "@/lib/formContracts";
 import { isValidEmail, MIN_PASSWORD_LENGTH, normalizeSlug, RESERVED_SLUGS, SLUG_PATTERN } from "@/lib/formContracts";
 
@@ -191,7 +191,13 @@ export async function POST(req: Request) {
         subject: welcome.subject,
         body: welcome.body,
         audience_label: "Welcome from Camper Roster (to you)",
-        recipients: [{ email: directorEmail, name: directorName, context: "Camp director" }],
+        recipients: [
+          { email: directorEmail, name: directorName, context: "Camp director" },
+          // The email says "just reply". Without this, replies go to the
+          // sending address, which no one reads. Also copies the inbox on
+          // every new camp.
+          { email: WELCOME_REPLY_TO, name: "Camper Roster", context: "Replies to the welcome email", replyTo: true },
+        ],
         source_view: "camp_signup_welcome",
         scheduled_for: now,
         status: "approved",

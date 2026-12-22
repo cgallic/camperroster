@@ -9,6 +9,9 @@
  */
 const SITE = "https://camperroster.com";
 
+/** Where replies to the welcome email go: the inbox a person reads. */
+export const WELCOME_REPLY_TO = "director@camperroster.com";
+
 export function welcomeEmail(input: { directorName: string; campName: string; slug: string }) {
   const first = input.directorName.trim().split(/\s+/)[0] || "there";
   const subject = `${input.campName} is set up. Here is what to do next`;
