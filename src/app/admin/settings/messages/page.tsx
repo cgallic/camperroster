@@ -114,7 +114,7 @@ export default async function AutomaticMessagesPage() {
               href={membership.role === "director" ? "/admin/settings" : "/admin"}
               className="inline-flex items-center rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
             >
-              {membership.role === "director" ? "Back to Camp settings" : "Back to Director home"}
+              {membership.role === "director" ? "Back to Camp settings" : "Back to Home"}
             </Link>
           }
         />

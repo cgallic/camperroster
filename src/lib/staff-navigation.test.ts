@@ -15,22 +15,22 @@ test("directors can discover every signed-in operational module", () => {
     "/admin/cabins",
     "/admin/returning",
     "/admin/import",
-    "/admin/history",
     "/admin/finance",
-    "/admin/documents",
-    "/admin/exports",
-    "/nurse/emar",
-    "/counselor",
-    "/canteen/pos",
     "/admin/mail",
     "/admin/bunk-notes",
+    "/admin/documents",
+    "/admin/exports",
+    "/admin/history",
+    "/nurse/emar",
+    "/counselor",
     "/admin/checkin",
     "/admin/meetings",
+    "/canteen/pos",
     "/admin/staff",
-    "/admin/activity",
     "/admin/settings",
-    "/admin/camps/new",
     "/billing",
+    "/admin/activity",
+    "/admin/camps/new",
   ]);
 });
 
@@ -59,7 +59,7 @@ test("specialist roles only see destinations admitted by their area guards", () 
   assert.deepEqual(hrefs("nurse"), ["/nurse/emar", "/counselor"]);
   assert.deepEqual(hrefs("counselor"), ["/counselor", "/canteen/pos"]);
   assert.deepEqual(hrefs("red_shirt"), ["/counselor", "/admin/meetings"]);
-  assert.deepEqual(hrefs("staff"), ["/counselor", "/canteen/pos", "/admin/checkin"]);
+  assert.deepEqual(hrefs("staff"), ["/counselor", "/admin/checkin", "/canteen/pos"]);
 });
 
 test("every role lands on a page it can open", async () => {
@@ -80,4 +80,32 @@ test("grouped pages sit next to each other so each sub-menu is one block", () =>
     assert.ok(!seen.has(group), `${group} is split in two`);
     seen.add(group);
   });
+});
+
+test("a director's menu bar is seven entries, not twenty-one", async () => {
+  const { navigationEntries } = await import("./staff-navigation.ts");
+  const entries = navigationEntries(navigationForRole("director"));
+  assert.deepEqual(
+    entries.map((e) => (e.kind === "group" ? e.name : e.item.label)),
+    ["Home", "Registration", "Finance", "Mail", "Records", "Camp days", "Camp admin"],
+  );
+});
+
+test("the pages Camp Hope uses are one click from the bar or inside a named menu", async () => {
+  const { navigationEntries } = await import("./staff-navigation.ts");
+  const entries = navigationEntries(navigationForRole("director"));
+  const where = (href: string) =>
+    entries.find((e) => (e.kind === "link" ? e.item.href === href : e.items.some((i) => i.href === href)));
+  for (const href of ["/admin/intake", "/admin/forms", "/admin/cabins", "/admin/documents", "/admin/meetings", "/admin/returning", "/admin/mail", "/admin/exports"]) {
+    assert.ok(where(href), `${href} is missing from the menu`);
+  }
+  const reg = where("/admin/intake");
+  assert.equal(reg?.kind === "group" && reg.name, "Registration");
+});
+
+test("short menus (nurse, counselor, red shirt, staff) are plain links with no sub-menus", async () => {
+  const { navigationEntries } = await import("./staff-navigation.ts");
+  for (const role of ["nurse", "counselor", "red_shirt", "staff"] as const) {
+    assert.ok(navigationEntries(navigationForRole(role)).every((e) => e.kind === "link"), role);
+  }
 });

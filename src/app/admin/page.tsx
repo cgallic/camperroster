@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getMembership, requireArea, rolesForArea } from "@/lib/auth";
 import { CURRENT_VOLUNTEER_FILTER } from "@/lib/intake";
@@ -8,7 +9,10 @@ import { createClient } from "@/lib/supabase/server";
 import StaffHeader from "@/components/StaffHeader";
 import RegistrationStatusPanel from "@/components/RegistrationStatusPanel";
 import AdminDashboardClient from "./AdminDashboardClient";
-import { NeedsActionPanel, SetupChecklistPanel } from "./HomeStatusPanels";
+import { Badge } from "@/components/ui";
+import { pickNextStep, shareablePath } from "@/lib/next-step";
+import { Fold, NeedsActionPanel, SetupChecklistPanel } from "./HomeStatusPanels";
+import NextStepCard from "./NextStepCard";
 import { loadActionItems, loadFormStatus, loadSetupChecklist } from "./home-status";
 import {
   buildTriageItems,
@@ -43,6 +47,13 @@ export default async function AdminDashboardPage() {
     loadActionItems(supabase, campId, forms, isDirector),
     isDirector ? loadSetupChecklist(supabase, campId, forms) : Promise.resolve(null),
   ]);
+  // One next step at the top; everything else folds away under it.
+  const sharePath = shareablePath(forms.rows);
+  const host = (await headers()).get("host");
+  const shareUrl = sharePath && host ? `${host.startsWith("localhost") ? "http" : "https"}://${host}${sharePath}` : null;
+  const nextStep = pickNextStep({ actionItems, setupItems, shareUrl });
+  const otherActions = actionItems.filter((item) => item.key !== nextStep.actionKey);
+  const accepting = forms.rows.filter((r) => r.status.accepting).length;
   const camperCapacity = ((cabinRows ?? []) as { capacity: number | null }[]).reduce((n, c) => n + (c.capacity ?? 0), 0);
 
   return (
@@ -54,13 +65,23 @@ export default async function AdminDashboardPage() {
         camperCapacity={camperCapacity > 0 ? camperCapacity : null}
         initialVolsCount={volsDisplayCount(volCount)}
         initialTriageItems={buildTriageItems(healthData as any[] | null, refData as any[] | null)}
+        nextStep={<NextStepCard step={nextStep} />}
         statusPanels={
           <>
-            <div className="grid gap-6 lg:grid-cols-2">
-              <NeedsActionPanel items={actionItems} />
+            <NeedsActionPanel items={otherActions} />
+            <div className="space-y-3">
+              <Fold
+                summary="Registration forms"
+                badge={
+                  <Badge tone={forms.campOpen && accepting > 0 ? "complete" : "neutral"}>
+                    {!forms.campOpen ? "Registration off" : `${accepting} of ${forms.rows.length} open`}
+                  </Badge>
+                }
+              >
+                <RegistrationStatusPanel forms={forms} className="rounded-none border-0" />
+              </Fold>
               {setupItems && <SetupChecklistPanel items={setupItems} />}
             </div>
-            <RegistrationStatusPanel forms={forms} />
           </>
         }
       />

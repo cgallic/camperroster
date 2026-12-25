@@ -23,7 +23,7 @@ export function welcomeEmail(input: { directorName: string; campName: string; sl
     `4. Team access: invite your registrar and nurse. ${SITE}/admin/staff`,
     `5. Turn on registration and send families your link: ${SITE}/c/${input.slug}`,
     "",
-    `The checklist on Director home tracks all of this for you: ${SITE}/admin`,
+    `Your Home screen shows the next step each time you sign in: ${SITE}/admin`,
     "",
     `Step-by-step guides and short videos for every screen: ${SITE}/help`,
     "",

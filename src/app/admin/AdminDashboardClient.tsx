@@ -3,14 +3,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useState } from "react";
-import Link from "next/link";
-import { Check, RefreshCw, ShieldAlert } from "lucide-react";
+import { Check, RefreshCw } from "lucide-react";
 import { CURRENT_VOLUNTEER_FILTER } from "@/lib/intake";
 import { createClient } from "@/lib/supabase/client";
 import {
-  Badge,
   Button,
-  buttonClass,
   DataTable,
   Drawer,
   PageHeader,
@@ -37,6 +34,7 @@ export default function AdminDashboardClient({
   initialCampersCount,
   initialVolsCount,
   initialTriageItems,
+  nextStep,
   statusPanels,
 }: {
   /** The active camp. RLS alone would also return the user's other camps' rows. */
@@ -46,6 +44,8 @@ export default function AdminDashboardClient({
   initialCampersCount: number;
   initialVolsCount: number;
   initialTriageItems: TriageItem[];
+  /** The one thing to do now, shown first. */
+  nextStep?: React.ReactNode;
   /** Server-rendered registration status, needs-action list and setup checklist. */
   statusPanels?: React.ReactNode;
 }) {
@@ -128,6 +128,8 @@ export default function AdminDashboardClient({
   // "what is late" and "what is merely waiting" rather than one lump total.
   const medicalHolds = triageItems.filter((i) => i.type === "medical").length;
   const referenceHolds = triageItems.length - medicalHolds;
+  const statCount = 2 + (medicalHolds > 0 ? 1 : 0) + (referenceHolds > 0 ? 1 : 0);
+  const statColumns = statCount === 2 ? "lg:grid-cols-2" : statCount === 3 ? "lg:grid-cols-3" : undefined;
 
   const columns: Column<TriageItem>[] = [
     {
@@ -178,29 +180,19 @@ export default function AdminDashboardClient({
   return (
     <PageShell>
       <PageHeader
-        eyebrow="Live camp data"
-        title="Director Command Center"
-        description="Where the season stands this morning, and the records nobody else can clear."
+        title="Home"
+        description="What needs you now. Everything else is in the menu above."
         actions={
-          <>
-            <Link href="/admin/history" className={buttonClass("secondary")}>Camp records</Link>
-            <Button variant="secondary" onClick={fetchLiveData}>
-              <RefreshCw className={"h-3.5 w-3.5 " + (loading ? "animate-spin" : "")} />
-              Refresh
-            </Button>
-            <Button
-              variant="destructive"
-              disabled
-              title="Emergency messaging is not configured for this camp."
-            >
-              <ShieldAlert className="h-4 w-4" />
-              Emergency messaging unavailable
-            </Button>
-          </>
+          <Button variant="secondary" onClick={fetchLiveData}>
+            <RefreshCw className={"h-3.5 w-3.5 " + (loading ? "animate-spin" : "")} />
+            Refresh
+          </Button>
         }
       />
 
-      <StatStrip>
+      {nextStep}
+
+      <StatStrip className={statColumns}>
         <StatCard
           label="Campers registered"
           value={campersCount}
@@ -215,23 +207,28 @@ export default function AdminDashboardClient({
           hint={camperCapacity ? undefined : "Add cabins to see how many beds are left."}
         />
         <StatCard
-          label="Volunteers in pipeline"
+          label="Volunteers"
           value={volsCount}
           tone="pending"
           hint="Volunteer applications for this season."
         />
-        <StatCard
-          label="Medical holds"
-          value={medicalHolds}
-          tone="overdue"
-          hint="Allergy and EpiPen records a nurse has not signed off."
-        />
-        <StatCard
-          label="References to hear"
-          value={referenceHolds}
-          tone="pending"
-          hint="Completed reference calls waiting on a director."
-        />
+        {/* Clearance cards only when something is actually waiting. */}
+        {medicalHolds > 0 && (
+          <StatCard
+            label="Medical holds"
+            value={medicalHolds}
+            tone="overdue"
+            hint="Allergy and EpiPen records a nurse has not signed off."
+          />
+        )}
+        {referenceHolds > 0 && (
+          <StatCard
+            label="References to hear"
+            value={referenceHolds}
+            tone="pending"
+            hint="Completed reference calls waiting on a director."
+          />
+        )}
       </StatStrip>
 
       {statusPanels}
@@ -243,10 +240,10 @@ export default function AdminDashboardClient({
             <button type="button" className="text-xs text-forest-700 underline" onClick={() => setNotice(null)}>Dismiss</button>
           </div>
         )}
+        {triageItems.length > 0 && (
         <Panel
-          title="Priority triage queue"
-          description="Live records requiring director or medical clearance."
-          actions={<Badge tone="complete">Up to date</Badge>}
+          title="Health forms and references to clear"
+          description="Allergy records and volunteer references that need a director or the nurse."
           bodyClassName="p-0"
         >
           <DataTable
@@ -259,6 +256,7 @@ export default function AdminDashboardClient({
             className="rounded-none border-0"
           />
         </Panel>
+        )}
       </div>
 
       <Drawer
