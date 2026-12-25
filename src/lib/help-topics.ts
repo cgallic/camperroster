@@ -61,7 +61,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Check the matches. Fix any column that's wrong and set the ones you don't need, like T-shirt size, to Leave out.",
       "Say which summer these campers came, so they show under Returning people and you can invite them back.",
       "The next screen shows how many families are new, who is already on file, and any rows that need fixing, with the reason. Press Import.",
-      "Made a mistake? Undo the import from Past imports on the same page.",
+      "Made a mistake? Undo it from Past imports on the same page. Undo removes the people it added and puts back any blanks it filled in on people already on file, unless your team has changed them since.",
     ],
     note: "Parents are matched by email and campers by name and birth date, so importing the same file twice adds nobody twice. An import never creates registrations, invoices or emails.",
     links: [{ href: "/admin/import", label: "Import a roster" }],

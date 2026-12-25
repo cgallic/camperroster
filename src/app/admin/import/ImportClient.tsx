@@ -182,8 +182,8 @@ export default function ImportClient() {
       const response = await fetch("/api/admin/import/undo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importId: id }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || data.error || "The import couldn't be undone.");
-      const r = data.result as { campers_removed: number; families_removed: number; campers_kept: number };
-      setUndoMessage(`Removed ${plural(r.campers_removed, "camper")} and ${plural(r.families_removed, "family", "families")}.${r.campers_kept ? ` Kept ${plural(r.campers_kept, "camper")} who have registered, paid or have documents on file.` : ""} Details that were added to people already on file stay.`);
+      const r = data.result as { campers_removed: number; families_removed: number; campers_kept: number; details_restored?: number; details_kept?: number };
+      setUndoMessage(undoSummary(r));
       track("roster_import_undone", { campers_removed: r.campers_removed });
       if (id === importId) reset();
       void loadPast();
@@ -386,7 +386,7 @@ export default function ImportClient() {
           </div>
 
           <p className="text-sm text-stone-600">
-            {seasonYear ? `Campers will be marked as coming in summer ${seasonYear}. ` : ""}People already on file keep what you have; only blank details are filled in from the sheet. You can undo this import afterwards.
+            {seasonYear ? `Campers will be marked as coming in summer ${seasonYear}. ` : ""}People already on file keep what you have; only blank details are filled in from the sheet. {UNDO_SCOPE}
           </p>
           <div className="flex flex-wrap gap-3">
             <button type="button" className={buttonClass("primary")} disabled={Boolean(busy) || households.length === 0} onClick={() => void runImport()}>
@@ -423,6 +423,7 @@ export default function ImportClient() {
       {past.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">Past imports</h2>
+          <p className="text-xs text-stone-500">{UNDO_SCOPE}</p>
           <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white">
             {past.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
@@ -433,7 +434,7 @@ export default function ImportClient() {
                     {p.season_year ? ` · summer ${p.season_year}` : ""}{p.undone_at ? " · undone" : ""}
                   </p>
                 </div>
-                {!p.undone_at && ((p.totals?.campers_created ?? 0) > 0 || (p.totals?.families_created ?? 0) > 0 || (p.totals?.guardians_created ?? 0) > 0) && <button type="button" className={buttonClass("quiet", "sm")} disabled={Boolean(busy)} onClick={() => void undo(p.id)}>Undo</button>}
+                {!p.undone_at && <button type="button" className={buttonClass("quiet", "sm")} disabled={Boolean(busy)} onClick={() => void undo(p.id)}>Undo</button>}
               </li>
             ))}
           </ul>
@@ -445,6 +446,18 @@ export default function ImportClient() {
       </p>
     </main>
   );
+}
+
+/** What Undo does, shown before Import and next to the Undo buttons. */
+const UNDO_SCOPE = "Undo removes the families and campers this import added and puts back any blank details it filled in or summers it marked on people already on file. Anything your team has changed since, and anyone who has registered, paid or had documents uploaded, is left as it is.";
+
+function undoSummary(r: { campers_removed: number; families_removed: number; campers_kept: number; details_restored?: number; details_kept?: number }): string {
+  const parts: string[] = [];
+  if (r.campers_removed || r.families_removed) parts.push(`Removed ${plural(r.campers_removed, "camper")} and ${plural(r.families_removed, "family", "families")} this import added.`);
+  if (r.details_restored) parts.push(`Put back ${plural(r.details_restored, "detail")} it had filled in on people already on file.`);
+  if (r.campers_kept) parts.push(`Kept ${plural(r.campers_kept, "camper")} who have registered, paid or have documents on file.`);
+  if (r.details_kept) parts.push(`Left ${plural(r.details_kept, "detail")} your team has changed since.`);
+  return parts.join(" ") || "Undone. This import had not changed anything that is still on file.";
 }
 
 function Stat({ label, value, note, tone }: { label: string; value: number; note: string; tone?: "ok" | "warn" }) {

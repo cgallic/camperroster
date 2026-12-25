@@ -7,9 +7,12 @@
 -- overwritten) and only the rest are created. Nothing here creates a
 -- registration, invoice, cabin placement or email.
 --
--- Every row the import creates carries roster_import_id, so undo_roster_import
--- can take an import back out as long as nobody has registered, paid, or
--- uploaded documents for those people since.
+-- Every row the import creates carries roster_import_id, and every blank it
+-- fills in on someone already on file (and every season or health row it adds
+-- for them) is logged in roster_import_changes. undo_roster_import takes the
+-- whole import back out: it removes the people it created unless they have
+-- registered, paid or had documents uploaded since, and puts each filled-in
+-- detail back to blank unless staff have changed it since.
 
 create table if not exists public.roster_imports (
   id          uuid primary key,
@@ -32,6 +35,19 @@ create table if not exists public.roster_import_chunks (
 );
 comment on table public.roster_import_chunks is 'Retry ledger: a re-sent chunk returns its stored result instead of importing twice.';
 
+create table if not exists public.roster_import_changes (
+  id          bigserial primary key,
+  import_id   uuid not null references public.roster_imports(id) on delete cascade,
+  table_name  text not null check (table_name in ('families','guardians','campers','health_profiles','participant_history')),
+  row_id      uuid not null,
+  -- null: the import inserted this whole row (new_value is the row as inserted)
+  column_name text,
+  old_value   jsonb,
+  new_value   jsonb
+);
+comment on table public.roster_import_changes is 'What an import changed on people already on file, so undo can put it back.';
+create index if not exists roster_import_changes_import on public.roster_import_changes (import_id, id);
+
 alter table public.families  add column if not exists roster_import_id uuid references public.roster_imports(id) on delete set null;
 alter table public.guardians add column if not exists roster_import_id uuid references public.roster_imports(id) on delete set null;
 alter table public.campers   add column if not exists roster_import_id uuid references public.roster_imports(id) on delete set null;
@@ -44,15 +60,59 @@ create index if not exists campers_camp_name_birth on public.campers (camp_id, l
 
 alter table public.roster_imports enable row level security;
 alter table public.roster_import_chunks enable row level security;
+alter table public.roster_import_changes enable row level security;
 revoke all on public.roster_imports from public, anon, authenticated;
 revoke all on public.roster_import_chunks from public, anon, authenticated;
+revoke all on public.roster_import_changes from public, anon, authenticated;
+revoke all on sequence public.roster_import_changes_id_seq from public, anon, authenticated;
 grant select on public.roster_imports to authenticated;
-grant all on public.roster_imports, public.roster_import_chunks to service_role;
+grant all on public.roster_imports, public.roster_import_chunks, public.roster_import_changes to service_role;
 drop policy if exists roster_imports_registrar_select on public.roster_imports;
 create policy roster_imports_registrar_select on public.roster_imports
   for select to authenticated using (public.has_camp_role(camp_id, array['registrar']));
 
 -- ---------------------------------------------------------------------------
+
+-- Logs each column of one row that differs from p_before (the row as it was
+-- before an import filled in blanks). Internal: called only by import_roster_chunk.
+create or replace function public.roster_import_log_update(p_import_id uuid, p_table text, p_id uuid, p_before jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_after jsonb;
+begin
+  if p_before is null then return; end if;
+  execute format('select to_jsonb(t) from public.%I t where t.id = $1', p_table) into v_after using p_id;
+  insert into public.roster_import_changes (import_id, table_name, row_id, column_name, old_value, new_value)
+  select p_import_id, p_table, p_id, b.key, b.value, v_after -> b.key
+    from jsonb_each(p_before) b
+   where b.key not in ('id', 'updated_at') and (v_after -> b.key) is distinct from b.value;
+end;
+$$;
+
+-- Logs a whole row the import inserted for someone already on file.
+create or replace function public.roster_import_log_insert(p_import_id uuid, p_table text, p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_row jsonb;
+begin
+  execute format('select to_jsonb(t) from public.%I t where t.id = $1', p_table) into v_row using p_id;
+  if v_row is not null then
+    insert into public.roster_import_changes (import_id, table_name, row_id, column_name, old_value, new_value)
+    values (p_import_id, p_table, p_id, null, null, v_row);
+  end if;
+end;
+$$;
+
+revoke all on function public.roster_import_log_update(uuid, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.roster_import_log_insert(uuid, text, uuid) from public, anon, authenticated;
 
 create or replace function public.import_roster_chunk(
   p_camp_id uuid,
@@ -82,6 +142,9 @@ declare
   v_camper_family uuid;
   v_health_id uuid;
   v_new_guardians jsonb;
+  v_before jsonb;
+  v_matched boolean;
+  v_history_id uuid;
   v_families_created int := 0;
   v_families_matched int := 0;
   v_guardians_created int := 0;
@@ -158,6 +221,7 @@ begin
         v_family_id := coalesce(v_family_id, v_guardian_family);
         v_primary := coalesce(v_primary, v_guardian_id);
         v_guardians_matched := v_guardians_matched + 1;
+        select to_jsonb(gu) into v_before from public.guardians gu where gu.id = v_guardian_id;
         update public.guardians gu set
           phone         = case when trim(gu.phone) = '' then coalesce(g->>'phone', '') else gu.phone end,
           address_line1 = case when trim(gu.address_line1) = '' then coalesce(h#>>'{address,address_line1}', '') else gu.address_line1 end,
@@ -166,6 +230,7 @@ begin
           state         = case when trim(gu.state) = '' then coalesce(h#>>'{address,state}', '') else gu.state end,
           zip           = case when trim(gu.zip) = '' then coalesce(h#>>'{address,zip}', '') else gu.zip end
          where gu.id = v_guardian_id;
+        perform public.roster_import_log_update(p_import_id, 'guardians', v_guardian_id, v_before);
       else
         v_new_guardians := v_new_guardians || jsonb_build_array(g);
       end if;
@@ -196,6 +261,7 @@ begin
       v_families_created := v_families_created + 1;
     else
       v_families_matched := v_families_matched + 1;
+      select to_jsonb(f) into v_before from public.families f where f.id = v_family_id;
       update public.families f set
         address_line1 = coalesce(nullif(f.address_line1, ''), nullif(h#>>'{address,address_line1}', '')),
         address_line2 = coalesce(nullif(f.address_line2, ''), nullif(h#>>'{address,address_line2}', '')),
@@ -203,13 +269,20 @@ begin
         state         = coalesce(nullif(f.state, ''), nullif(h#>>'{address,state}', '')),
         zip           = coalesce(nullif(f.zip, ''), nullif(h#>>'{address,zip}', ''))
        where f.id = v_family_id;
+      perform public.roster_import_log_update(p_import_id, 'families', v_family_id, v_before);
     end if;
 
     -- Matched parents with no family yet join this one.
-    update public.guardians gu set family_id = v_family_id
-     where gu.camp_id = p_camp_id and gu.family_id is null
-       and lower(trim(gu.email)) in (
-         select nullif(lower(trim(x.value->>'email')), '') from jsonb_array_elements(h->'guardians') x(value));
+    for v_guardian_id in
+      select gu.id from public.guardians gu
+       where gu.camp_id = p_camp_id and gu.family_id is null
+         and lower(trim(gu.email)) in (
+           select nullif(lower(trim(x.value->>'email')), '') from jsonb_array_elements(h->'guardians') x(value))
+    loop
+      select to_jsonb(gu) into v_before from public.guardians gu where gu.id = v_guardian_id;
+      update public.guardians gu set family_id = v_family_id where gu.id = v_guardian_id;
+      perform public.roster_import_log_update(p_import_id, 'guardians', v_guardian_id, v_before);
+    end loop;
 
     -- 3. Remaining parents: same name in this family counts as on file,
     --    otherwise create them.
@@ -247,6 +320,7 @@ begin
     -- 4. Campers: on file by name + birth date, else new.
     for c in select value from jsonb_array_elements(h->'campers') loop
       v_camper_id := null;
+      v_matched := false;
       select ca.id, ca.family_id into v_camper_id, v_camper_family from public.campers ca
        where ca.camp_id = p_camp_id
          and lower(trim(ca.legal_first_name)) = lower(trim(c->>'first_name'))
@@ -256,10 +330,13 @@ begin
        limit 1;
       if v_camper_id is not null then
         v_campers_matched := v_campers_matched + 1;
+        v_matched := true;
+        select to_jsonb(ca) into v_before from public.campers ca where ca.id = v_camper_id;
         update public.campers ca set
           family_id = coalesce(ca.family_id, v_family_id),
           preferred_name = coalesce(nullif(ca.preferred_name, ''), nullif(trim(c->>'preferred_name'), ''))
          where ca.id = v_camper_id;
+        perform public.roster_import_log_update(p_import_id, 'campers', v_camper_id, v_before);
       else
         insert into public.campers (camp_id, family_id, guardian_id, legal_first_name, legal_last_name, preferred_name,
                                     birth_date, gender, grade_entering, roster_import_id)
@@ -282,8 +359,11 @@ begin
           values (v_camper_id, p_camp_id,
                   coalesce(c#>>'{health,allergies}', '') <> '', nullif(c#>>'{health,allergies}', ''),
                   coalesce(c#>>'{health,medications}', '') <> '', nullif(c#>>'{health,medications}', ''),
-                  nullif(c#>>'{health,medical_conditions}', ''), nullif(c#>>'{health,dietary}', ''));
+                  nullif(c#>>'{health,medical_conditions}', ''), nullif(c#>>'{health,dietary}', ''))
+          returning id into v_health_id;
+          if v_matched then perform public.roster_import_log_insert(p_import_id, 'health_profiles', v_health_id); end if;
         else
+          select to_jsonb(hp) into v_before from public.health_profiles hp where hp.id = v_health_id;
           update public.health_profiles hp set
             allergy_details      = coalesce(nullif(hp.allergy_details, ''), nullif(c#>>'{health,allergies}', '')),
             has_allergies        = coalesce(hp.has_allergies, false) or coalesce(c#>>'{health,allergies}', '') <> '',
@@ -293,17 +373,22 @@ begin
             dietary_restrictions = coalesce(nullif(hp.dietary_restrictions, ''), nullif(c#>>'{health,dietary}', '')),
             updated_at           = now()
            where hp.id = v_health_id;
+          perform public.roster_import_log_update(p_import_id, 'health_profiles', v_health_id, v_before);
         end if;
         v_health := v_health + 1;
       end if;
 
       -- Marking the season they came makes them "returning" next year.
       if v_season_id is not null then
+        v_history_id := null;
         insert into public.participant_history (camp_id, season_id, participant_type, camper_id, attended)
         values (p_camp_id, v_season_id, 'camper', v_camper_id, true)
-        on conflict (season_id, camper_id) where camper_id is not null do nothing;
-        get diagnostics v_n = row_count;
-        v_history := v_history + v_n;
+        on conflict (season_id, camper_id) where camper_id is not null do nothing
+        returning id into v_history_id;
+        if v_history_id is not null then
+          v_history := v_history + 1;
+          if v_matched then perform public.roster_import_log_insert(p_import_id, 'participant_history', v_history_id); end if;
+        end if;
       end if;
     end loop;
   end loop;
@@ -345,6 +430,10 @@ declare
   v_guardians int;
   v_families int;
   v_kept int;
+  v_restored int := 0;
+  v_details_kept int := 0;
+  v_n int;
+  ch public.roster_import_changes;
 begin
   if not public.has_camp_role(p_camp_id, array['registrar']) then
     raise exception 'only directors and registrars can undo an import' using errcode = '42501';
@@ -353,8 +442,25 @@ begin
   if not found then raise exception 'import not found' using errcode = 'P0002'; end if;
   if v_import.undone_at is not null then raise exception 'this import was already undone' using errcode = '22023'; end if;
 
-  -- Campers this import created that nobody has registered, medicated or
-  -- uploaded documents for since.
+  -- 1. People already on file: put back each detail the import filled in, and
+  --    remove each season or health row it added, unless staff changed it since.
+  for ch in select * from public.roster_import_changes where import_id = p_import_id order by id desc loop
+    if ch.column_name is null then
+      execute format('delete from public.%I t where t.id = $1 and to_jsonb(t) = $2', ch.table_name)
+        using ch.row_id, ch.new_value;
+    else
+      execute format(
+        'update public.%1$I t set %2$I = (jsonb_populate_record(null::public.%1$I, jsonb_build_object(%3$L, $1))).%2$I
+          where t.id = $2 and to_jsonb(t) -> %3$L is not distinct from $3',
+        ch.table_name, ch.column_name, ch.column_name)
+        using ch.old_value, ch.row_id, ch.new_value;
+    end if;
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_restored := v_restored + 1; else v_details_kept := v_details_kept + 1; end if;
+  end loop;
+
+  -- 2. Campers this import created that nobody has registered, medicated or
+  --    uploaded documents for since.
   with gone as (
     delete from public.campers ca
      where ca.camp_id = p_camp_id and ca.roster_import_id = p_import_id
@@ -389,7 +495,8 @@ begin
   update public.roster_imports set undone_at = now() where id = p_import_id;
 
   return jsonb_build_object('campers_removed', v_campers, 'guardians_removed', v_guardians,
-                            'families_removed', v_families, 'campers_kept', v_kept);
+                            'families_removed', v_families, 'campers_kept', v_kept,
+                            'details_restored', v_restored, 'details_kept', v_details_kept);
 end;
 $$;
 
