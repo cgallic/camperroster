@@ -32,6 +32,7 @@ export const STAFF_NAVIGATION: readonly StaffNavigationItem[] = [
   { href: "/admin/forms", label: "Registration forms", shortLabel: "Forms", group: "Registration", roles: ADMIN, description: "Build the forms families and volunteers fill out, and set when they open." },
   { href: "/admin/cabins", label: "Cabins & waitlist", shortLabel: "Cabins", group: "Registration", roles: ADMIN, description: "Cabin caps, placements, moves and the waitlist." },
   { href: "/admin/returning", label: "Returning people", shortLabel: "Returning", group: "Registration", roles: ADMIN, description: "Last season's campers and volunteers, and who has registered again." },
+  { href: "/admin/import", label: "Import a roster", shortLabel: "Import", group: "Registration", roles: ADMIN, description: "Upload last year's spreadsheet to put families and campers on file." },
   { href: "/admin/finance", label: "Finance", roles: ADMIN, description: "Who has paid, who owes, financial aid, refunds and cash or check payments." },
   { href: "/admin/mail", label: "Family mail", shortLabel: "Mail", group: "Mail", roles: ADMIN, description: "Emails from camp to families. Each one is reviewed and approved before it sends." },
   { href: "/admin/bunk-notes", label: "Bunk notes", group: "Mail", roles: ADMIN, feature: "bunk_notes", description: "Notes parents write to their camper during the week, printed and handed out at camp." },

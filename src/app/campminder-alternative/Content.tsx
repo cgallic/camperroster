@@ -24,7 +24,7 @@ export default function DeepSeoLandingPage() {
     },
     {
       q: "Can we move our camper roster from our current system into CamperRoster?",
-      a: "Yes, with our help. There is no automatic import yet, so send us your families and campers as a spreadsheet export and we help you move your roster over during setup."
+      a: "Yes. Export your families and campers from CampMinder as a spreadsheet and upload it on the Import a roster page: check the column matches and they are on file in minutes. We help at no charge if you get stuck."
     },
     {
       q: "Does CamperRoster include health records and a nurse eMAR?",
@@ -277,7 +277,7 @@ export default function DeepSeoLandingPage() {
             <span className="font-mono text-xs font-bold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-full">STEP 2</span>
             <h4 className="font-display font-black text-base text-stone-950 pt-2">Send it to us</h4>
             <p className="text-xs text-stone-600 leading-relaxed">
-              Automatic imports are not available yet. We help you move your roster over during setup, at no charge.
+              Upload your CampMinder export as an Excel or CSV file and your families and campers are on file in minutes. We help at no charge.
             </p>
           </div>
 

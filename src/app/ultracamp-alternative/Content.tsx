@@ -42,7 +42,7 @@ export default function UltraCampAlternativePage() {
     },
     {
       q: "How do we move our roster over from UltraCamp?",
-      a: "Export your camper and household records from UltraCamp as a spreadsheet and send it to us. There is no automatic import yet, so we help you move your roster over during setup, at no charge."
+      a: "Export your camper and household records from UltraCamp as a spreadsheet and upload it on the Import a roster page. Check the column matches and your families and campers are on file in minutes. We help at no charge if you need it."
     },
     {
       q: "Does CamperRoster include health forms, or do we need CampDoc as well?",
@@ -239,7 +239,7 @@ export default function UltraCampAlternativePage() {
               <tr>
                 <td className="p-4 sm:p-5 font-bold">Historical Data Migration</td>
                 <td className="p-4 sm:p-5 text-stone-600">Manual re-entry or paid onboarding</td>
-                <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">We Help You Move It Over During Setup</td>
+                <td className="p-4 sm:p-5 bg-emerald-50/50 text-emerald-900 font-black">Upload Your Export, Done in Minutes</td>
               </tr>
             </tbody>
           </table>
@@ -304,7 +304,7 @@ export default function UltraCampAlternativePage() {
             How to Migrate from UltraCamp in 3 Simple Steps
           </h3>
           <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            You don't need IT consultants. Automatic imports are not available yet, so we help you move your UltraCamp export over during setup.
+            You don't need IT consultants. Upload your UltraCamp export as an Excel or CSV file and your roster is in, with an undo if something looks off.
           </p>
         </div>
 

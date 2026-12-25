@@ -25,7 +25,7 @@ const included = [
   "Gate check-in on any phone or tablet",
   "Cashless canteen with camper balances",
   "Volunteer and staff applications with reference checks",
-  "Document uploads, help moving your roster over during setup, Stripe payments and payment plans"
+  "Document uploads, roster import from Excel or CSV, Stripe payments and payment plans"
 ];
 
 export default function FreeCampRegistrationContent() {

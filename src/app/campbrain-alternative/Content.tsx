@@ -37,7 +37,7 @@ export default function DeepSeoLandingPage() {
   },
   {
     "q": "Can we bring over our existing CampBrain records?",
-    "a": "There is no automatic import yet. Export your camper and guardian records from CampBrain and we help you move your roster over during setup."
+    "a": "Yes. Export your camper and guardian records from CampBrain as Excel or CSV and upload them on the Import a roster page; your families and campers are on file in minutes."
   },
   {
     "q": "Does CamperRoster require a long-term contract?",
